@@ -1,7 +1,7 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { FIELDS, FINDERS, STATES } from '../shelf/article'
+import { GENRES, FINDERS, STATES } from '../domain/article'
 import { addToReadLater, ALL, findArticle, listArticles } from './articles'
 
 const answer = (value: object) => ({
@@ -30,7 +30,7 @@ const createConnector = () => {
       inputSchema: z.object({
         url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
         title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
-        field: z.enum(FIELDS).nullable().describe('分野。決められなければ null'),
+        genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
         foundBy: z.enum(FINDERS).describe('見つけた人。本人がURLを送ったものは「自分」'),
         summary: z.string().trim().min(1).describe('1、2行の概要'),
         guide: z.string().trim().min(1).describe('読む前のガイド。Markdownで書く'),
@@ -42,7 +42,7 @@ const createConnector = () => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async (article) =>
-      answer(await addToReadLater(env.SHELF, article, new Date(), article.allowSameTitle)),
+      answer(await addToReadLater(env.DB, article, new Date(), article.allowSameTitle)),
   )
 
   connector.registerTool(
@@ -53,10 +53,10 @@ const createConnector = () => {
         '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。',
       inputSchema: z.object({
         state: z.enum([...STATES, ALL]).default(ALL),
-        field: z
-          .enum([...FIELDS, ALL])
+        genre: z
+          .enum([...GENRES, ALL])
           .default(ALL)
-          .describe('分野'),
+          .describe('ジャンル'),
         foundBy: z
           .enum([...FINDERS, ALL])
           .default(ALL)
@@ -65,7 +65,7 @@ const createConnector = () => {
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (conditions) => answer(await listArticles(env.SHELF, conditions, conditions.limit)),
+    async (conditions) => answer(await listArticles(env.DB, conditions, conditions.limit)),
   )
 
   connector.registerTool(
@@ -77,7 +77,7 @@ const createConnector = () => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (asked) => {
-      const article = await findArticle(env.SHELF, asked.id)
+      const article = await findArticle(env.DB, asked.id)
       return article
         ? answer(article)
         : { ...answer({ error: `${asked.id} 番の記事はありません` }), isError: true }

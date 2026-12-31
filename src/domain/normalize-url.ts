@@ -8,8 +8,8 @@ const queryOf = (params: URLSearchParams) =>
     .toSorted()
     .join('&')
 
-const keyOf = (url: URL) =>
+const joined = (url: URL) =>
   [url.host + url.pathname.replace(/\/+$/, ''), queryOf(url.searchParams)].filter(Boolean).join('?')
 
 // 同じ記事なら同じ文字になる。書き方の違いだけを落とし、記事を見分ける番号は残す
-export const articleKey = (url: string) => keyOf(new URL(url))
+export const normalizeUrl = (url: string) => joined(new URL(url))

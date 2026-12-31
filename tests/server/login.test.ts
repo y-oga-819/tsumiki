@@ -14,7 +14,7 @@ import {
 
 const someoneElse = '1'
 
-test('つないでいない人が道具を呼ぶと断り、ログインの場所を教える', async () => {
+test('つないでいない人がツールを呼ぶと断り、ログインの場所を教える', async () => {
   // Act
   const response = await callFromClaude('wrong-token', 'tools/list', {})
 
@@ -23,7 +23,7 @@ test('つないでいない人が道具を呼ぶと断り、ログインの場�
   expect(response.headers.get('www-authenticate')).toContain('resource_metadata=')
 })
 
-test('本人がGitHubでログインすると、道具を呼べる', async () => {
+test('本人がGitHubでログインすると、ツールを呼べる', async () => {
   // Arrange
   const tokens = await connectAsOwner()
 
