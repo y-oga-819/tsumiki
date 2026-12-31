@@ -1,8 +1,8 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { GENRES, FINDERS, STATES } from '../domain/article'
-import { addToReadLater, ALL, findArticle, listArticles } from './articles'
+import { createArticle, FINDERS, GENRES, STATES } from '../domain/article'
+import { addArticle, ALL, findArticle, listArticles } from './articles'
 
 const answer = (value: object) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -41,8 +41,14 @@ const createConnector = () => {
       }),
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async (article) =>
-      answer(await addToReadLater(env.DB, article, new Date(), article.allowSameTitle)),
+    async (asked) =>
+      answer(
+        await addArticle(
+          env.DB,
+          createArticle(crypto.randomUUID(), new Date(), asked),
+          asked.allowSameTitle,
+        ),
+      ),
   )
 
   connector.registerTool(
@@ -73,14 +79,14 @@ const createConnector = () => {
     {
       title: '記事を1本読む',
       description: '記事を1本、ガイド、本人の感想、評価も含めて全部読む。',
-      inputSchema: z.object({ id: z.int().describe('list_articles や add_article が返した id') }),
+      inputSchema: z.object({ id: z.uuid().describe('list_articles や add_article が返した id') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (asked) => {
       const article = await findArticle(env.DB, asked.id)
       return article
         ? answer(article)
-        : { ...answer({ error: `${asked.id} 番の記事はありません` }), isError: true }
+        : { ...answer({ error: `${asked.id} の記事はありません` }), isError: true }
     },
   )
 

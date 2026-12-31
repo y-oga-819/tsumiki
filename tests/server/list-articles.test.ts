@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { beforeAll, expect, test } from 'vitest'
-import { addToReadLater, ALL, listArticles } from '../../src/server/articles'
+import { addArticle, ALL, listArticles } from '../../src/server/articles'
 
 const everything = { state: ALL, genre: ALL, foundBy: ALL } as const
 
@@ -9,25 +9,24 @@ const add = (
   genre: '開発' | '家族',
   foundBy: '自分' | 'Claude',
   addedAt: `2026-12-${number}`,
+  state: 'あとで読む' | '見送り',
 ) =>
-  addToReadLater(
-    env.DB,
-    {
-      url: `https://example.com/${title}`,
-      title,
-      genre,
-      foundBy,
-      summary: '作り物の概要',
-      guide: '作り物のガイド',
-    },
-    new Date(addedAt),
-  )
+  addArticle(env.DB, {
+    id: crypto.randomUUID(),
+    url: `https://example.com/${title}`,
+    title,
+    genre,
+    foundBy,
+    summary: '作り物の概要',
+    guide: '作り物のガイド',
+    addedAt,
+    reading: { state },
+  })
 
 beforeAll(async () => {
-  await add('古い', '開発', '自分', '2026-12-29')
-  await add('新しい', '開発', 'Claude', '2026-12-31')
-  await add('間', '家族', 'Claude', '2026-12-30')
-  await env.DB.prepare(`UPDATE articles SET state = '見送り' WHERE title = '間'`).run()
+  await add('古い', '開発', '自分', '2026-12-29', 'あとで読む')
+  await add('新しい', '開発', 'Claude', '2026-12-31', 'あとで読む')
+  await add('間', '家族', 'Claude', '2026-12-30', '見送り')
 })
 
 test.each([

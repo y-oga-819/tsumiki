@@ -1,12 +1,5 @@
 import { andThen } from '../option'
-import type {
-  Article,
-  Finished,
-  NewArticle,
-  ReadingState,
-  ReadLater,
-  Skipped,
-} from '../domain/article'
+import type { Article, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import { normalizeUrl } from '../domain/normalize-url'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
@@ -43,6 +36,12 @@ const toReadingState = (row: ArticleRow): ReadingState =>
       }
     : { state: row.state }
 
+// 読んだ記事だけが持つ列。ほかの記事では null にする
+const finishedColumns = (reading: ReadingState) =>
+  reading.state === '読んだ'
+    ? [reading.thoughts, reading.uses, reading.rating, reading.readOn, reading.wantsReread ? 1 : 0]
+    : [null, null, null, null, null]
+
 const toArticle = (row: ArticleRow): Article => ({
   id: row.id,
   url: row.url,
@@ -61,7 +60,7 @@ export type AddResult =
 
 const findSameArticle = (
   db: D1Database,
-  article: NewArticle,
+  article: Article,
   allowSameTitle: boolean,
 ): Promise<AddResult | null> =>
   db
@@ -82,15 +81,16 @@ const findSameArticle = (
     )
 
 // 探してから足すまでの間に、ほかの作業が同じURLを足していたら null
-const insertArticle = (db: D1Database, article: NewArticle, now: Date): Promise<AddResult | null> =>
+const insertArticle = (db: D1Database, article: Article): Promise<AddResult | null> =>
   db
     .prepare(
-      `INSERT INTO articles (normalized_url, url, title, genre, found_by, summary, guide, added_at, state)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'あとで読む')
-       ON CONFLICT (normalized_url) DO NOTHING
-       RETURNING ${COLUMNS}`,
+      `INSERT INTO articles (id, normalized_url, url, title, genre, found_by, summary, guide, added_at,
+         state, thoughts, uses, rating, read_on, wants_reread)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (normalized_url) DO NOTHING`,
     )
     .bind(
+      article.id,
       normalizeUrl(article.url),
       article.url,
       article.title,
@@ -98,21 +98,22 @@ const insertArticle = (db: D1Database, article: NewArticle, now: Date): Promise<
       article.foundBy,
       article.summary,
       article.guide,
-      now.toISOString(),
+      article.addedAt,
+      article.reading.state,
+      ...finishedColumns(article.reading),
     )
-    .first<ArticleRow>()
-    .then(andThen((row) => ({ added: true, article: toArticle(row) })))
+    .run()
+    .then((inserted) => (inserted.meta.changes === 0 ? null : { added: true, article }))
 
 // 同じ記事を探し、なければ足す。足せなければ、もう1度探す
-export const addToReadLater = async (
+export const addArticle = async (
   db: D1Database,
-  article: NewArticle,
-  now: Date,
+  article: Article,
   allowSameTitle = false,
 ): Promise<AddResult> =>
   (await findSameArticle(db, article, allowSameTitle)) ??
-  (await insertArticle(db, article, now)) ??
-  addToReadLater(db, article, now, allowSameTitle)
+  (await insertArticle(db, article)) ??
+  addArticle(db, article, allowSameTitle)
 
 export const ALL = 'すべて'
 
@@ -149,7 +150,7 @@ export const listArticles = (db: D1Database, filter: ArticleFilter, limit: numbe
       hasMore: found.results.length > limit,
     }))
 
-export const findArticle = (db: D1Database, id: number) =>
+export const findArticle = (db: D1Database, id: string) =>
   db
     .prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`)
     .bind(id)

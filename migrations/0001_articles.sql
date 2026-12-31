@@ -1,6 +1,6 @@
 CREATE TABLE articles (
-  -- 記事のリンクに使う。AUTOINCREMENTを付けると、消した番号は使い回されない
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  -- 記事のリンクに使う。URLを直しても変わらないように、URLとは別に持つ
+  id TEXT PRIMARY KEY NOT NULL,
   -- src/domain/normalize-url.ts で作る。同じ記事は2つ入らない
   normalized_url TEXT NOT NULL UNIQUE,
   url TEXT NOT NULL,

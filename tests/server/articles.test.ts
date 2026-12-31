@@ -1,78 +1,65 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
-import { addToReadLater } from '../../src/server/articles'
+import type { Article } from '../../src/domain/article'
+import { addArticle } from '../../src/server/articles'
 
-const now = new Date('2026-12-31T00:00:00.000Z')
-
-const article = {
-  url: 'https://example.com/posts/1',
-  title: '作り物の記事',
+const article = (changes: Partial<Article>): Article => ({
+  id: crypto.randomUUID(),
+  url: `https://example.com/${crypto.randomUUID()}`,
+  title: crypto.randomUUID(),
   genre: '開発',
   foundBy: '自分',
   summary: '作り物の概要',
   guide: '作り物のガイド',
-} as const
+  addedAt: '2026-12-31T00:00:00.000Z',
+  reading: { state: 'あとで読む' },
+  ...changes,
+})
 
-test('足した記事は、「あとで読む」になる', async () => {
+test('新しい記事は、そのまま足される', async () => {
+  // Arrange
+  const added = article({})
+
   // Act
-  const result = await addToReadLater(env.DB, article, now)
+  const result = await addArticle(env.DB, added)
 
   // Assert
-  expect(result).toEqual({
-    added: true,
-    article: {
-      ...article,
-      id: expect.any(Number),
-      addedAt: '2026-12-31T00:00:00.000Z',
-      reading: { state: 'あとで読む' },
-    },
-  })
+  expect(result).toEqual({ added: true, article: added })
 })
 
 test('同じ記事がもうあれば、足さずに、前の感想と評価を返す', async () => {
   // Arrange
-  const url = 'https://example.com/posts/read'
-  await addToReadLater(env.DB, { ...article, url, title: '読んだ記事' }, now)
-  await env.DB.prepare(
-    `UPDATE articles
-     SET state = '読んだ', thoughts = '作り物の感想', uses = '特になし',
-         rating = '読んでよかった', read_on = '2026-12-31', wants_reread = 1
-     WHERE url = ?`,
-  )
-    .bind(url)
-    .run()
+  const before = article({
+    url: 'https://example.com/posts/read',
+    reading: {
+      state: '読んだ',
+      thoughts: '作り物の感想',
+      uses: '特になし',
+      rating: '読んでよかった',
+      readOn: '2026-12-31',
+      wantsReread: true,
+    },
+  })
+  await addArticle(env.DB, before)
 
   // Act
-  const result = await addToReadLater(
+  const result = await addArticle(
     env.DB,
-    { ...article, url: `${url}/?utm_source=x`, title: '別の題名' },
-    now,
+    article({ url: 'https://example.com/posts/read/?utm_source=x' }),
   )
 
   // Assert
-  expect(result).toMatchObject({
-    added: false,
-    because: '同じURL',
-    article: {
-      title: '読んだ記事',
-      reading: {
-        state: '読んだ',
-        thoughts: '作り物の感想',
-        uses: '特になし',
-        rating: '読んでよかった',
-        readOn: '2026-12-31',
-        wantsReread: true,
-      },
-    },
-  })
+  expect(result).toEqual({ added: false, because: '同じURL', article: before })
 })
 
 test('同じ記事を同時に足しても、1本だけ入る', async () => {
   // Arrange
-  const same = { ...article, url: 'https://example.com/posts/race', title: '同時に足す記事' }
+  const url = 'https://example.com/posts/race'
 
   // Act
-  const results = await Promise.all([1, 2, 3].map(() => addToReadLater(env.DB, same, now)))
+  const results = await Promise.all(
+    [1, 2, 3].map(() => addArticle(env.DB, article({ url, title: '同時に足す記事' }))),
+  )
 
   // Assert
   expect(results.filter((result) => result.added)).toHaveLength(1)
@@ -81,35 +68,22 @@ test('同じ記事を同時に足しても、1本だけ入る', async () => {
 
 test('URLが違っても題名が同じなら、足さずに前の記事を返す', async () => {
   // Arrange
-  const before = await addToReadLater(
-    env.DB,
-    { ...article, url: 'https://example.com/posts/title', title: 'Same Title' },
-    now,
-  )
+  const before = article({ title: 'Same Title' })
+  await addArticle(env.DB, before)
 
   // Act
-  const result = await addToReadLater(
-    env.DB,
-    { ...article, url: 'https://short.example/abc', title: 'same title' },
-    now,
-  )
+  const result = await addArticle(env.DB, article({ title: 'same title' }))
 
   // Assert
-  expect(result).toEqual({ added: false, because: '同じ題名', article: before.article })
+  expect(result).toEqual({ added: false, because: '同じ題名', article: before })
 })
 
 test('題名が同じでも、別の記事だと分かっていれば足せる', async () => {
   // Arrange
-  const title = 'ふりかえり'
-  await addToReadLater(env.DB, { ...article, url: 'https://a.example/1', title }, now)
+  await addArticle(env.DB, article({ title: 'ふりかえり' }))
 
   // Act
-  const result = await addToReadLater(
-    env.DB,
-    { ...article, url: 'https://b.example/1', title },
-    now,
-    true,
-  )
+  const result = await addArticle(env.DB, article({ title: 'ふりかえり' }), true)
 
   // Assert
   expect(result.added).toBe(true)
