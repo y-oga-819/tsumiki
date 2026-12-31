@@ -1,9 +1,9 @@
+import { exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
-import server from '../../src/server/index'
 
 // Claudeが送ってくるものと同じ形の呼び出し
 const requestFromClaude = (method: string, params: object) =>
-  new Request<unknown, IncomingRequestCfProperties>('https://tsumiki.example/mcp', {
+  new Request('https://tsumiki.example/mcp', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -22,7 +22,7 @@ test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
   })
 
   // Act
-  const response = await server.fetch(request)
+  const response = await exports.default.fetch(request)
 
   // Assert
   expect(response.status).toBe(200)
@@ -34,7 +34,7 @@ test('道具の一覧には、つながりを確かめる道具だけがある',
   const request = requestFromClaude('tools/list', {})
 
   // Act
-  const response = await server.fetch(request)
+  const response = await exports.default.fetch(request)
 
   // Assert
   expect((await response.text()).match(/"name":"[^"]+"/g)).toEqual(['"name":"check_connection"'])
@@ -45,7 +45,7 @@ test('道具を呼ぶと、つながったと答える', async () => {
   const request = requestFromClaude('tools/call', { name: 'check_connection', arguments: {} })
 
   // Act
-  const response = await server.fetch(request)
+  const response = await exports.default.fetch(request)
 
   // Assert
   expect(await response.text()).toContain('tsumikiにつながりました')
