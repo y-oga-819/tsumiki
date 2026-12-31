@@ -13,6 +13,7 @@
 |---|---|
 | `src/shelf/` | 本棚の形と計算。データベースも画面も知らない。サーバーと画面の両方から使う |
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`connector.ts` がClaudeから呼ぶ道具。Claudeとのつなぎ方は `docs/connect.md` |
+| `migrations/` | 表の変更。番号の順に足していき、`main` に入ったものは書き換えない。前のサーバーがそのまま動く形にする |
 | `tests/` | テスト。`src/` と同じ並びにする |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
 
