@@ -2,7 +2,7 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import { FIELDS, FINDERS, STATES } from '../domain/article'
-import { addToReadLater, findArticle, listArticles } from './articles'
+import { addToReadLater, ALL, findArticle, listArticles } from './articles'
 
 const answer = (value: object) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -52,9 +52,15 @@ const createConnector = () => {
       description:
         '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。',
       inputSchema: z.object({
-        state: z.enum(STATES).optional(),
-        field: z.enum(FIELDS).optional().describe('分野'),
-        foundBy: z.enum(FINDERS).optional().describe('見つけた人'),
+        state: z.enum([...STATES, ALL]).default(ALL),
+        field: z
+          .enum([...FIELDS, ALL])
+          .default(ALL)
+          .describe('分野'),
+        foundBy: z
+          .enum([...FINDERS, ALL])
+          .default(ALL)
+          .describe('見つけた人'),
         limit: z.int().min(1).max(100).default(20),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
