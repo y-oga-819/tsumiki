@@ -10,6 +10,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # 鍵はここに入れてある。mainからしか使えない
+    environment: production
     timeout-minutes: 10
     steps:
       - name: このコミットの検査が、もう通っているかを見る
