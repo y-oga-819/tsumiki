@@ -1,6 +1,8 @@
 import { env } from 'cloudflare:workers'
 import { beforeAll, expect, test } from 'vitest'
-import { addToReadLater, listArticles } from '../../src/server/articles'
+import { addToReadLater, ALL, listArticles } from '../../src/server/articles'
+
+const everything = { state: ALL, field: ALL, foundBy: ALL } as const
 
 const add = (
   title: string,
@@ -35,7 +37,7 @@ test.each([
   ['条件が2つなら、両方に合うものだけ', { field: '開発', foundBy: 'Claude' }, ['新しい']],
 ] as const)('%s', async (_, conditions, titles) => {
   // Act
-  const found = await listArticles(env.SHELF, conditions, 10)
+  const found = await listArticles(env.SHELF, { ...everything, ...conditions }, 10)
 
   // Assert
   expect(found.articles.map((article) => article.title)).toEqual(titles)
@@ -46,7 +48,7 @@ test.each([
   [3, false],
 ])('3本あるうちの%d本を読むと、続きがあるかは %s', async (limit, hasMore) => {
   // Act
-  const found = await listArticles(env.SHELF, {}, limit)
+  const found = await listArticles(env.SHELF, everything, limit)
 
   // Assert
   expect(found.articles).toHaveLength(limit)

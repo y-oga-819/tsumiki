@@ -105,10 +105,14 @@ export const addToReadLater = async (
   (await insert(db, article, now)) ??
   addToReadLater(db, article, now, allowSameTitle)
 
+export const ALL = 'すべて'
+
+type OrAll<T> = T | typeof ALL
+
 export type Conditions = {
-  state?: Reading['state'] | undefined
-  field?: Article['field'] | undefined
-  foundBy?: Article['foundBy'] | undefined
+  state: OrAll<Reading['state']>
+  field: OrAll<NonNullable<Article['field']>>
+  foundBy: OrAll<Article['foundBy']>
 }
 
 // 一覧で読む分だけを返す。ガイドと感想は長いので、1本ずつ findArticle で読む
@@ -117,16 +121,16 @@ export const listArticles = (db: D1Database, conditions: Conditions, limit: numb
     .prepare(
       `SELECT id, title, url, field, found_by AS foundBy, summary, state, rating, added_at AS addedAt
        FROM articles
-       WHERE (?1 IS NULL OR state = ?1)
-         AND (?2 IS NULL OR field = ?2)
-         AND (?3 IS NULL OR found_by = ?3)
+       WHERE (?1 = '${ALL}' OR state = ?1)
+         AND (?2 = '${ALL}' OR field = ?2)
+         AND (?3 = '${ALL}' OR found_by = ?3)
        ORDER BY added_at DESC, id DESC
        LIMIT ?4`,
     )
     .bind(
-      conditions.state ?? null,
-      conditions.field ?? null,
-      conditions.foundBy ?? null,
+      conditions.state,
+      conditions.field,
+      conditions.foundBy,
       // 続きがあるかを知るために、1本多く読む
       limit + 1,
     )
