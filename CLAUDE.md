@@ -7,6 +7,7 @@
 - `npm ci`: 道具をそろえる(Node 22以上)。
 - `npm run dev`: 手元で動かす。
 - `npm run check`: 整形、型、テストをまとめて調べる。PRを出す前に通す。
+- Cloudflareに出す: `docs/deploy.md`。GitHub Actionsの「deploy」を押したときだけ出る。
 
 | 場所 | 入れるもの |
 |---|---|
