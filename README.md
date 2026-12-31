@@ -20,7 +20,7 @@
 
 ```mermaid
 flowchart LR
-  yuki[ゆうき] -- 会話 --> claude[Claude<br>会話と、決まった時刻の作業]
+  yuki[Yuki] -- 会話 --> claude[Claude<br>会話と、決まった時刻の作業]
   claude -- コネクタ --> server[サーバー]
   server --> db[(文章と画像)]
   server -- 画面 --> yuki
