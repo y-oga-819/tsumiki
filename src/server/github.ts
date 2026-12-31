@@ -1,3 +1,5 @@
+import { andThen } from '../option'
+
 type App = { id: string; secret: string; callback: string }
 
 const sha256 = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
@@ -35,8 +37,8 @@ const accountOf = (token: string) =>
     headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
   })
     .then((response) => (response.ok ? response.json<{ id: number }>() : null))
-    .then((user) => user && String(user.id))
+    .then(andThen((user) => String(user.id)))
 
 // GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
 export const askWhoLoggedIn = (app: App, code: string, verifier: string) =>
-  tokenFor(app, code, verifier).then((token) => token && accountOf(token))
+  tokenFor(app, code, verifier).then(andThen(accountOf))
