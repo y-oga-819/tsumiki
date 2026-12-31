@@ -51,7 +51,7 @@ test('check_connection を呼ぶと、つながったと答える', async () => 
 const article = {
   url: 'https://example.com/posts/from-claude',
   title: '作り物の記事',
-  field: null,
+  genre: null,
   foundBy: 'Claude',
   summary: '作り物の概要',
   guide: '作り物のガイド',
@@ -74,7 +74,7 @@ test('Claudeから記事を足すと、足した記事が返る', async () => {
 test.each([
   ['URLではないもの', { ...article, url: '作り物の記事' }],
   ['空の題名', { ...article, title: ' ' }],
-  ['決めていない分野', { ...article, field: '趣味' }],
+  ['決めていないジャンル', { ...article, genre: '趣味' }],
 ])('%s は、足さずに断る', async (_, broken) => {
   // Arrange
   const tokens = await connectAsOwner()
@@ -94,7 +94,7 @@ test('足した記事を、一覧と番号のどちらからも読める', async
   const tokens = await connectAsOwner()
   const added = await addToReadLater(
     env.DB,
-    { ...article, field: '学習', foundBy: 'Claude' },
+    { ...article, genre: '学習', foundBy: 'Claude' },
     new Date(),
   )
 

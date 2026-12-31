@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 
 const later = {
-  article_key: 'example.com/later',
+  normalized_url: 'example.com/later',
   url: 'https://example.com/later',
   title: '作り物の記事',
   found_by: '自分',
@@ -14,7 +14,7 @@ const later = {
 
 const read = {
   ...later,
-  article_key: 'example.com/read',
+  normalized_url: 'example.com/read',
   state: '読んだ',
   thoughts: '作り物の感想',
   uses: '特になし',
@@ -38,10 +38,10 @@ test.each([
 
 test('同じ記事は、2つ入らない', async () => {
   // Arrange
-  await insert({ ...later, article_key: 'example.com/twice' })
+  await insert({ ...later, normalized_url: 'example.com/twice' })
 
   // Act
-  const second = insert({ ...later, article_key: 'example.com/twice' })
+  const second = insert({ ...later, normalized_url: 'example.com/twice' })
 
   // Assert
   await expect(second).rejects.toThrow('UNIQUE')
@@ -54,5 +54,5 @@ test.each([
   ['決めていない状態の記事', { ...later, state: '読みかけ' }],
 ])('%s は、入らない', async (_, row) => {
   // Act & Assert
-  await expect(insert({ ...row, article_key: 'example.com/broken' })).rejects.toThrow('CHECK')
+  await expect(insert({ ...row, normalized_url: 'example.com/broken' })).rejects.toThrow('CHECK')
 })

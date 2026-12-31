@@ -7,7 +7,7 @@ const now = new Date('2026-12-31T00:00:00.000Z')
 const article = {
   url: 'https://example.com/posts/1',
   title: '作り物の記事',
-  field: '開発',
+  genre: '開発',
   foundBy: '自分',
   summary: '作り物の概要',
   guide: '作り物のガイド',

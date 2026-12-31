@@ -1,11 +1,11 @@
 CREATE TABLE articles (
   -- 記事のリンクに使う。AUTOINCREMENTを付けると、消した番号は使い回されない
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  -- src/domain/article-key.ts で作る。同じ記事は2つ入らない
-  article_key TEXT NOT NULL UNIQUE,
+  -- src/domain/normalize-url.ts で作る。同じ記事は2つ入らない
+  normalized_url TEXT NOT NULL UNIQUE,
   url TEXT NOT NULL,
   title TEXT NOT NULL,
-  field TEXT,
+  genre TEXT,
   found_by TEXT NOT NULL,
   summary TEXT NOT NULL,
   guide TEXT NOT NULL,
