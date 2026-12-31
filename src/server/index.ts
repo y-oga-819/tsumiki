@@ -22,7 +22,7 @@ const open = {
 
 const withLogin = (origin: string) =>
   new OAuthProvider<Cloudflare.Env>({
-    // つないだ印がない呼び出しは、connectorまで届かない
+    // トークンがない呼び出しは、connectorまで届かない
     apiRoute: '/mcp',
     apiHandler: { fetch: (request) => connector.fetch(request) },
     defaultHandler: open,

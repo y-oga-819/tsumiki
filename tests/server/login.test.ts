@@ -32,7 +32,7 @@ test('本人がGitHubでログインすると、道具を呼べる', async () =>
   expect(response.status).toBe(200)
 })
 
-test('ログインすると、つなぎ直さなくても使い続けられる印も渡す', async () => {
+test('ログインすると、つなぎ直さなくても使い続けられるトークンも渡す', async () => {
   // Act
   const tokens = await connectAsOwner()
 
@@ -53,7 +53,7 @@ test('本人ではない人がGitHubでログインしても、つなげない',
   expect(response.headers.get('location')).toBeNull()
 })
 
-test('Claude以外の場所には、つないだ印を渡さない', async () => {
+test('Claude以外の場所には、トークンを渡さない', async () => {
   // Arrange
   standInForOthers(env.OWNER_GITHUB_ID)
 

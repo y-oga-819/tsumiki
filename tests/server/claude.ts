@@ -28,7 +28,7 @@ export const standInForOthers = (githubId: string) =>
           token_endpoint_auth_method: 'none',
         })
       case 'https://github.com/login/oauth/access_token':
-        return Response.json({ access_token: 'GitHubの印' })
+        return Response.json({ access_token: 'GitHubのトークン' })
       case 'https://api.github.com/user':
         return Response.json({ id: Number(githubId) })
       default:

@@ -1,10 +1,14 @@
-import { AuthorizationError, authorizationErrorRedirect } from '@cloudflare/workers-oauth-provider'
+import {
+  AuthorizationError,
+  authorizationErrorRedirect,
+  CimdFetchError,
+} from '@cloudflare/workers-oauth-provider'
 import { askWhoLoggedIn, loginUrl } from './github'
 import { page } from './page'
 
 type Env = Cloudflare.Env
 
-// つないだ印は、ここにだけ渡す。ほかのアプリがClaudeのふりをしても、印は届かない
+// トークンは、ここにだけ渡す。ほかのアプリがClaudeのふりをしても、トークンは届かない
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback'
 
 const github = (request: Request, env: Env) => ({
@@ -55,7 +59,7 @@ const sendToGitHub = async (request: Request, env: Env) => {
   return redirect(await loginUrl(github(request, env), upstream.state, verifier), upstream.headers)
 }
 
-// 3. GitHubから戻った人が本人なら、つないだ印をClaudeに渡す
+// 3. GitHubから戻った人が本人なら、Claudeにトークンを渡す
 const finish = async (request: Request, env: Env) => {
   const back = await env.OAUTH_PROVIDER.finishUpstream<string>(request)
   const code = new URL(request.url).searchParams.get('code')
@@ -77,7 +81,7 @@ const finish = async (request: Request, env: Env) => {
 
 const orExplain = async (response: Promise<Response>) =>
   response.catch((error: unknown) => {
-    if (error instanceof AuthorizationError)
+    if (error instanceof AuthorizationError || error instanceof CimdFetchError)
       return page('つなぎ直してください。時間が過ぎたか、途中の情報が合いません。', 400)
     throw error
   })

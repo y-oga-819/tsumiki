@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   // Claudeの名乗りを確かめに行くとき、公開のアドレスだけを読む
   "compatibility_flags": ["global_fetch_strictly_public"],
-  // つないだ印を置く場所。最初に出したときに、Cloudflareが作る
+  // トークンの控えを置く場所。最初に出したときに、Cloudflareが作る
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   "vars": { "OWNER_GITHUB_ID": "6323203" },
   // Cloudflareの画面で入れる。入れ方は docs/connect.md
