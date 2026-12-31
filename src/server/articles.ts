@@ -112,8 +112,8 @@ export type Conditions = {
 }
 
 // 一覧で読む分だけを返す。ガイドと感想は長いので、1本ずつ findArticle で読む
-export const listArticles = async (db: D1Database, conditions: Conditions, limit: number) => {
-  const found = await db
+export const listArticles = (db: D1Database, conditions: Conditions, limit: number) =>
+  db
     .prepare(
       `SELECT id, title, url, field, found_by AS foundBy, summary, state, rating, added_at AS addedAt
        FROM articles
@@ -131,8 +131,10 @@ export const listArticles = async (db: D1Database, conditions: Conditions, limit
       limit + 1,
     )
     .all<ArticleCard>()
-  return { articles: found.results.slice(0, limit), hasMore: found.results.length > limit }
-}
+    .then((found) => ({
+      articles: found.results.slice(0, limit),
+      hasMore: found.results.length > limit,
+    }))
 
 export const findArticle = (db: D1Database, id: number) =>
   db
