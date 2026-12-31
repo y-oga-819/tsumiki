@@ -1,0 +1,44 @@
+import { andThen } from '../option'
+
+type App = { id: string; secret: string; callback: string }
+
+const sha256 = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+
+export const loginUrl = async (app: App, state: string, verifier: string) =>
+  `https://github.com/login/oauth/authorize?${new URLSearchParams({
+    client_id: app.id,
+    redirect_uri: app.callback,
+    state,
+    code_challenge: new Uint8Array(await sha256(verifier)).toBase64({
+      alphabet: 'base64url',
+      omitPadding: true,
+    }),
+    code_challenge_method: 'S256',
+    allow_signup: 'false',
+  })}`
+
+const tokenFor = (app: App, code: string, verifier: string) =>
+  fetch('https://github.com/login/oauth/access_token', {
+    method: 'POST',
+    headers: { accept: 'application/json' },
+    body: new URLSearchParams({
+      client_id: app.id,
+      client_secret: app.secret,
+      code,
+      redirect_uri: app.callback,
+      code_verifier: verifier,
+    }),
+  })
+    .then((response) => response.json<{ access_token?: string }>())
+    .then((body) => body.access_token ?? null)
+
+const accountOf = (token: string) =>
+  fetch('https://api.github.com/user', {
+    headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
+  })
+    .then((response) => (response.ok ? response.json<{ id: number }>() : null))
+    .then(andThen((user) => String(user.id)))
+
+// GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
+export const askWhoLoggedIn = (app: App, code: string, verifier: string) =>
+  tokenFor(app, code, verifier).then(andThen(accountOf))
