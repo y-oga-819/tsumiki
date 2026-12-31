@@ -17,7 +17,9 @@ export type Article = {
   reading: Reading
 }
 
-export type Reading = { state: 'あとで読む' } | Read | { state: '見送り' }
+export type Reading = Unread | Read
+
+export type Unread = { state: 'あとで読む' | '見送り' }
 
 export type Read = {
   state: '読んだ'
