@@ -11,7 +11,7 @@
 
 | 場所 | 入れるもの |
 |---|---|
-| `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`connector.ts` がClaudeから呼ぶ道具。Claudeとのつなぎ方は `docs/connect.md` |
+| `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`authorize.ts` がClaudeとつなぐ画面、`connector.ts` がClaudeから呼ぶ道具。Claudeとのつなぎ方は `docs/connect.md` |
 | `tests/` | テスト。`src/` と同じ並びにする |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
 
@@ -22,7 +22,7 @@
 - 決まっていないことに気づいたら、自分で決めない。何が決まっていないかをPRに書いて聞く。
 - テストを飛ばして通さない。
 - 「正本」と書かない。`README.md` のように、ものの名前で呼ぶ。
-- 記事や感想を読み書きする入り口は、ログインの内側(`/mcp`)にだけ作る。`index.ts` の `open` は、誰でも開けるページなので、そこから本棚の中身を返さない。
+- 記事や感想を読み書きする入り口は、ログインの内側(`/mcp`)にだけ作る。`index.ts` の `open` は、誰でも開けるページなので、そこから本棚の中身を返さない。本人だと分かるまでは、KVにもデータベースにも書かない。書かせると、1日の書き込みの枠を他人に使い切られる。
 
 ## コード
 
