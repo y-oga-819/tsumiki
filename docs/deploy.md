@@ -1,6 +1,6 @@
 # Cloudflareに出す
 
-GitHubの Actions で「deploy」を選び、「Run workflow」を押すと、選んだブランチが https://tsumiki.toylabo.workers.dev に出ます。マージしただけでは出ません。
+GitHubの Actions で「deploy」を選び、「Run workflow」を押すと、選んだブランチが https://tsumiki.toylabo.workers.dev に出ます。マージしただけでは出ません。検査(check)が通っていないコミットは、出す前に止まります。
 
 ## 最初の1回だけすること
 

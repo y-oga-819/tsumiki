@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  checks: read
 concurrency:
   group: deploy
 jobs:
@@ -11,13 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: このコミットの検査が、もう通っているかを見る
+        run: gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=check" --jq '.check_runs[].conclusion' | grep -qx success
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npm run check
       - name: Cloudflareに出す
         run: npx wrangler deploy
         env:
