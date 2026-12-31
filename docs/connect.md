@@ -30,6 +30,6 @@ GitHubのログインを使うために、GitHubに「tsumiki」というアプ�
 1. claude.ai の「Customize」、「Connectors」を開く。前の `tsumiki` があれば、先に外す。サインインの方法は、あとから変えられないため。
 2. 「Add custom connector」を押し、名前に `tsumiki`、URLに `https://tsumiki.toylabo.workers.dev/mcp` を入れる。
 3. サインインの方法を聞かれたら「Sign in now」、「OAuth client」を聞かれたら「Use Claude's published identity」を選ぶ。
-4. tsumikiの画面で「GitHubでログインする」を押し、GitHubで許可する。
+4. GitHubの画面が開くので、ログインして許可する。「tsumikiを、Claudeにつなぎますか？」と聞かれたら「つなぐ」を押す。
 
 使い続けている間は、つなぎ直さなくてかまいません。90日使わないと切れます。

@@ -1,11 +1,5 @@
 type App = { id: string; secret: string; callback: string }
 
-const base64url = (bytes: ArrayBuffer) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '')
-
 const sha256 = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
 
 export const loginUrl = async (app: App, state: string, verifier: string) =>
@@ -13,7 +7,10 @@ export const loginUrl = async (app: App, state: string, verifier: string) =>
     client_id: app.id,
     redirect_uri: app.callback,
     state,
-    code_challenge: base64url(await sha256(verifier)),
+    code_challenge: new Uint8Array(await sha256(verifier)).toBase64({
+      alphabet: 'base64url',
+      omitPadding: true,
+    }),
     code_challenge_method: 'S256',
     allow_signup: 'false',
   })}`
