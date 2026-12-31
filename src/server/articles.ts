@@ -48,31 +48,33 @@ export type Added =
   | { added: true; article: SavedArticle }
   | { added: false; because: '同じURL' | '同じ題名'; article: SavedArticle }
 
-// 同じ記事がもうあれば、足さずに前の記事を返す
-export const addToReadLater = async (
+type NewArticle = Omit<Article, 'reading'>
+
+const findSame = (
   db: D1Database,
-  article: Omit<Article, 'reading'>,
-  now: Date,
-  allowSameTitle = false,
-): Promise<Added> => {
-  const key = articleKey(article.url)
-  const before = await db
+  article: NewArticle,
+  allowSameTitle: boolean,
+): Promise<Added | null> =>
+  db
     .prepare(
       `SELECT ${COLUMNS} FROM articles
        WHERE article_key = ?1 OR (title = ?2 COLLATE NOCASE AND NOT ?3)
        ORDER BY article_key = ?1 DESC
        LIMIT 1`,
     )
-    .bind(key, article.title, allowSameTitle ? 1 : 0)
+    .bind(articleKey(article.url), article.title, allowSameTitle ? 1 : 0)
     .first<Row>()
-  if (before)
-    return {
-      added: false,
-      because: before.articleKey === key ? '同じURL' : '同じ題名',
-      article: toArticle(before),
-    }
+    .then(
+      andThen((row) => ({
+        added: false,
+        because: row.articleKey === articleKey(article.url) ? '同じURL' : '同じ題名',
+        article: toArticle(row),
+      })),
+    )
 
-  const inserted = await db
+// 探してから足すまでの間に、ほかの作業が同じURLを足していたら null
+const insert = (db: D1Database, article: NewArticle, now: Date): Promise<Added | null> =>
+  db
     .prepare(
       `INSERT INTO articles (article_key, url, title, field, found_by, summary, guide, added_at, state)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'あとで読む')
@@ -80,7 +82,7 @@ export const addToReadLater = async (
        RETURNING ${COLUMNS}`,
     )
     .bind(
-      key,
+      articleKey(article.url),
       article.url,
       article.title,
       article.field,
@@ -90,11 +92,18 @@ export const addToReadLater = async (
       now.toISOString(),
     )
     .first<Row>()
-  // 探してから足すまでの間に、ほかの作業が同じ記事を足していたら、探し直してそれを返す
-  return inserted
-    ? { added: true, article: toArticle(inserted) }
-    : addToReadLater(db, article, now, allowSameTitle)
-}
+    .then(andThen((row) => ({ added: true, article: toArticle(row) })))
+
+// 同じ記事を探し、なければ足す。足せなければ、もう1度探す
+export const addToReadLater = async (
+  db: D1Database,
+  article: NewArticle,
+  now: Date,
+  allowSameTitle = false,
+): Promise<Added> =>
+  (await findSame(db, article, allowSameTitle)) ??
+  (await insert(db, article, now)) ??
+  addToReadLater(db, article, now, allowSameTitle)
 
 export type Conditions = {
   state?: Reading['state'] | undefined
