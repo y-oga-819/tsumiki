@@ -1,4 +1,5 @@
 export const FIELDS = ['仕事', '開発', 'ゲーム', '家族', '学習'] as const
+export const STATES = ['あとで読む', '読んだ', '見送り'] as const
 export const RATINGS = ['人に勧めたい', '読んでよかった', '合わなかった'] as const
 export const FINDERS = ['自分', 'Claude'] as const
 

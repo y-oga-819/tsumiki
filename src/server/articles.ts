@@ -9,6 +9,12 @@ import type {
 } from '../shelf/article'
 import { articleKey } from '../shelf/article-key'
 
+// 一覧で見せる記事。長いガイドと感想は入れない
+export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
+  state: ReadingState['state']
+  rating: Finished['rating']
+}
+
 // 列の名前を、Articleの項目と同じにして読む
 const COLUMNS = `
   id, url, title, field, found_by AS foundBy, summary, guide, added_at AS addedAt,
@@ -107,3 +113,45 @@ export const addToReadLater = async (
   (await findSameArticle(db, article, allowSameTitle)) ??
   (await insertArticle(db, article, now)) ??
   addToReadLater(db, article, now, allowSameTitle)
+
+export const ALL = 'すべて'
+
+type OrAll<T> = T | typeof ALL
+
+export type ArticleFilter = {
+  state: OrAll<ReadingState['state']>
+  field: OrAll<NonNullable<Article['field']>>
+  foundBy: OrAll<Article['foundBy']>
+}
+
+// 一覧で読む分だけを返す。全部は、1本ずつ findArticle で読む
+export const listArticles = (db: D1Database, filter: ArticleFilter, limit: number) =>
+  db
+    .prepare(
+      `SELECT id, title, url, field, found_by AS foundBy, summary, state, rating, added_at AS addedAt
+       FROM articles
+       WHERE (?1 = '${ALL}' OR state = ?1)
+         AND (?2 = '${ALL}' OR field = ?2)
+         AND (?3 = '${ALL}' OR found_by = ?3)
+       ORDER BY added_at DESC, id DESC
+       LIMIT ?4`,
+    )
+    .bind(
+      filter.state,
+      filter.field,
+      filter.foundBy,
+      // 続きがあるかを知るために、1本多く読む
+      limit + 1,
+    )
+    .all<ArticleListItem>()
+    .then((found) => ({
+      articles: found.results.slice(0, limit),
+      hasMore: found.results.length > limit,
+    }))
+
+export const findArticle = (db: D1Database, id: number) =>
+  db
+    .prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`)
+    .bind(id)
+    .first<ArticleRow>()
+    .then(andThen(toArticle))
