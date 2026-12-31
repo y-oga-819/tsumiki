@@ -1,13 +1,15 @@
 const TRACKING = /^(utm_.+|fbclid|gclid)$/
 
-// 同じ記事なら同じ文字になる。書き方の違いだけを落とし、記事を見分ける番号は残す
-export const articleKey = (url: string) => {
-  const parsed = new URL(url)
-  const names = [...new Set(parsed.searchParams.keys())]
-  names.filter((name) => TRACKING.test(name)).forEach((name) => parsed.searchParams.delete(name))
-  parsed.searchParams.sort()
+// どこから来たかの目印を落とし、残りを決まった順に並べる
+const queryOf = (params: URLSearchParams) =>
+  new URLSearchParams([...params].filter(([name]) => !TRACKING.test(name)))
+    .toString()
+    .split('&')
+    .toSorted()
+    .join('&')
 
-  const path = parsed.pathname.replace(/\/+$/, '')
-  const query = parsed.searchParams.size > 0 ? `?${parsed.searchParams}` : ''
-  return `${parsed.host}${path}${query}`
-}
+const keyOf = (url: URL) =>
+  [url.host + url.pathname.replace(/\/+$/, ''), queryOf(url.searchParams)].filter(Boolean).join('?')
+
+// 同じ記事なら同じ文字になる。書き方の違いだけを落とし、記事を見分ける番号は残す
+export const articleKey = (url: string) => keyOf(new URL(url))
