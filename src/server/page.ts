@@ -1,0 +1,11 @@
+// 画面を作るまでの、文だけのページ。bodyには、外から来た文字を入れない
+export const page = (body: string, status: number, headers = new Headers()) => {
+  headers.set('content-type', 'text/html; charset=utf-8')
+  return new Response(
+    `<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>tsumiki</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.8 system-ui;max-width:32rem;margin:3rem auto;padding:0 1.25rem}h1{font-size:1.4rem}button{font:inherit;min-height:48px;padding:0 1.25rem;margin:.5rem .5rem 0 0}</style>
+${body}</html>`,
+    { status, headers },
+  )
+}

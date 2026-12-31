@@ -4,4 +4,13 @@ declare namespace Cloudflare {
     // テストから、Cloudflareと同じ入り口(exports.default)で呼べるようにする
     mainModule: typeof import('./index')
   }
+
+  interface Env {
+    OAUTH_KV: KVNamespace
+    OAUTH_PROVIDER: import('@cloudflare/workers-oauth-provider').OAuthHelpers
+    // GitHubのアカウントの番号。名前は変えられるが、番号は変わらない
+    OWNER_GITHUB_ID: string
+    GITHUB_CLIENT_ID: string
+    GITHUB_CLIENT_SECRET: string
+  }
 }
