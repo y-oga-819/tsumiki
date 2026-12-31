@@ -1,6 +1,7 @@
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
+import { authorize } from './authorize'
 import { connector } from './connector'
-import { callback, login } from './login'
+import { callback } from './login'
 
 const DAY = 24 * 60 * 60
 
@@ -11,7 +12,7 @@ const open = {
       case '/':
         return new Response('tsumikiは動いています')
       case '/authorize':
-        return login(request, env)
+        return authorize(request, env)
       case '/callback':
         return callback(request, env)
       default:
@@ -29,6 +30,10 @@ const withLogin = (origin: string) =>
     authorizeEndpoint: '/authorize',
     tokenEndpoint: '/oauth/token',
     clientIdMetadataDocumentEnabled: true,
+    // Claudeの名乗りだけを控える。ほかの名乗りまで控えると、他人がKVに書ける
+    clientIdMetadataDocumentFallback: {
+      eligible: (clientId) => clientId.startsWith('https://claude.ai/'),
+    },
     // 使い続けている間は切れない。90日使わなければ切れる
     refreshTokenTTL: 90 * DAY,
     refreshTokenIdleTTL: 90 * DAY,
