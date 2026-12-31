@@ -1,15 +1,9 @@
-import {
-  AuthorizationError,
-  authorizationErrorRedirect,
-  CimdFetchError,
-} from '@cloudflare/workers-oauth-provider'
+import { cookie, readCookie } from './cookie'
 import { askWhoLoggedIn, loginUrl } from './github'
+import { ownerCookie } from './owner'
 import { page } from './page'
 
 type Env = Cloudflare.Env
-
-// トークンは、ここにだけ渡す。ほかのアプリがClaudeのふりをしても、トークンは届かない
-const CLAUDE = 'https://claude.ai/api/mcp/auth_callback'
 
 const github = (request: Request, env: Env) => ({
   id: env.GITHUB_CLIENT_ID,
@@ -17,76 +11,42 @@ const github = (request: Request, env: Env) => ({
   callback: new URL('/callback', request.url).href,
 })
 
-const redirect = (to: string, headers: Headers) => {
-  headers.set('location', to)
-  return new Response(null, { status: 302, headers })
-}
+const redirect = (location: string, cookies: string[]) =>
+  new Response(null, {
+    status: 302,
+    headers: [['location', location], ...cookies.map((value) => ['set-cookie', value])],
+  })
 
-// 1. Claudeから来た人に、つなぐかを聞く
-const ask = async (request: Request, env: Env) => {
-  const asked = await env.OAUTH_PROVIDER.parseAuthRequest(request)
-  if (asked.redirectUri !== CLAUDE) return page('Claude以外からは、つなげません。', 403)
-
-  const consent = await env.OAUTH_PROVIDER.beginConsent(asked)
-  return page(
-    `<h1>tsumikiを、Claudeにつなぎますか？</h1>
-<p>つなぐ先は claude.ai です。Claudeが、tsumikiの中身を読み書きできるようになります。次の画面で、GitHubにログインします。</p>
-<form method="post">
-<input type="hidden" name="handle" value="${consent.handle}">
-<button name="answer" value="yes">GitHubでログインする</button>
-<button name="answer" value="no">やめる</button>
-</form>`,
-    200,
-    consent.headers,
-  )
-}
-
-// 2. つなぐと答えた人を、GitHubのログインへ送る
-const sendToGitHub = async (request: Request, env: Env) => {
-  const form = await request.formData()
-  const handle = String(form.get('handle'))
-  if (form.get('answer') !== 'yes') {
-    const denied = await env.OAUTH_PROVIDER.denyConsent(request, handle)
-    return new Response(null, { status: 302, headers: denied.headers })
-  }
-
-  const approved = await env.OAUTH_PROVIDER.approveConsent(request, handle)
+// GitHubのログインへ送る。戻ってきたら、今開こうとしたページを開き直す
+export const sendToGitHub = async (request: Request, env: Env) => {
+  const state = crypto.randomUUID()
   const verifier = crypto.randomUUID() + crypto.randomUUID()
-  const upstream = await env.OAUTH_PROVIDER.beginUpstream(approved.request, {
-    data: verifier,
-    headers: approved.headers,
-  })
-  return redirect(await loginUrl(github(request, env), upstream.state, verifier), upstream.headers)
+  const url = new URL(request.url)
+  const started = new URLSearchParams({ state, verifier, backTo: url.pathname + url.search })
+  return redirect(await loginUrl(github(request, env), state, verifier), [
+    cookie('login', started.toString(), 10 * 60),
+  ])
 }
 
-// 3. GitHubから戻った人が本人なら、Claudeにトークンを渡す
-const finish = async (request: Request, env: Env) => {
-  const back = await env.OAUTH_PROVIDER.finishUpstream<string>(request)
-  const code = new URL(request.url).searchParams.get('code')
-  if (!code)
-    return redirect(authorizationErrorRedirect(back.request, 'access_denied'), back.headers)
+// GitHubから戻ってきた人が本人なら、そのことをブラウザに覚えさせる
+export const callback = async (request: Request, env: Env) => {
+  const back = new URL(request.url).searchParams
+  const started = new URLSearchParams(readCookie(request, 'login'))
+  const state = started.get('state')
+  if (!state || state !== back.get('state'))
+    return page(
+      '時間が過ぎたか、別のブラウザで始めたログインです。はじめからやり直してください。',
+      400,
+    )
 
-  const userId = await askWhoLoggedIn(github(request, env), code, back.data)
-  if (userId !== env.OWNER_GITHUB_ID) return page('このアカウントでは、つなげません。', 403)
+  const code = back.get('code')
+  if (!code) return page('ログインをやめました。', 400)
 
-  const completed = await env.OAUTH_PROVIDER.completeAuthorization({
-    request: back.request,
-    userId,
-    metadata: {},
-    scope: back.request.scope,
-    props: { userId },
-  })
-  return redirect(completed.redirectTo, back.headers)
+  const userId = await askWhoLoggedIn(github(request, env), code, started.get('verifier') ?? '')
+  if (userId !== env.OWNER_GITHUB_ID) return page('このアカウントでは、使えません。', 403)
+
+  return redirect(started.get('backTo') ?? '/', [
+    await ownerCookie(env, new Date()),
+    cookie('login', '', 0),
+  ])
 }
-
-const orExplain = async (response: Promise<Response>) =>
-  response.catch((error: unknown) => {
-    if (error instanceof AuthorizationError || error instanceof CimdFetchError)
-      return page('つなぎ直してください。時間が過ぎたか、途中の情報が合いません。', 400)
-    throw error
-  })
-
-export const login = (request: Request, env: Env) =>
-  orExplain(request.method === 'POST' ? sendToGitHub(request, env) : ask(request, env))
-
-export const callback = (request: Request, env: Env) => orExplain(finish(request, env))
