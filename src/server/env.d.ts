@@ -7,6 +7,8 @@ declare namespace Cloudflare {
 
   interface Env {
     OAUTH_KV: KVNamespace
+    // 本棚の中身を置く場所
+    SHELF: D1Database
     OAUTH_PROVIDER: import('@cloudflare/workers-oauth-provider').OAuthHelpers
     // GitHubのアカウントの番号。名前は変えられるが、番号は変わらない
     OWNER_GITHUB_ID: string
