@@ -15,7 +15,7 @@ const createConnector = () => {
     'check_connection',
     {
       title: 'つながりを確かめる',
-      description: '本棚「tsumiki」につながるかを確かめる。記事や感想は、読みも書きもしない。',
+      description: 'tsumikiにつながるかを確かめる。記事や感想は、読みも書きもしない。',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     () => ({ content: [{ type: 'text', text: 'tsumikiにつながりました' }] }),
