@@ -1,64 +1,52 @@
 import { andThen } from '../option'
-import type { Article, Read, Reading } from '../shelf/article'
+import type { Article, Read, Reading, Unread } from '../shelf/article'
 import { articleKey } from '../shelf/article-key'
 
-export type ShelvedArticle = Article & { id: number; addedAt: string }
+export type SavedArticle = Article & { id: number; addedAt: string }
 
-export type ArticleCard = Omit<ShelvedArticle, 'guide' | 'reading'> & {
+export type ArticleCard = Omit<SavedArticle, 'guide' | 'reading'> & {
   state: Reading['state']
   rating: Read['rating']
 }
 
-// articlesの表の1行。列は migrations/ と同じ
-type Row = {
-  id: number
-  article_key: string
-  url: string
-  title: string
-  field: Article['field']
-  found_by: Article['foundBy']
-  summary: string
-  guide: string
-  added_at: string
-} & (
-  | { state: 'あとで読む' | '見送り' }
-  | {
-      state: '読んだ'
-      thoughts: string
-      uses: string
-      rating: Read['rating']
-      read_on: Read['readOn']
-      wants_reread: 0 | 1
-    }
-)
+// 列の名前を、Articleの項目と同じにして読む
+const COLUMNS = `
+  id, url, title, field, found_by AS foundBy, summary, guide, added_at AS addedAt,
+  article_key AS articleKey,
+  state, thoughts, uses, rating, read_on AS readOn, wants_reread AS wantsReread`
 
-const toReading = (row: Row): Reading =>
+type Row = Omit<SavedArticle, 'reading'> & { articleKey: string } & (Unread | ReadRow)
+
+// SQLiteには真偽の型がなく、0か1で入っている
+type ReadRow = Omit<Read, 'wantsReread'> & { wantsReread: 0 | 1 }
+
+const toReading = (row: Unread | ReadRow): Reading =>
   row.state === '読んだ'
     ? {
         state: row.state,
         thoughts: row.thoughts,
         uses: row.uses,
         rating: row.rating,
-        readOn: row.read_on,
-        wantsReread: row.wants_reread === 1,
+        readOn: row.readOn,
+        wantsReread: row.wantsReread === 1,
       }
     : { state: row.state }
 
-const toArticle = (row: Row): ShelvedArticle => ({
+const toArticle = (row: Row): SavedArticle => ({
   id: row.id,
   url: row.url,
   title: row.title,
   field: row.field,
-  foundBy: row.found_by,
+  foundBy: row.foundBy,
   summary: row.summary,
   guide: row.guide,
-  addedAt: row.added_at,
+  addedAt: row.addedAt,
   reading: toReading(row),
 })
 
 export type Added =
-  | { added: true; article: ShelvedArticle }
-  | { added: false; because: '同じURL' | '同じ題名'; article: ShelvedArticle }
+  | { added: true; article: SavedArticle }
+  | { added: false; because: '同じURL' | '同じ題名'; article: SavedArticle }
 
 // 同じ記事がもうあれば、足さずに前の記事を返す
 export const addToReadLater = async (
@@ -70,7 +58,7 @@ export const addToReadLater = async (
   const key = articleKey(article.url)
   const before = await db
     .prepare(
-      `SELECT * FROM articles
+      `SELECT ${COLUMNS} FROM articles
        WHERE article_key = ?1 OR (title = ?2 COLLATE NOCASE AND NOT ?3)
        ORDER BY article_key = ?1 DESC
        LIMIT 1`,
@@ -80,7 +68,7 @@ export const addToReadLater = async (
   if (before)
     return {
       added: false,
-      because: before.article_key === key ? '同じURL' : '同じ題名',
+      because: before.articleKey === key ? '同じURL' : '同じ題名',
       article: toArticle(before),
     }
 
@@ -89,7 +77,7 @@ export const addToReadLater = async (
       `INSERT INTO articles (article_key, url, title, field, found_by, summary, guide, added_at, state)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'あとで読む')
        ON CONFLICT (article_key) DO NOTHING
-       RETURNING *`,
+       RETURNING ${COLUMNS}`,
     )
     .bind(
       key,
@@ -138,4 +126,8 @@ export const listArticles = async (db: D1Database, conditions: Conditions, limit
 }
 
 export const findArticle = (db: D1Database, id: number) =>
-  db.prepare('SELECT * FROM articles WHERE id = ?').bind(id).first<Row>().then(andThen(toArticle))
+  db
+    .prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`)
+    .bind(id)
+    .first<Row>()
+    .then(andThen(toArticle))

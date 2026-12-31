@@ -18,7 +18,7 @@ test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
   expect(await response.text()).toContain('"name":"tsumiki"')
 })
 
-test('道具の一覧に、本棚の道具が出る', async () => {
+test('Claudeに、使えるツールの一覧を返す', async () => {
   // Arrange
   const tokens = await connectAsOwner()
 
@@ -34,7 +34,7 @@ test('道具の一覧に、本棚の道具が出る', async () => {
   ])
 })
 
-test('道具を呼ぶと、つながったと答える', async () => {
+test('check_connection を呼ぶと、つながったと答える', async () => {
   // Arrange
   const tokens = await connectAsOwner()
 
