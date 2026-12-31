@@ -32,7 +32,7 @@ test('足した記事は、「あとで読む」になる', async () => {
 test('同じ記事がもうあれば、足さずに、前の感想と評価を返す', async () => {
   // Arrange
   const url = 'https://example.com/posts/read'
-  await addToReadLater(env.SHELF, { ...article, url }, now)
+  await addToReadLater(env.SHELF, { ...article, url, title: '読んだ記事' }, now)
   await env.SHELF.prepare(
     `UPDATE articles
      SET state = '読んだ', thoughts = '作り物の感想', uses = '特になし',
@@ -52,8 +52,9 @@ test('同じ記事がもうあれば、足さずに、前の感想と評価を�
   // Assert
   expect(result).toMatchObject({
     added: false,
+    because: '同じURL',
     article: {
-      title: '作り物の記事',
+      title: '読んだ記事',
       reading: {
         state: '読んだ',
         thoughts: '作り物の感想',
@@ -68,7 +69,7 @@ test('同じ記事がもうあれば、足さずに、前の感想と評価を�
 
 test('同じ記事を同時に足しても、1本だけ入る', async () => {
   // Arrange
-  const same = { ...article, url: 'https://example.com/posts/race' }
+  const same = { ...article, url: 'https://example.com/posts/race', title: '同時に足す記事' }
 
   // Act
   const results = await Promise.all([1, 2, 3].map(() => addToReadLater(env.SHELF, same, now)))
@@ -76,4 +77,40 @@ test('同じ記事を同時に足しても、1本だけ入る', async () => {
   // Assert
   expect(results.filter((result) => result.added)).toHaveLength(1)
   expect(new Set(results.map((result) => result.article.id)).size).toBe(1)
+})
+
+test('URLが違っても題名が同じなら、足さずに前の記事を返す', async () => {
+  // Arrange
+  const before = await addToReadLater(
+    env.SHELF,
+    { ...article, url: 'https://example.com/posts/title', title: 'Same Title' },
+    now,
+  )
+
+  // Act
+  const result = await addToReadLater(
+    env.SHELF,
+    { ...article, url: 'https://short.example/abc', title: 'same title' },
+    now,
+  )
+
+  // Assert
+  expect(result).toEqual({ added: false, because: '同じ題名', article: before.article })
+})
+
+test('題名が同じでも、別の記事だと分かっていれば足せる', async () => {
+  // Arrange
+  const title = 'ふりかえり'
+  await addToReadLater(env.SHELF, { ...article, url: 'https://a.example/1', title }, now)
+
+  // Act
+  const result = await addToReadLater(
+    env.SHELF,
+    { ...article, url: 'https://b.example/1', title },
+    now,
+    true,
+  )
+
+  // Assert
+  expect(result.added).toBe(true)
 })

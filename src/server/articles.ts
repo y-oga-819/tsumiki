@@ -6,6 +6,7 @@ export type ShelvedArticle = Article & { id: number; addedAt: string }
 // articlesの表の1行。列は migrations/ と同じ
 type Row = {
   id: number
+  article_key: string
   url: string
   title: string
   field: Article['field']
@@ -49,18 +50,40 @@ const toArticle = (row: Row): ShelvedArticle => ({
   reading: toReading(row),
 })
 
+export type Added =
+  | { added: true; article: ShelvedArticle }
+  | { added: false; because: '同じURL' | '同じ題名'; article: ShelvedArticle }
+
 // 同じ記事がもうあれば、足さずに前の記事を返す
 export const addToReadLater = async (
   db: D1Database,
   article: Omit<Article, 'reading'>,
   now: Date,
-): Promise<{ added: boolean; article: ShelvedArticle }> => {
+  allowSameTitle = false,
+): Promise<Added> => {
   const key = articleKey(article.url)
+  const before = await db
+    .prepare(
+      `SELECT * FROM articles
+       WHERE article_key = ?1 OR (title = ?2 COLLATE NOCASE AND NOT ?3)
+       ORDER BY article_key = ?1 DESC
+       LIMIT 1`,
+    )
+    .bind(key, article.title, allowSameTitle ? 1 : 0)
+    .first<Row>()
+  if (before)
+    return {
+      added: false,
+      because: before.article_key === key ? '同じURL' : '同じ題名',
+      article: toArticle(before),
+    }
+
   const inserted = await db
     .prepare(
       `INSERT INTO articles (article_key, url, title, field, found_by, summary, guide, added_at, state)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'あとで読む')
-       ON CONFLICT (article_key) DO NOTHING`,
+       ON CONFLICT (article_key) DO NOTHING
+       RETURNING *`,
     )
     .bind(
       key,
@@ -72,12 +95,9 @@ export const addToReadLater = async (
       article.guide,
       now.toISOString(),
     )
-    .run()
-
-  const row = await db
-    .prepare('SELECT * FROM articles WHERE article_key = ?')
-    .bind(key)
     .first<Row>()
-  if (!row) throw new Error('足したはずの記事が見つかりません')
-  return { added: inserted.meta.changes === 1, article: toArticle(row) }
+  // 探してから足すまでの間に、ほかの作業が同じ記事を足していたら、探し直してそれを返す
+  return inserted
+    ? { added: true, article: toArticle(inserted) }
+    : addToReadLater(db, article, now, allowSameTitle)
 }

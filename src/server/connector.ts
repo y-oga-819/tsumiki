@@ -26,7 +26,7 @@ const createConnector = () => {
     {
       title: '記事を足す',
       description:
-        '記事を「あとで読む」に1本足す。同じ記事がもうあれば足さず、added: false と、前の記事(感想と評価も)を返す。',
+        '記事を「あとで読む」に1本足す。URLか題名が同じ記事がもうあれば足さず、added: false と、前の記事(感想と評価も)を返す。題名だけが同じときは、同じ記事かを本人に聞く。',
       inputSchema: z.object({
         url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
         title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
@@ -34,10 +34,15 @@ const createConnector = () => {
         foundBy: z.enum(FINDERS).describe('見つけた人。本人がURLを送ったものは「自分」'),
         summary: z.string().trim().min(1).describe('1、2行の概要'),
         guide: z.string().trim().min(1).describe('読む前のガイド。Markdownで書く'),
+        allowSameTitle: z
+          .boolean()
+          .default(false)
+          .describe('題名は同じでも別の記事だと、本人が答えたときだけ true'),
       }),
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async (article) => answer(await addToReadLater(env.SHELF, article, new Date())),
+    async (article) =>
+      answer(await addToReadLater(env.SHELF, article, new Date(), article.allowSameTitle)),
   )
 
   return connector
