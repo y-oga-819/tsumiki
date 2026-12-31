@@ -1,12 +1,18 @@
 import { andThen } from '../option'
-import type { Article, Read, Reading, Unread } from '../shelf/article'
+import type {
+  Article,
+  Finished,
+  NewArticle,
+  ReadingState,
+  ReadLater,
+  Skipped,
+} from '../shelf/article'
 import { articleKey } from '../shelf/article-key'
 
-export type SavedArticle = Article & { id: number; addedAt: string }
-
-export type ArticleCard = Omit<SavedArticle, 'guide' | 'reading'> & {
-  state: Reading['state']
-  rating: Read['rating']
+// 一覧で見せる記事。長いガイドと感想は入れない
+export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
+  state: ReadingState['state']
+  rating: Finished['rating']
 }
 
 // 列の名前を、Articleの項目と同じにして読む
@@ -15,12 +21,17 @@ const COLUMNS = `
   article_key AS articleKey,
   state, thoughts, uses, rating, read_on AS readOn, wants_reread AS wantsReread`
 
-type Row = Omit<SavedArticle, 'reading'> & { articleKey: string } & (Unread | ReadRow)
+// articlesの表の1行。感想や評価の列に値があるのは、読んだ記事だけ
+type ArticleRow = FinishedRow | UnfinishedRow
 
-// SQLiteには真偽の型がなく、0か1で入っている
-type ReadRow = Omit<Read, 'wantsReread'> & { wantsReread: 0 | 1 }
+type UnfinishedRow = CommonColumns & (ReadLater | Skipped)
 
-const toReading = (row: Unread | ReadRow): Reading =>
+// SQLiteには真偽の型がないので、読み返したいかは0か1で入っている
+type FinishedRow = CommonColumns & Omit<Finished, 'wantsReread'> & { wantsReread: 0 | 1 }
+
+type CommonColumns = Omit<Article, 'reading'> & { articleKey: string }
+
+const toReadingState = (row: ArticleRow): ReadingState =>
   row.state === '読んだ'
     ? {
         state: row.state,
@@ -32,7 +43,7 @@ const toReading = (row: Unread | ReadRow): Reading =>
       }
     : { state: row.state }
 
-const toArticle = (row: Row): SavedArticle => ({
+const toArticle = (row: ArticleRow): Article => ({
   id: row.id,
   url: row.url,
   title: row.title,
@@ -41,20 +52,18 @@ const toArticle = (row: Row): SavedArticle => ({
   summary: row.summary,
   guide: row.guide,
   addedAt: row.addedAt,
-  reading: toReading(row),
+  reading: toReadingState(row),
 })
 
-export type Added =
-  | { added: true; article: SavedArticle }
-  | { added: false; because: '同じURL' | '同じ題名'; article: SavedArticle }
+export type AddResult =
+  | { added: true; article: Article }
+  | { added: false; because: '同じURL' | '同じ題名'; article: Article }
 
-type NewArticle = Omit<Article, 'reading'>
-
-const findSame = (
+const findSameArticle = (
   db: D1Database,
   article: NewArticle,
   allowSameTitle: boolean,
-): Promise<Added | null> =>
+): Promise<AddResult | null> =>
   db
     .prepare(
       `SELECT ${COLUMNS} FROM articles
@@ -63,7 +72,7 @@ const findSame = (
        LIMIT 1`,
     )
     .bind(articleKey(article.url), article.title, allowSameTitle ? 1 : 0)
-    .first<Row>()
+    .first<ArticleRow>()
     .then(
       andThen((row) => ({
         added: false,
@@ -73,7 +82,7 @@ const findSame = (
     )
 
 // 探してから足すまでの間に、ほかの作業が同じURLを足していたら null
-const insert = (db: D1Database, article: NewArticle, now: Date): Promise<Added | null> =>
+const insertArticle = (db: D1Database, article: NewArticle, now: Date): Promise<AddResult | null> =>
   db
     .prepare(
       `INSERT INTO articles (article_key, url, title, field, found_by, summary, guide, added_at, state)
@@ -91,7 +100,7 @@ const insert = (db: D1Database, article: NewArticle, now: Date): Promise<Added |
       article.guide,
       now.toISOString(),
     )
-    .first<Row>()
+    .first<ArticleRow>()
     .then(andThen((row) => ({ added: true, article: toArticle(row) })))
 
 // 同じ記事を探し、なければ足す。足せなければ、もう1度探す
@@ -100,23 +109,23 @@ export const addToReadLater = async (
   article: NewArticle,
   now: Date,
   allowSameTitle = false,
-): Promise<Added> =>
-  (await findSame(db, article, allowSameTitle)) ??
-  (await insert(db, article, now)) ??
+): Promise<AddResult> =>
+  (await findSameArticle(db, article, allowSameTitle)) ??
+  (await insertArticle(db, article, now)) ??
   addToReadLater(db, article, now, allowSameTitle)
 
 export const ALL = 'すべて'
 
 type OrAll<T> = T | typeof ALL
 
-export type Conditions = {
-  state: OrAll<Reading['state']>
+export type ArticleFilter = {
+  state: OrAll<ReadingState['state']>
   field: OrAll<NonNullable<Article['field']>>
   foundBy: OrAll<Article['foundBy']>
 }
 
-// 一覧で読む分だけを返す。ガイドと感想は長いので、1本ずつ findArticle で読む
-export const listArticles = (db: D1Database, conditions: Conditions, limit: number) =>
+// 一覧で読む分だけを返す。全部は、1本ずつ findArticle で読む
+export const listArticles = (db: D1Database, filter: ArticleFilter, limit: number) =>
   db
     .prepare(
       `SELECT id, title, url, field, found_by AS foundBy, summary, state, rating, added_at AS addedAt
@@ -128,13 +137,13 @@ export const listArticles = (db: D1Database, conditions: Conditions, limit: numb
        LIMIT ?4`,
     )
     .bind(
-      conditions.state,
-      conditions.field,
-      conditions.foundBy,
+      filter.state,
+      filter.field,
+      filter.foundBy,
       // 続きがあるかを知るために、1本多く読む
       limit + 1,
     )
-    .all<ArticleCard>()
+    .all<ArticleListItem>()
     .then((found) => ({
       articles: found.results.slice(0, limit),
       hasMore: found.results.length > limit,
@@ -144,5 +153,5 @@ export const findArticle = (db: D1Database, id: number) =>
   db
     .prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`)
     .bind(id)
-    .first<Row>()
+    .first<ArticleRow>()
     .then(andThen(toArticle))
