@@ -1,4 +1,6 @@
+import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { addToReadLater } from '../../src/server/articles'
 import { callFromClaude, connectAsOwner } from './claude'
 
 test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
@@ -27,6 +29,8 @@ test('道具の一覧に、本棚の道具が出る', async () => {
   expect((await response.text()).match(/"name":"[^"]+"/g)).toEqual([
     '"name":"check_connection"',
     '"name":"add_article"',
+    '"name":"list_articles"',
+    '"name":"read_article"',
   ])
 })
 
@@ -83,4 +87,44 @@ test.each([
 
   // Assert
   expect(await response.text()).toContain('"isError":true')
+})
+
+test('足した記事を、一覧と番号のどちらからも読める', async () => {
+  // Arrange
+  const tokens = await connectAsOwner()
+  const added = await addToReadLater(
+    env.SHELF,
+    { ...article, field: '学習', foundBy: 'Claude' },
+    new Date(),
+  )
+
+  // Act
+  const [list, one] = await Promise.all([
+    callFromClaude(tokens.access_token, 'tools/call', {
+      name: 'list_articles',
+      arguments: { state: 'あとで読む' },
+    }),
+    callFromClaude(tokens.access_token, 'tools/call', {
+      name: 'read_article',
+      arguments: { id: added.article.id },
+    }),
+  ])
+
+  // Assert
+  expect(await list.text()).toContain('作り物の記事')
+  expect(await one.text()).toContain('作り物のガイド')
+})
+
+test('ない番号を読むと、ないと答える', async () => {
+  // Arrange
+  const tokens = await connectAsOwner()
+
+  // Act
+  const response = await callFromClaude(tokens.access_token, 'tools/call', {
+    name: 'read_article',
+    arguments: { id: 999 },
+  })
+
+  // Assert
+  expect(await response.text()).toContain('999 番の記事はありません')
 })

@@ -1,8 +1,8 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { FIELDS, FINDERS } from '../shelf/article'
-import { addToReadLater } from './articles'
+import { FIELDS, FINDERS, STATES } from '../shelf/article'
+import { addToReadLater, findArticle, listArticles } from './articles'
 
 const answer = (value: object) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
@@ -43,6 +43,39 @@ const createConnector = () => {
     },
     async (article) =>
       answer(await addToReadLater(env.SHELF, article, new Date(), article.allowSameTitle)),
+  )
+
+  connector.registerTool(
+    'list_articles',
+    {
+      title: '記事の一覧を読む',
+      description:
+        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。',
+      inputSchema: z.object({
+        state: z.enum(STATES).optional(),
+        field: z.enum(FIELDS).optional().describe('分野'),
+        foundBy: z.enum(FINDERS).optional().describe('見つけた人'),
+        limit: z.int().min(1).max(100).default(20),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (conditions) => answer(await listArticles(env.SHELF, conditions, conditions.limit)),
+  )
+
+  connector.registerTool(
+    'read_article',
+    {
+      title: '記事を1本読む',
+      description: '記事を1本、ガイド、本人の感想、評価も含めて全部読む。',
+      inputSchema: z.object({ id: z.int().describe('list_articles や add_article が返した id') }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (asked) => {
+      const article = await findArticle(env.SHELF, asked.id)
+      return article
+        ? answer(article)
+        : { ...answer({ error: `${asked.id} 番の記事はありません` }), isError: true }
+    },
   )
 
   return connector

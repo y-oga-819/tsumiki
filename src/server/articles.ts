@@ -3,6 +3,11 @@ import { articleKey } from '../shelf/article-key'
 
 export type ShelvedArticle = Article & { id: number; addedAt: string }
 
+export type ArticleCard = Omit<ShelvedArticle, 'guide' | 'reading'> & {
+  state: Reading['state']
+  rating: Read['rating']
+}
+
 // articlesの表の1行。列は migrations/ と同じ
 type Row = {
   id: number
@@ -100,4 +105,38 @@ export const addToReadLater = async (
   return inserted
     ? { added: true, article: toArticle(inserted) }
     : addToReadLater(db, article, now, allowSameTitle)
+}
+
+export type Conditions = {
+  state?: Reading['state'] | undefined
+  field?: Article['field'] | undefined
+  foundBy?: Article['foundBy'] | undefined
+}
+
+// 一覧で読む分だけを返す。ガイドと感想は長いので、1本ずつ findArticle で読む
+export const listArticles = async (db: D1Database, conditions: Conditions, limit: number) => {
+  const found = await db
+    .prepare(
+      `SELECT id, title, url, field, found_by AS foundBy, summary, state, rating, added_at AS addedAt
+       FROM articles
+       WHERE (?1 IS NULL OR state = ?1)
+         AND (?2 IS NULL OR field = ?2)
+         AND (?3 IS NULL OR found_by = ?3)
+       ORDER BY added_at DESC, id DESC
+       LIMIT ?4`,
+    )
+    .bind(
+      conditions.state ?? null,
+      conditions.field ?? null,
+      conditions.foundBy ?? null,
+      // 続きがあるかを知るために、1本多く読む
+      limit + 1,
+    )
+    .all<ArticleCard>()
+  return { articles: found.results.slice(0, limit), hasMore: found.results.length > limit }
+}
+
+export const findArticle = async (db: D1Database, id: number) => {
+  const row = await db.prepare('SELECT * FROM articles WHERE id = ?').bind(id).first<Row>()
+  return row && toArticle(row)
 }
