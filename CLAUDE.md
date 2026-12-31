@@ -11,6 +11,7 @@
 
 | 場所 | 入れるもの |
 |---|---|
+| `src/option.ts` | 値がないかもしれないものをつなぐ関数 |
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`authorize.ts` がClaudeとつなぐ画面、`connector.ts` がClaudeから呼ぶ道具。Claudeとのつなぎ方は `docs/connect.md` |
 | `tests/` | テスト。`src/` と同じ並びにする |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
@@ -30,6 +31,7 @@
 - テストは `// Arrange` `// Act` `// Assert` のコメントで3つに分ける。準備が要らなければ `// Arrange` は書かない。Actが2回要るときは、テストを2つに分ける。同じ形の例を表で並べるテストのように、1つの式で確かめるときだけ `// Act & Assert` と書く。
 - `const { a, b } = x` のように、項目を変数に展開するだけの行を書かない。`x.a` と書く。
 - 計算と型は、データベースや画面から切り離す。
+- 値がないかもしれないものは `T | null` で表し、`src/option.ts` の `andThen` でつなぐ。TypeScriptにない関数型の部品は、使う所が2つ以上できたときに、このように小さい関数で足す。
 
 ## コミットとPR
 
