@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
-import { addToReadLater } from '../../src/server/articles'
+import { addArticle } from '../../src/server/articles'
+import { createArticle } from '../../src/domain/article'
 import { callFromClaude, connectAsOwner } from './claude'
 
 test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
@@ -89,13 +90,16 @@ test.each([
   expect(await response.text()).toContain('"isError":true')
 })
 
-test('足した記事を、一覧と番号のどちらからも読める', async () => {
+test('足した記事を、一覧と識別子のどちらからも読める', async () => {
   // Arrange
   const tokens = await connectAsOwner()
-  const added = await addToReadLater(
+  const added = await addArticle(
     env.DB,
-    { ...article, genre: '学習', foundBy: 'Claude' },
-    new Date(),
+    createArticle(crypto.randomUUID(), new Date(), {
+      ...article,
+      genre: '学習',
+      foundBy: 'Claude',
+    }),
   )
 
   // Act
@@ -115,16 +119,17 @@ test('足した記事を、一覧と番号のどちらからも読める', async
   expect(await one.text()).toContain('作り物のガイド')
 })
 
-test('ない番号を読むと、ないと答える', async () => {
+test('ない識別子を読むと、ないと答える', async () => {
   // Arrange
   const tokens = await connectAsOwner()
+  const id = crypto.randomUUID()
 
   // Act
   const response = await callFromClaude(tokens.access_token, 'tools/call', {
     name: 'read_article',
-    arguments: { id: 999 },
+    arguments: { id },
   })
 
   // Assert
-  expect(await response.text()).toContain('999 番の記事はありません')
+  expect(await response.text()).toContain(`${id} の記事はありません`)
 })

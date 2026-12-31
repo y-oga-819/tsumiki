@@ -8,7 +8,8 @@ export type Day = `${number}-${number}-${number}`
 
 // tsumikiに入っている記事
 export type Article = {
-  id: number
+  // 足すときにtsumikiが決める。URLや題名を直しても変わらない
+  id: string
   url: string
   title: string
   genre: (typeof GENRES)[number] | null
@@ -20,9 +21,6 @@ export type Article = {
   addedAt: string
   reading: ReadingState
 }
-
-// これから足す記事。番号と日時は、足したときに決まる
-export type NewArticle = Omit<Article, 'id' | 'addedAt' | 'reading'>
 
 export type ReadingState = ReadLater | Finished | Skipped
 
@@ -40,3 +38,20 @@ export type Finished = {
   readOn: Day | null
   wantsReread: boolean
 }
+
+// 新しい記事は「あとで読む」から始まる
+export const createArticle = (
+  id: string,
+  now: Date,
+  written: Omit<Article, 'id' | 'addedAt' | 'reading'>,
+): Article => ({
+  id,
+  url: written.url,
+  title: written.title,
+  genre: written.genre,
+  foundBy: written.foundBy,
+  summary: written.summary,
+  guide: written.guide,
+  addedAt: now.toISOString(),
+  reading: { state: 'あとで読む' },
+})

@@ -23,9 +23,9 @@ const read = {
 
 const insert = (row: Record<string, string | number>) =>
   env.DB.prepare(
-    `INSERT INTO articles (${Object.keys(row)}) VALUES (${Object.keys(row).map(() => '?')})`,
+    `INSERT INTO articles (id, ${Object.keys(row)}) VALUES (?, ${Object.keys(row).map(() => '?')})`,
   )
-    .bind(...Object.values(row))
+    .bind(crypto.randomUUID(), ...Object.values(row))
     .run()
 
 test.each([
