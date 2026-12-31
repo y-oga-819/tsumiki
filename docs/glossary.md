@@ -8,7 +8,7 @@
 |---|---|---|
 | tsumiki | `tsumiki` | このアプリ。「本棚」とは呼ばない |
 | コネクタ | `connector` | Claudeからtsumikiを使うための入り口 |
-| ツール | `registerTool` | コネクタの中にある、Claudeから呼べる機能の1つ。`add_article` など。「道具」とは呼ばない |
+| ツール | `registerTool` | ClaudeがMCPで呼べる機能の1つ。`add_article` など。「道具」とは呼ばない |
 | 本人 | `owner` | tsumikiを使える、ただ1人の人 |
 
 ## 記事
