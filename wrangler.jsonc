@@ -8,7 +8,7 @@
   // トークンの控えを置く場所。最初に出したときに、Cloudflareが作る
   "kv_namespaces": [{ "binding": "OAUTH_KV" }],
   // 本棚の中身を置く場所。.github/workflows/deploy.yml が作り、migrations/ の表を足す
-  "d1_databases": [{ "binding": "SHELF", "database_name": "tsumiki" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "tsumiki" }],
   "vars": { "OWNER_GITHUB_ID": "6323203" },
   // Cloudflareの画面で入れる。入れ方は docs/connect.md
   "secrets": { "required": ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"] },

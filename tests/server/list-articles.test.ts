@@ -9,7 +9,7 @@ const add = (
   addedAt: `2026-12-${number}`,
 ) =>
   addToReadLater(
-    env.SHELF,
+    env.DB,
     {
       url: `https://example.com/${title}`,
       title,
@@ -25,7 +25,7 @@ beforeAll(async () => {
   await add('古い', '開発', '自分', '2026-12-29')
   await add('新しい', '開発', 'Claude', '2026-12-31')
   await add('間', '家族', 'Claude', '2026-12-30')
-  await env.SHELF.prepare(`UPDATE articles SET state = '見送り' WHERE title = '間'`).run()
+  await env.DB.prepare(`UPDATE articles SET state = '見送り' WHERE title = '間'`).run()
 })
 
 test.each([
@@ -35,7 +35,7 @@ test.each([
   ['条件が2つなら、両方に合うものだけ', { field: '開発', foundBy: 'Claude' }, ['新しい']],
 ] as const)('%s', async (_, conditions, titles) => {
   // Act
-  const found = await listArticles(env.SHELF, conditions, 10)
+  const found = await listArticles(env.DB, conditions, 10)
 
   // Assert
   expect(found.articles.map((article) => article.title)).toEqual(titles)
@@ -46,7 +46,7 @@ test.each([
   [3, false],
 ])('3本あるうちの%d本を読むと、続きがあるかは %s', async (limit, hasMore) => {
   // Act
-  const found = await listArticles(env.SHELF, {}, limit)
+  const found = await listArticles(env.DB, {}, limit)
 
   // Assert
   expect(found.articles).toHaveLength(limit)

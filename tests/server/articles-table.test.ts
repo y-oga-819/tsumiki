@@ -22,7 +22,7 @@ const read = {
 }
 
 const insert = (row: Record<string, string | number>) =>
-  env.SHELF.prepare(
+  env.DB.prepare(
     `INSERT INTO articles (${Object.keys(row)}) VALUES (${Object.keys(row).map(() => '?')})`,
   )
     .bind(...Object.values(row))

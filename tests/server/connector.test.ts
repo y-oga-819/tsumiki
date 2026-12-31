@@ -93,7 +93,7 @@ test('足した記事を、一覧と番号のどちらからも読める', async
   // Arrange
   const tokens = await connectAsOwner()
   const added = await addToReadLater(
-    env.SHELF,
+    env.DB,
     { ...article, field: '学習', foundBy: 'Claude' },
     new Date(),
   )

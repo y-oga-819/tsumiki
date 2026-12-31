@@ -1,6 +1,6 @@
 import { andThen } from '../option'
-import type { Article, Read, Reading, Unread } from '../shelf/article'
-import { articleKey } from '../shelf/article-key'
+import type { Article, Read, Reading, Unread } from '../domain/article'
+import { articleKey } from '../domain/article-key'
 
 export type SavedArticle = Article & { id: number; addedAt: string }
 

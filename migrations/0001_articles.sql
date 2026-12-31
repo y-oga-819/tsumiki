@@ -1,7 +1,7 @@
 CREATE TABLE articles (
   -- 記事のリンクに使う。AUTOINCREMENTを付けると、消した番号は使い回されない
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  -- src/shelf/article-key.ts で作る。同じ記事は2つ入らない
+  -- src/domain/article-key.ts で作る。同じ記事は2つ入らない
   article_key TEXT NOT NULL UNIQUE,
   url TEXT NOT NULL,
   title TEXT NOT NULL,

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { articleKey } from '../../src/shelf/article-key'
+import { articleKey } from '../../src/domain/article-key'
 
 const article = 'https://example.com/posts/1'
 

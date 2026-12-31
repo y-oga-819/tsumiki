@@ -1,7 +1,7 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { FIELDS, FINDERS, STATES } from '../shelf/article'
+import { FIELDS, FINDERS, STATES } from '../domain/article'
 import { addToReadLater, findArticle, listArticles } from './articles'
 
 const answer = (value: object) => ({
@@ -42,7 +42,7 @@ const createConnector = () => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async (article) =>
-      answer(await addToReadLater(env.SHELF, article, new Date(), article.allowSameTitle)),
+      answer(await addToReadLater(env.DB, article, new Date(), article.allowSameTitle)),
   )
 
   connector.registerTool(
@@ -59,7 +59,7 @@ const createConnector = () => {
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (conditions) => answer(await listArticles(env.SHELF, conditions, conditions.limit)),
+    async (conditions) => answer(await listArticles(env.DB, conditions, conditions.limit)),
   )
 
   connector.registerTool(
@@ -71,7 +71,7 @@ const createConnector = () => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (asked) => {
-      const article = await findArticle(env.SHELF, asked.id)
+      const article = await findArticle(env.DB, asked.id)
       return article
         ? answer(article)
         : { ...answer({ error: `${asked.id} 番の記事はありません` }), isError: true }
