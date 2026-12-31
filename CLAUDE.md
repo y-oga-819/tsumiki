@@ -11,6 +11,7 @@
 
 | 場所 | 入れるもの |
 |---|---|
+| `src/shelf/` | 本棚の形と計算。データベースも画面も知らない。サーバーと画面の両方から使う |
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`connector.ts` がClaudeから呼ぶ道具。Claudeとのつなぎ方は `docs/connect.md` |
 | `tests/` | テスト。`src/` と同じ並びにする |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
