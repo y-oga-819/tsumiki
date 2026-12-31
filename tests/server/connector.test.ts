@@ -16,7 +16,7 @@ test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
   expect(await response.text()).toContain('"name":"tsumiki"')
 })
 
-test('Claudeに、使えるツールの一覧を返す', async () => {
+test('Claudeに、MCPで使えるツールの一覧を返す', async () => {
   // Arrange
   const tokens = await connectAsOwner()
 
