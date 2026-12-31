@@ -1,3 +1,4 @@
+import { andThen } from '../option'
 import type { Article, Read, Reading } from '../shelf/article'
 import { articleKey } from '../shelf/article-key'
 
@@ -136,7 +137,5 @@ export const listArticles = async (db: D1Database, conditions: Conditions, limit
   return { articles: found.results.slice(0, limit), hasMore: found.results.length > limit }
 }
 
-export const findArticle = async (db: D1Database, id: number) => {
-  const row = await db.prepare('SELECT * FROM articles WHERE id = ?').bind(id).first<Row>()
-  return row && toArticle(row)
-}
+export const findArticle = (db: D1Database, id: number) =>
+  db.prepare('SELECT * FROM articles WHERE id = ?').bind(id).first<Row>().then(andThen(toArticle))
