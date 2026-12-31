@@ -15,9 +15,8 @@ export const loginUrl = async (app: App, state: string, verifier: string) =>
     allow_signup: 'false',
   })}`
 
-// GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
-export const askWhoLoggedIn = async (app: App, code: string, verifier: string) => {
-  const token = await fetch('https://github.com/login/oauth/access_token', {
+const tokenFor = (app: App, code: string, verifier: string) =>
+  fetch('https://github.com/login/oauth/access_token', {
     method: 'POST',
     headers: { accept: 'application/json' },
     body: new URLSearchParams({
@@ -27,11 +26,17 @@ export const askWhoLoggedIn = async (app: App, code: string, verifier: string) =
       redirect_uri: app.callback,
       code_verifier: verifier,
     }),
-  }).then((response) => response.json<{ access_token?: string }>())
-  if (!token.access_token) return null
-
-  const user = await fetch('https://api.github.com/user', {
-    headers: { authorization: `Bearer ${token.access_token}`, 'user-agent': 'tsumiki' },
   })
-  return user.ok ? String((await user.json<{ id: number }>()).id) : null
-}
+    .then((response) => response.json<{ access_token?: string }>())
+    .then((body) => body.access_token ?? null)
+
+const accountOf = (token: string) =>
+  fetch('https://api.github.com/user', {
+    headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
+  })
+    .then((response) => (response.ok ? response.json<{ id: number }>() : null))
+    .then((user) => user && String(user.id))
+
+// GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
+export const askWhoLoggedIn = (app: App, code: string, verifier: string) =>
+  tokenFor(app, code, verifier).then((token) => token && accountOf(token))

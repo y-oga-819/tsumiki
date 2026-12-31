@@ -32,8 +32,8 @@ export const openBrowser = () => {
 
 export type Browser = ReturnType<typeof openBrowser>
 
-// GitHubとClaudeの代わりに答える。GitHubには、番号 githubId の人がログインしている
-export const standInForOthers = (githubId: string) =>
+// GitHubとClaudeの代わりに答える。GitHubには、番号 githubId の人がログインしている。null なら、GitHubが断る
+export const standInForOthers = (githubId: string | null) =>
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     switch (new Request(input).url) {
       case CLAUDE:
@@ -44,7 +44,9 @@ export const standInForOthers = (githubId: string) =>
           token_endpoint_auth_method: 'none',
         })
       case 'https://github.com/login/oauth/access_token':
-        return Response.json({ access_token: 'GitHubのトークン' })
+        return Response.json(
+          githubId ? { access_token: 'GitHubのトークン' } : { error: 'bad_verification_code' },
+        )
       case 'https://api.github.com/user':
         return Response.json({ id: Number(githubId) })
       default:
