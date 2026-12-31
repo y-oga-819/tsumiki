@@ -1,7 +1,14 @@
+import { connector } from './connector'
+
 export default {
   fetch(request) {
-    return new URL(request.url).pathname === '/'
-      ? new Response('tsumikiは動いています')
-      : new Response('見つかりません', { status: 404 })
+    switch (new URL(request.url).pathname) {
+      case '/':
+        return new Response('tsumikiは動いています')
+      case '/mcp':
+        return connector.fetch(request)
+      default:
+        return new Response('見つかりません', { status: 404 })
+    }
   },
 } satisfies ExportedHandler
