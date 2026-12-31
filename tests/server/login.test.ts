@@ -56,6 +56,19 @@ test('本人ではない人がGitHubでログインしても、つなげない',
   expect(response.headers.getSetCookie()).toEqual([])
 })
 
+test('GitHubがトークンをくれなければ、つなげない', async () => {
+  // Arrange
+  standInForOthers(null)
+  const browser = openBrowser()
+  const toGitHub = await openAuthorize(browser)
+
+  // Act
+  const response = await comeBackFromGitHub(browser, toGitHub)
+
+  // Assert
+  expect(response.status).toBe(403)
+})
+
 test('本人だと分かるまで、KVには何も書かない', async () => {
   // Arrange
   standInForOthers(someoneElse)
