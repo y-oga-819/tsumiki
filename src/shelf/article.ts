@@ -5,7 +5,9 @@ export const FINDERS = ['自分', 'Claude'] as const
 // 時刻のない日付。例: 2026-12-31
 export type Day = `${number}-${number}-${number}`
 
+// tsumikiに入っている記事
 export type Article = {
+  id: number
   url: string
   title: string
   field: (typeof FIELDS)[number] | null
@@ -14,12 +16,20 @@ export type Article = {
   summary: string
   // Claudeが書く。著者が伝えたいこと、論点、用語
   guide: string
-  reading: Reading
+  addedAt: string
+  reading: ReadingState
 }
 
-export type Reading = { state: 'あとで読む' } | Read | { state: '見送り' }
+// これから足す記事。番号と日時は、足したときに決まる
+export type NewArticle = Omit<Article, 'id' | 'addedAt' | 'reading'>
 
-export type Read = {
+export type ReadingState = ReadLater | Finished | Skipped
+
+export type ReadLater = { state: 'あとで読む' }
+
+export type Skipped = { state: '見送り' }
+
+export type Finished = {
   state: '読んだ'
   // 本人の言葉。一字も変えない
   thoughts: string
