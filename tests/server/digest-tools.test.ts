@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newDigestId, toDigestId } from '../../src/domain/digest-id'
-import { Option } from '../../src/option'
+import { some } from '../../src/option'
 import { findDigest } from '../../src/server/digests'
 import { callFromClaude, connectAsOwner } from './claude'
 
@@ -69,13 +69,13 @@ const fromNotion = {
 
 test('Notionから移したまとめは、作った日と直した日が元のまま入る', async () => {
   // Arrange
-  const digestId = toDigestId(idIn(await call('import_digest', fromNotion)) ?? '')
+  const id = idIn(await call('import_digest', fromNotion)) ?? ''
 
   // Act
-  const found = await Option.chain(digestId).andThen((known) => findDigest(env.DB, known)).value
+  const found = await toDigestId(id).asyncAndThen((known) => findDigest(env.DB, known))
 
   // Assert
-  expect(found).toEqual({ id: digestId, ...fromNotion })
+  expect(found).toEqual(some({ id, ...fromNotion }))
 })
 
 test('Claudeからまとめの1か所を直すと、ほかの所は変わらない', async () => {

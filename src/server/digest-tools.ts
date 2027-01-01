@@ -4,10 +4,9 @@ import { z } from 'zod'
 import { GENRES } from '../domain/article'
 import { createDigest, type Digest } from '../domain/digest'
 import { newDigestId, toDigestId } from '../domain/digest-id'
-import { Option } from '../option'
 import { answer, refuse } from './answer'
-import { addDigest, editDigest, findDigest, listDigests, type EditRefusal } from './digests'
-import { changeRefusals, TEXT_CHANGE } from './text-change'
+import { addDigest, editDigest, findDigest, listDigests } from './digests'
+import { manyPlacesIn, noPlaceIn, TEXT_CHANGE } from './text-change'
 
 const TEXT = z.string().trim().min(1)
 
@@ -35,11 +34,6 @@ const withPage =
     page: `${site}/digests/${digest.id}`,
     ...digest,
   })
-
-const EDIT_REFUSALS: Record<EditRefusal, string> = {
-  まとめがない: 'この id のまとめはありません',
-  ...changeRefusals('本文', 'read_digest'),
-}
 
 // まとめを読み書きするツールを、コネクタに足す
 export const registerDigestTools = (connector: McpServer, site: string): void => {
@@ -88,21 +82,19 @@ export const registerDigestTools = (connector: McpServer, site: string): void =>
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toDigestId(asked.id))
-        .andThen((id) => editDigest(env.DB, id, asked, new Date()))
-        .andThen((edited) =>
-          edited.ok
-            ? // 本文は長いので返さない
-              answer(
-                withPage(site)({
-                  id: edited.value.id,
-                  title: edited.value.title,
-                  updatedAt: edited.value.updatedAt,
-                }),
-              )
-            : refuse(EDIT_REFUSALS[edited.reason]),
-        )
-        .orElse(() => refuse(EDIT_REFUSALS['まとめがない'])).value,
+      toDigestId(asked.id)
+        .okOr('まとめがない')
+        .asyncAndThen((id) => editDigest(env.DB, id, asked, new Date()))
+        .match({
+          // 本文は長いので返さない
+          ok: (edited) =>
+            answer(
+              withPage(site)({ id: edited.id, title: edited.title, updatedAt: edited.updatedAt }),
+            ),
+          まとめがない: () => refuse('この id のまとめはありません'),
+          直す所がない: () => refuse(noPlaceIn('本文', 'read_digest')),
+          直す所が2つ以上ある: () => refuse(manyPlacesIn('本文')),
+        }),
   )
 
   connector.registerTool(
@@ -129,10 +121,10 @@ export const registerDigestTools = (connector: McpServer, site: string): void =>
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toDigestId(asked.id))
-        .andThen((id) => findDigest(env.DB, id))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${asked.id} のまとめはありません`)).value,
+      toDigestId(asked.id)
+        .asyncAndThen((id) => findDigest(env.DB, id))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.id} のまとめはありません`)),
   )
 }

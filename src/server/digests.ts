@@ -1,8 +1,8 @@
 import type { TextChange, TextChangeRefusal } from '../domain/change-text'
 import { changeBody, type Digest } from '../domain/digest'
 import type { DigestId } from '../domain/digest-id'
-import { Option } from '../option'
-import { AsyncResult, fail, ok, type Result } from '../result'
+import { AsyncOption, none, optionOf, some } from '../option'
+import { AsyncResult, fail, ok } from '../result'
 
 // 一覧で見せるまとめ。長い本文は入れない
 export type DigestListItem = Omit<Digest, 'body'>
@@ -13,29 +13,31 @@ const LIST_COLUMNS =
 
 export type AddDigestResult = { added: boolean; digest: Digest }
 
-// 題名かClaudeのページが同じまとめがもうあれば null
-const insertDigest = (db: D1Database, digest: Digest) =>
-  db
-    .prepare(
-      `INSERT INTO digests (id, title, genre, summary, body, claude_page, created_at, updated_at)
+// 題名かClaudeのページが同じまとめがもうあれば none
+const insertDigest = (db: D1Database, digest: Digest): AsyncOption<AddDigestResult> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `INSERT INTO digests (id, title, genre, summary, body, claude_page, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT DO NOTHING`,
-    )
-    .bind(
-      digest.id,
-      digest.title,
-      digest.genre,
-      digest.summary,
-      digest.body,
-      digest.claudePage,
-      digest.createdAt,
-      digest.updatedAt,
-    )
-    .run()
-    .then((inserted) => (inserted.meta.changes === 0 ? null : { added: true, digest }))
+      )
+      .bind(
+        digest.id,
+        digest.title,
+        digest.genre,
+        digest.summary,
+        digest.body,
+        digest.claudePage,
+        digest.createdAt,
+        digest.updatedAt,
+      )
+      .run()
+      .then((inserted) => (inserted.meta.changes === 0 ? none : some({ added: true, digest }))),
+  )
 
 const findSameDigest = (db: D1Database, digest: Digest) =>
-  Option.chain(
+  AsyncOption.from(
     db
       .prepare(
         `SELECT ${LIST_COLUMNS}, body FROM digests
@@ -44,17 +46,24 @@ const findSameDigest = (db: D1Database, digest: Digest) =>
          LIMIT 1`,
       )
       .bind(digest.title, digest.claudePage)
-      .first<Digest>(),
-  ).andThen((before) => ({ added: false, digest: before })).value
+      .first<Digest>()
+      .then(optionOf),
+  ).map((before) => ({ added: false, digest: before }))
 
 // まとめを足す。もうあれば、書き換えずに前の1本を返す。その間に前の1本が消えていたら、もう1度足す
 export const addDigest = (db: D1Database, digest: Digest): Promise<AddDigestResult> =>
-  Option.chain(insertDigest(db, digest))
+  insertDigest(db, digest)
     .orElse(() => findSameDigest(db, digest))
-    .orElse(() => addDigest(db, digest)).value
+    .unwrapOrElse(() => addDigest(db, digest))
 
-export const findDigest = (db: D1Database, id: DigestId): Promise<Digest | null> =>
-  db.prepare(`SELECT ${LIST_COLUMNS}, body FROM digests WHERE id = ?`).bind(id).first<Digest>()
+export const findDigest = (db: D1Database, id: DigestId): AsyncOption<Digest> =>
+  AsyncOption.from(
+    db
+      .prepare(`SELECT ${LIST_COLUMNS}, body FROM digests WHERE id = ?`)
+      .bind(id)
+      .first<Digest>()
+      .then(optionOf),
+  )
 
 // 最後に直したのが新しい順に読む
 export const listDigests = (
@@ -85,7 +94,7 @@ const saveBody = (
       .then((updated) => (updated.meta.changes === 0 ? fail('先に直されていた') : ok(changed))),
   )
 
-export type EditRefusal = 'まとめがない' | TextChangeRefusal
+type EditRefusal = 'まとめがない' | TextChangeRefusal
 
 // 読んだまとめの本文を直して書く。ほかの作業が先に直していたら、もう1度読む所からやり直す
 const changeAndSave = (db: D1Database, change: TextChange, now: Date) => (found: Digest) =>
@@ -100,8 +109,6 @@ export const editDigest = (
   change: TextChange,
   now: Date,
 ): AsyncResult<Digest, EditRefusal> =>
-  AsyncResult.from(
-    findDigest(db, id).then((found): Result<Digest, EditRefusal> =>
-      found === null ? fail('まとめがない') : ok(found),
-    ),
-  ).andThen(changeAndSave(db, change, now))
+  findDigest(db, id)
+    .okOr('まとめがない')
+    .andThen(changeAndSave(db, change, now))
