@@ -2,9 +2,16 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { authorize } from './authorize'
 import { answerClaude } from './connector'
 import { callback } from './login'
-import { article, finished, readLater } from './screens'
+import { article, diary, finished, readLater, weeklyReview } from './screens'
 
 const DAY = 24 * 60 * 60
+
+// 場所の続きで、どの1本を読むかが決まる画面
+const PAGES = [
+  { start: '/articles/', open: article },
+  { start: '/journal/daily/', open: diary },
+  { start: '/journal/weekly/', open: weeklyReview },
+]
 
 // ログインしていない人の呼び出しも届く。記事や感想を返すのは、screens.ts の画面だけにする
 const open = {
@@ -22,9 +29,10 @@ const open = {
       case '/callback':
         return callback(request, env)
       default:
-        return pathname.startsWith('/articles/')
-          ? article(request, env)
-          : new Response('見つかりません', { status: 404 })
+        return (
+          PAGES.find((page) => pathname.startsWith(page.start))?.open(request, env) ??
+          new Response('見つかりません', { status: 404 })
+        )
     }
   },
 } satisfies ExportedHandler<Cloudflare.Env>

@@ -2,6 +2,7 @@ import { env, exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { createArticle } from '../../src/domain/article'
 import { addArticle } from '../../src/server/articles'
+import { addJournalEntry } from '../../src/server/journal'
 import { isOwner, ownerCookie } from '../../src/server/owner'
 import { comeBackFromGitHub, openBrowser, standInForOthers } from './claude'
 
@@ -114,6 +115,44 @@ test.each([
 ])('ない記事を開くと、%s', async (_, asOwner, expected) => {
   // Act
   const response = await exports.default.fetch('https://tsumiki.example/articles/no-such-id', {
+    headers: asOwner ? { cookie: await ownerCookie(env, new Date()) } : {},
+    redirect: 'manual',
+  })
+
+  // Assert
+  expect(response.status).toBe(expected)
+})
+
+test.each([
+  ['日記', '/journal/daily/2027-01-03', '作り物の日記の本文'],
+  ['週報', '/journal/weekly/2027-01-03', '作り物の週報の本文'],
+] as const)('同じ日付の日記と週報があっても、%sを読める', async (kind, path, body) => {
+  // Arrange
+  await addJournalEntry(env.DB, {
+    kind,
+    day: '2027-01-03',
+    title: '作り物の題名',
+    headline: '作り物のひとこと',
+    body,
+    writtenAt: '2027-01-03T12:17:00.000Z',
+  })
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example${path}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect(response.status).toBe(200)
+  expect(await response.text()).toContain(body)
+})
+
+test.each([
+  ['本人には、ないと答える', true, 404],
+  ['ほかの人には、あるかどうかを教えず、ログインへ送る', false, 302],
+])('ない日記を開くと、%s', async (_, asOwner, expected) => {
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/journal/daily/2020-01-01', {
     headers: asOwner ? { cookie: await ownerCookie(env, new Date()) } : {},
     redirect: 'manual',
   })

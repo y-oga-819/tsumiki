@@ -64,6 +64,11 @@ article h2 { font-size: 1.25rem; line-height: 1.5; margin: 2.5rem 0 .5rem; }
 .guide h3, .guide h4 { font-size: 1.0625rem; line-height: 1.5; margin: 1.75rem 0 .5rem; }
 .guide :is(h1, h2) { font-size: 1.125rem; }
 .guide > h2:first-child { font-size: 1.25rem; }
+/* 日記と週報の見出しは、ページの題名より小さくする */
+.entry :is(h1, h2, h3) { line-height: 1.5; margin: 1.75rem 0 .5rem; }
+.entry h1 { font-size: 1.25rem; margin-top: 2.5rem; }
+.entry h2 { font-size: 1.125rem; }
+.entry h3 { font-size: 1.0625rem; }
 article :is(ul, ol) { padding-left: 1.5rem; }
 article li { margin: .25rem 0; }
 blockquote { margin: 1rem 0; padding: 0 1rem; color: var(--quiet); }

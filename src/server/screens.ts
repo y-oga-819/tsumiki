@@ -1,7 +1,11 @@
+import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
+import { option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
+import { journalPage } from '../view/journal-page'
 import { ALL, findArticle, listArticles } from './articles'
+import { findJournalEntry } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
@@ -59,11 +63,24 @@ export const readLater = list('あとで読む')
 
 export const finished = list('読んだ')
 
-const idIn = (request: Request) => new URL(request.url).pathname.replace('/articles/', '')
+// 場所の最後の部分。記事なら識別子、日記なら日付
+const lastPart = (request: Request) => new URL(request.url).pathname.split('/').at(-1) ?? ''
 
 export const article = forOwner(
   (request, env) =>
-    findArticle(env.DB, idIn(request))
+    findArticle(env.DB, lastPart(request))
       .andThen((found) => ({ body: articlePage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
 )
+
+const journalEntry = (kind: JournalEntry['kind']) =>
+  forOwner(
+    (request, env) =>
+      option(findJournalEntry(env.DB, kind, lastPart(request)))
+        .andThen((found) => ({ body: journalPage(found), status: 200 }))
+        .orElse(() => ({ body: html`<p>この${kind}はありません。</p>`, status: 404 })).value,
+  )
+
+export const diary = journalEntry('日記')
+
+export const weeklyReview = journalEntry('週報')
