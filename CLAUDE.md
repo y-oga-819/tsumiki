@@ -6,7 +6,7 @@
 
 - `npm ci`: 依存をインストールする(Node 26以上)。
 - `npm run dev`: 手元で動かす。
-- `npm run check`: 整形、型、テストをまとめて調べる。PRを出す前に通す。
+- `npm run check`: 整形、書き方(Oxlint)、型、テストをまとめて調べる。PRを出す前に通す。
 - Cloudflareに出す: `docs/deploy.md`。GitHub Actionsの「deploy」を押したときだけ出る。
 
 | 場所 | 入れるもの |
@@ -18,6 +18,7 @@
 | `src/view/` | 画面のHTMLとスタイル。渡された記事を並べるだけで、データベースは知らない |
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`authorize.ts` がClaudeとつなぐ画面、`screens.ts` が本人の読む画面、`connector.ts` がClaudeから呼ぶツール。Claudeとのつなぎ方は `docs/connect.md` |
 | `migrations/` | 表の変更。番号の順に足していき、`main` に入ったものは書き換えない。前のサーバーがそのまま動く形にする |
+| `lint/` | Oxlintに足した、このリポジトリだけの決まり。どれを使うかは `.oxlintrc.json` に書く |
 | `tests/` | テスト。`src/` と同じ並びにする |
 | `scripts/` | 写真を撮る部品 `shoot.mjs` |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
@@ -42,6 +43,13 @@
 - 順に進む処理は、チェインにする。待った値を次へ渡す所や、途中の `if` で返す所が当たる。つながないほうがよい所は、つながない理由を、コードのその場所にコメントで書く。PRの説明には書かない。
 - 計算と型は、データベースや画面から切り離す。
 - 値がないかもしれないものは `T | null` で表し、`src/option.ts` の `option(…)` から、`.andThen`(あれば次へ)と `.orElse`(なければ次へ)でつなぎ、最後に `.value` で受け取る。うまくいかない理由によって、あとの動きが変わるものは、`src/result.ts` の `Result` で表し、`result(…)` から `.andThen` でつなぐ。TypeScriptにない関数型の部品は、使う所が2つ以上できたときに、このように小さい関数で足す。
+
+次の4つは、Oxlintが止める(`npm run lint`)。止まったら、決まりを外さずにコードを直す。
+
+- `Promise` の待ち忘れ
+- 値の書き換え(`src/` だけ)
+- 項目を変数に展開するだけの行
+- 理由のコメントがない関数の中の `await`(`src/` だけ)
 
 ## コミットとPR
 

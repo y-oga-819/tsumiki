@@ -9,13 +9,16 @@
     "dev": "wrangler dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "lint": "oxlint && node --test 'lint/*.test.js'",
     "typecheck": "tsc",
     "test": "vitest run",
-    "check": "npm run format:check && npm run typecheck && npm run test"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.13.2",
     "@cloudflare/workers-types": "^5.20261229.1",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",

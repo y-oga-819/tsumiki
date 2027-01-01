@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "jsPlugins": ["./lint/tsumiki.js"],
+  "options": {
+    "typeAware": true
+  },
+  // 初めから付いている決まりは使わず、CLAUDE.md に書いた4つだけを止める
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "tsumiki/no-unpacking": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts"],
+      "rules": {
+        "tsumiki/no-mutation": "error",
+        "tsumiki/await-with-reason": "error"
+      }
+    }
+  ]
+}
