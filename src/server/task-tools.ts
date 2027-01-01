@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
+import { toEdit } from '../domain/edit'
 import { newTaskId, toTaskId } from '../domain/task-id'
 import { answer, refuse } from './answer'
 import { DAY, TEXT } from './book-tools'
@@ -156,7 +157,7 @@ export const registerTaskTools = (connector: McpServer): void => {
     (asked) =>
       toTaskId(asked.id)
         .okOr('タスクがない')
-        .asyncAndThen((id) => editTaskBody(env.DB, id, asked))
+        .asyncAndThen((id) => editTaskBody(env.DB, id, { ...asked, memo: toEdit(asked.memo) }))
         .match({
           ok: answer,
           タスクがない: () => refuse(`${asked.id} のタスクはありません`),

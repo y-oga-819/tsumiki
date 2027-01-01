@@ -236,8 +236,16 @@ test('2つの作業が同時に書き足しても、どちらも残る', async (
 
   // Act
   await Promise.all([
-    editTaskBody(env.DB, task.id, { before: '甲', after: '甲、足した分' }),
-    editTaskBody(env.DB, task.id, { before: '乙', after: '乙、足した分' }),
+    editTaskBody(env.DB, task.id, {
+      before: '甲',
+      after: '甲、足した分',
+      memo: { how: '更新しない' },
+    }),
+    editTaskBody(env.DB, task.id, {
+      before: '乙',
+      after: '乙、足した分',
+      memo: { how: '更新しない' },
+    }),
   ])
 
   // Assert
