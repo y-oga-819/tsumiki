@@ -24,7 +24,7 @@ const WRITTEN = {
     .nullable()
     .describe('本を紹介しているページのURL'),
   guide: TEXT.nullable().describe('読む前のガイド。Markdownで書く。なければ null'),
-  boughtAt: TEXT.nullable().describe('買った回。例: 技術書典21'),
+  boughtAt: TEXT.nullable().describe('買った所。店か、即売会の回。例: 技術書典21、SEshop、Kindle'),
   boughtOn: z.iso.date().nullable().describe('買った日'),
   format: z.enum(BOOK_FORMATS).nullable().describe('紙か電子か'),
   contentsFrom: TEXT.nullable().describe('目次の出典。Markdownで書ける'),
