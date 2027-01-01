@@ -1,5 +1,6 @@
 import type { Book, BookReading, Chapter } from '../domain/book'
 import { html, type Html } from '../html'
+import { coverOf } from './book-cover'
 import { japaneseDate } from './date'
 import { inOneLine } from './facts'
 import { fromMarkdown } from './markdown'
@@ -64,8 +65,13 @@ const chapters = (book: Book): Html =>
 export const bookPage = (book: Book): Html =>
   html`<a class="back" href="/books">一覧へ戻る</a>
     <article>
-      <h1>${book.title}</h1>
-      <p class="details">${facts(book)}</p>
+      <header class="book">
+        ${coverOf(book.cover)}
+        <div>
+          <h1>${book.title}</h1>
+          <p class="details">${facts(book)}</p>
+        </div>
+      </header>
       ${book.summary && html`<p>${book.summary}</p>`}
       ${book.url && html`<p><a href="${book.url}">本の紹介を開く(${new URL(book.url).host})</a></p>`}
       ${impressions(book.reading)}

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Book } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
+import { newImageId } from '../../src/domain/image-id'
 import { bookPage } from '../../src/view/book-page'
 
 const unread: Book = {
@@ -44,6 +45,28 @@ const finished: Book = {
     },
   ],
 }
+
+test('書影がある本は、題名のすぐ前にその画像を出す', () => {
+  // Arrange
+  const cover = newImageId()
+
+  // Act
+  const page = bookPage({ ...unread, cover }).html
+
+  // Assert
+  expect(page).toMatch(
+    new RegExp(`<img class="cover" src="/images/${cover}"[^>]*>\\s*<div>\\s*<h1>作り物の本</h1>`),
+  )
+})
+
+test('書影がまだない本は、枠に「No Image」と出す', () => {
+  // Act
+  const page = bookPage(unread).html
+
+  // Assert
+  expect(page).toContain('<div class="cover" aria-hidden="true">No<br />Image</div>')
+  expect(page).not.toContain('<img')
+})
 
 test('買った所、買った日、紙か電子かを出し、本の紹介へのリンクを付ける', () => {
   // Act

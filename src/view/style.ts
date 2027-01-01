@@ -64,9 +64,10 @@ body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 /* 長い題名と概要は、2行で切る */
 .cards :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .cards .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
-/* 書影。カードの左の空けた所に置く。縦横の比が違う本は、端を切って大きさをそろえる */
+.cover { border-radius: 4px; background: var(--chosen); }
+/* 一覧の書影。カードの左の空けた所に置く。縦横の比が違う本は、端を切って大きさをそろえる */
 .cards li:has(.cover) { padding-left: 4.75rem; min-height: 78px; }
-.cover { position: absolute; left: .625rem; top: .625rem; width: 56px; height: 78px; object-fit: cover; border-radius: 4px; background: var(--chosen); }
+.cards .cover { position: absolute; left: .625rem; top: .625rem; width: 56px; height: 78px; object-fit: cover; }
 /* 「No Image」を枠の真ん中に出す */
 div.cover { display: grid; place-content: center; font-size: .75rem; line-height: 1.3; text-align: center; color: var(--quiet); }
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -108,6 +109,12 @@ pre, table { display: block; max-width: 100%; overflow-x: auto; }
 pre { padding: .75rem 1rem; background: var(--chosen); border-radius: 8px; }
 table { border-collapse: collapse; font-size: .9375rem; }
 :is(th, td) { padding: .5rem .75rem; border: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 6rem; }
+/* 本のページの上。左に書影、右に題名を並べる */
+.book { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 1rem; align-items: start; margin-bottom: 1rem; }
+.book h1 { font-size: 1.375rem; margin: 0 0 .5rem; }
+.book .details { margin: 0; }
+/* 書影は切らずに全部見せる。読み込むまでは、よくある本の比で場所を空けておき、下の文章を動かさない */
+.book .cover { width: 96px; height: auto; margin: 0; aspect-ratio: auto 12 / 17; }
 /* 本の章。1章ごとに線で区切る */
 .chapter { padding: .75rem 0; border-top: 1px solid var(--line); }
 .chapter h3 { font-size: 1.0625rem; line-height: 1.5; margin: 0; }
