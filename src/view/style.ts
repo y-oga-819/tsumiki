@@ -22,10 +22,11 @@ body {
 }
 h1 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 1rem; }
 button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5rem 0 0; }
-.tabs { display: flex; gap: .5rem; margin-bottom: .5rem; }
+.tabs { display: flex; gap: .25rem; margin-bottom: .5rem; }
+/* iPhoneの幅に、タブが4つ並ぶ大きさにする */
 .tabs a {
   min-height: 44px;
-  padding: 0 1rem;
+  padding: 0 .75rem;
   display: flex;
   align-items: center;
   border-radius: 8px;

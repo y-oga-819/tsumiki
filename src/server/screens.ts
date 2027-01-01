@@ -6,11 +6,12 @@ import { html, type Html } from '../html'
 import { option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
+import { digestList } from '../view/digest-list'
 import { digestPage } from '../view/digest-page'
 import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
 import { ALL, findArticle, listArticles } from './articles'
-import { findDigest } from './digests'
+import { findDigest, listDigests } from './digests'
 import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
@@ -106,6 +107,10 @@ const journalEntry = (kind: JournalEntry['kind']) =>
 export const diary = journalEntry('日記')
 
 export const weeklyReview = journalEntry('週報')
+
+export const digests = forOwner((_, env) =>
+  listDigests(env.DB, LIMIT).then((found) => ({ body: digestList(found), status: 200 })),
+)
 
 export const digest = forOwner(
   (request, env) =>

@@ -241,3 +241,25 @@ test.each([
   // Assert
   expect(response.status).toBe(expected)
 })
+
+test('まとめの一覧を開くと、足したまとめが並ぶ', async () => {
+  // Arrange
+  await addDigest(
+    env.DB,
+    createDigest(newDigestId(), new Date(), {
+      title: '一覧に並ぶまとめ',
+      genre: '開発',
+      summary: '作り物の概要',
+      body: '作り物の本文',
+      claudePage: null,
+    }),
+  )
+
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/digests', {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect(await response.text()).toContain('一覧に並ぶまとめ')
+})
