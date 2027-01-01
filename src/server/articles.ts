@@ -3,7 +3,7 @@ import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '.
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import { normalizeUrl } from '../domain/normalize-url'
-import { Result } from '../result'
+import { fail, ok, Result } from '../result'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
 export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
@@ -163,7 +163,7 @@ const saveGuide = (db: D1Database, before: Article, guide: string) =>
     .prepare('UPDATE articles SET guide = ?3 WHERE id = ?1 AND guide = ?2')
     .bind(before.id, before.guide, guide)
     .run()
-    .then((updated) => (updated.meta.changes === 0 ? null : Result.ok({ ...before, guide })))
+    .then((updated) => (updated.meta.changes === 0 ? null : ok({ ...before, guide })))
 
 export type GuideRefusal = '記事がない' | TextChangeRefusal
 
@@ -175,8 +175,8 @@ export const editGuide = (
 ): Promise<Result<Article, GuideRefusal>> =>
   Result.chain<Article, GuideRefusal>(
     findArticle(db, id)
-      .andThen(Result.ok)
-      .orElse(() => Result.fail<GuideRefusal>('記事がない')).value,
+      .andThen(ok)
+      .orElse(() => fail<GuideRefusal>('記事がない')).value,
   ).andThen(
     (found) =>
       Result.chain<string, GuideRefusal>(changeText(found.guide, change)).andThen(

@@ -1,5 +1,5 @@
 import { html } from '../html'
-import { Result } from '../result'
+import { fail, ok, Result } from '../result'
 import { cookie, readCookie } from './cookie'
 import { askWhoLoggedIn, loginUrl } from './github'
 import { ownerCookie } from './owner'
@@ -53,9 +53,7 @@ const findStarted = (request: Request): Result<URLSearchParams, Refusal> => {
   // どちらも2回使うので、つながずに名前を付けて持つ
   const started = new URLSearchParams(readCookie(request, 'login'))
   const state = started.get('state')
-  return state && state === queryOf(request).get('state')
-    ? Result.ok(started)
-    : Result.fail('startedElsewhere')
+  return state && state === queryOf(request).get('state') ? ok(started) : fail('startedElsewhere')
 }
 
 // GitHubの画面で、許可されたか
@@ -64,12 +62,12 @@ const readReturned =
   (started: URLSearchParams): Result<Returned, Refusal> => {
     const code = queryOf(request).get('code')
     return code
-      ? Result.ok({
+      ? ok({
           code,
           verifier: started.get('verifier') ?? '',
           backTo: started.get('backTo') ?? '/',
         })
-      : Result.fail('cancelled')
+      : fail('cancelled')
   }
 
 // ログインしたのは本人か。本人なら、次に開くページを返す
@@ -77,7 +75,7 @@ const checkOwner =
   (request: Request, env: Env) =>
   (returned: Returned): Promise<Result<string, Refusal>> =>
     askWhoLoggedIn(github(request, env), returned.code, returned.verifier).then((id) =>
-      id === env.OWNER_GITHUB_ID ? Result.ok(returned.backTo) : Result.fail('notOwner'),
+      id === env.OWNER_GITHUB_ID ? ok(returned.backTo) : fail('notOwner'),
     )
 
 // 本人だということをブラウザに覚えさせて、開こうとしていたページへ戻す

@@ -21,5 +21,5 @@ const chain = <V>(start: Later<V>): Option<V> => {
   }
 }
 
-// 型の Option と同じ名前に、関数を集める
+// 型の Option と同じ名前に、つなぎ始める関数を入れる
 export const Option = { chain }

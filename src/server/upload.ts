@@ -1,6 +1,6 @@
 import { type ImageId, toImageId } from '../domain/image-id'
 import { type ImageType, imageTypeOf } from '../domain/image-type'
-import { Result } from '../result'
+import { fail, ok, Result } from '../result'
 import { saveImage } from './images'
 import { isSigned, sign } from './signature'
 
@@ -36,15 +36,15 @@ const REFUSALS = {
 type Refusal = keyof typeof REFUSALS
 
 const onlyPut = (request: Request): Result<Request, Refusal> =>
-  request.method === 'PUT' ? Result.ok(request) : Result.fail('notPut')
+  request.method === 'PUT' ? ok(request) : fail('notPut')
 
 const readPermit = (request: Request): Result<Permit, Refusal> => {
   // どちらも2回以上使うので、つながずに名前を付けて持つ
   const url = new URL(request.url)
   const id = toImageId(url.pathname.split('/').at(-1) ?? '')
   return id === null
-    ? Result.fail('notPermitted')
-    : Result.ok({
+    ? fail('notPermitted')
+    : ok({
         id,
         expiresAt: Number(url.searchParams.get('expires')),
         signature: url.searchParams.get('signature') ?? '',
@@ -54,30 +54,30 @@ const readPermit = (request: Request): Result<Permit, Refusal> => {
 const notExpired =
   (now: Date) =>
   (permit: Permit): Result<Permit, Refusal> =>
-    permit.expiresAt > now.getTime() ? Result.ok(permit) : Result.fail('notPermitted')
+    permit.expiresAt > now.getTime() ? ok(permit) : fail('notPermitted')
 
 const signedBy =
   (env: Env) =>
   (permit: Permit): Promise<Result<Permit, Refusal>> =>
     isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
-      valid ? Result.ok(permit) : Result.fail('notPermitted'),
+      valid ? ok(permit) : fail('notPermitted'),
     )
 
 const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, Refusal> =>
-  bytes.byteLength <= LARGEST ? Result.ok(bytes) : Result.fail('tooLarge')
+  bytes.byteLength <= LARGEST ? ok(bytes) : fail('tooLarge')
 
 type Image = { type: ImageType; bytes: ArrayBuffer }
 
 const readImage = (bytes: ArrayBuffer): Result<Image, Refusal> => {
   // 調べるときと、返すときの両方に使うので、名前を付けて持つ
   const type = imageTypeOf(bytes)
-  return type === null ? Result.fail('notImage') : Result.ok({ type, bytes })
+  return type === null ? fail('notImage') : ok({ type, bytes })
 }
 
 const saveAs =
   (env: Env, id: ImageId) =>
   (image: Image): Promise<Result<ImageId, Refusal>> =>
-    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => Result.ok(id))
+    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id))
 
 const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
   Result.chain(request.arrayBuffer().then(notTooLarge))
