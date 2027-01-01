@@ -48,9 +48,11 @@ const notExpired =
 
 const signedBy =
   (env: Env) =>
-  (permit: Permit): Promise<Result<Permit, 'notPermitted'>> =>
-    isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
-      valid ? ok(permit) : fail('notPermitted'),
+  (permit: Permit): AsyncResult<Permit, 'notPermitted'> =>
+    AsyncResult.from(
+      isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
+        valid ? ok(permit) : fail('notPermitted'),
+      ),
     )
 
 const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, 'tooLarge'> =>
@@ -66,8 +68,8 @@ const readImage = (bytes: ArrayBuffer): Result<Image, 'notImage'> => {
 
 const saveAs =
   (env: Env, id: ImageId) =>
-  (image: Image): Promise<Result<ImageId, never>> =>
-    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id))
+  (image: Image): AsyncResult<ImageId, never> =>
+    AsyncResult.from(saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id)))
 
 const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
   AsyncResult.from(request.arrayBuffer().then(notTooLarge))
