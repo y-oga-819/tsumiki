@@ -1,4 +1,4 @@
-import { andThen } from '../option'
+import { andThen, orElse } from '../option'
 import type { Article, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import { normalizeUrl } from '../domain/normalize-url'
 
@@ -106,14 +106,14 @@ const insertArticle = (db: D1Database, article: Article): Promise<AddResult | nu
     .then((inserted) => (inserted.meta.changes === 0 ? null : { added: true, article }))
 
 // 同じ記事を探し、なければ足す。足せなければ、もう1度探す
-export const addArticle = async (
+export const addArticle = (
   db: D1Database,
   article: Article,
   allowSameTitle = false,
 ): Promise<AddResult> =>
-  (await findSameArticle(db, article, allowSameTitle)) ??
-  (await insertArticle(db, article)) ??
-  addArticle(db, article, allowSameTitle)
+  findSameArticle(db, article, allowSameTitle)
+    .then(orElse(() => insertArticle(db, article)))
+    .then(orElse(() => addArticle(db, article, allowSameTitle)))
 
 export const ALL = 'すべて'
 
