@@ -50,6 +50,20 @@ const finishedColumns = (reading: BookReading) =>
 
 export type AddBookResult = { added: boolean; book: Book }
 
+// 章を、目次の順に足す。本がないか、章がもうあれば、何もしない
+const insertChapters = (db: D1Database, id: BookId, chapters: readonly Chapter[]) =>
+  db
+    .prepare(
+      // json_each は、並びの1つずつを1行にする。key は0から始まる番号
+      `INSERT INTO chapters (book_id, position, title, summary, thoughts, read_on, pages)
+       SELECT ?1, key + 1, value ->> 'title', value ->> 'summary', value ->> 'thoughts',
+         value ->> 'readOn', value ->> 'pages'
+       FROM json_each(?2)
+       WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)
+         AND NOT EXISTS (SELECT 1 FROM chapters WHERE book_id = ?1)`,
+    )
+    .bind(id, JSON.stringify(chapters))
+
 // 本と章を、まとめて足す。題名が同じ本がもうあれば、どちらも足さずに null
 const insertBook = (db: D1Database, book: Book): Promise<AddBookResult | null> =>
   db
@@ -77,16 +91,7 @@ const insertBook = (db: D1Database, book: Book): Promise<AddBookResult | null> =
           book.reading.state,
           ...finishedColumns(book.reading),
         ),
-      db
-        .prepare(
-          // json_each は、並びの1つずつを1行にする。key は0から始まる番号
-          `INSERT INTO chapters (book_id, position, title, summary, thoughts, read_on, pages)
-           SELECT ?1, key + 1, value ->> 'title', value ->> 'summary', value ->> 'thoughts',
-             value ->> 'readOn', value ->> 'pages'
-           FROM json_each(?2)
-           WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)`,
-        )
-        .bind(book.id, JSON.stringify(book.chapters)),
+      insertChapters(db, book.id, book.chapters),
     ])
     .then(([inserted]) => (inserted?.meta.changes ? { added: true, book } : null))
 
@@ -124,6 +129,32 @@ export const addBook = (db: D1Database, book: Book): Promise<AddBookResult> =>
         })).value,
     )
     .orElse(() => addBook(db, book)).value
+
+// 目次がまだない本に、章を足す。章がもうあれば、書き換えずに今の本を返す。本がなければ null
+export const addChapters = (
+  db: D1Database,
+  id: BookId,
+  chapters: readonly Chapter[],
+  contentsFrom: string | null,
+): Promise<AddBookResult | null> =>
+  db
+    .batch([
+      // 章を足したあとだと、章がなかった本かどうかが分からなくなるので、目次の出典を先に書く
+      db
+        .prepare(
+          `UPDATE books SET contents_from = ?2
+           WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM chapters WHERE book_id = ?1)`,
+        )
+        .bind(id, contentsFrom),
+      insertChapters(db, id, chapters),
+    ])
+    .then(
+      ([, inserted]) =>
+        Option.chain(findBook(db, id)).andThen((book) => ({
+          added: Boolean(inserted?.meta.changes),
+          book,
+        })).value,
+    )
 
 // 足したのが新しい順に読む。同時に足した本は、買ったのが新しい順に並べる
 export const listBooks = (
