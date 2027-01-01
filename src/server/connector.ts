@@ -12,7 +12,7 @@ import {
 } from '../domain/article'
 import { newArticleId, toArticleId } from '../domain/article-id'
 import { dayInJapan } from '../domain/day'
-import { option } from '../option'
+import { Option } from '../option'
 import { answer, refuse } from './answer'
 import {
   addArticle,
@@ -165,7 +165,7 @@ const createConnector = (site: string) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(toArticleId(asked.id))
+      Option.chain(toArticleId(asked.id))
         .andThen((id) => findArticle(env.DB, id).value)
         .andThen(withPage(site))
         .andThen(answer)
@@ -201,7 +201,7 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      option(toArticleId(written.id))
+      Option.chain(toArticleId(written.id))
         .andThen((id) => addThoughts(env.DB, id, written, dayInJapan(new Date())).value)
         .andThen(withPage(site))
         .andThen(answer)
@@ -221,7 +221,7 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(toArticleId(asked.id))
+      Option.chain(toArticleId(asked.id))
         .andThen((id) => rateArticle(env.DB, id, asked.rating).value)
         .andThen(withPage(site))
         .andThen(answer)
@@ -238,7 +238,7 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(toArticleId(asked.id))
+      Option.chain(toArticleId(asked.id))
         .andThen((id) => editGuide(env.DB, id, asked))
         .andThen((edited) =>
           edited.ok

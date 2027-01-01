@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { GENRES, RATINGS } from '../domain/article'
 import { type Book, BOOK_FORMATS, BOOK_STATES } from '../domain/book'
 import { newBookId, toBookId } from '../domain/book-id'
-import { option } from '../option'
+import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
 import { addBook, findBook, listBooks } from './books'
@@ -118,7 +118,7 @@ export const registerBookTools = (connector: McpServer, site: string) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(toBookId(asked.id))
+      Option.chain(toBookId(asked.id))
         .andThen((id) => findBook(env.DB, id))
         .andThen(withPage(site))
         .andThen(answer)

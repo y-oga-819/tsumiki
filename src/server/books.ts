@@ -1,6 +1,6 @@
 import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
 import type { BookId } from '../domain/book-id'
-import { option } from '../option'
+import { Option } from '../option'
 import { ALL } from './articles'
 
 // 一覧で見せる本。長いガイド、感想、章は入れない
@@ -101,7 +101,7 @@ const readChapters = (db: D1Database, id: BookId) =>
     .then((found) => found.results)
 
 const findBookBy = (db: D1Database, column: 'id' | 'title', value: string) =>
-  option(
+  Option.chain(
     db
       .prepare(
         `SELECT ${LIST_COLUMNS}, url, guide, contents_from AS contentsFrom, thoughts
@@ -115,10 +115,10 @@ export const findBook = (db: D1Database, id: BookId) => findBookBy(db, 'id', id)
 
 // 本を足す。もうあれば、書き換えずに前の1冊を返す。その間に前の1冊が消えていたら、もう1度足す
 export const addBook = (db: D1Database, book: Book): Promise<AddBookResult> =>
-  option(insertBook(db, book))
+  Option.chain(insertBook(db, book))
     .orElse(
       () =>
-        option(findBookBy(db, 'title', book.title)).andThen((before) => ({
+        Option.chain(findBookBy(db, 'title', book.title)).andThen((before) => ({
           added: false,
           book: before,
         })).value,

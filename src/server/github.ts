@@ -1,4 +1,4 @@
-import { option } from '../option'
+import { Option } from '../option'
 
 type App = { id: string; secret: string; callback: string }
 
@@ -36,7 +36,7 @@ const tokenFor = (app: App, code: string, verifier: string) =>
     .then((body) => body.access_token ?? null)
 
 const accountOf = (token: string) =>
-  option(
+  Option.chain(
     fetch('https://api.github.com/user', {
       headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
     }).then((response) => (response.ok ? response.json<{ id: number }>() : null)),
@@ -44,4 +44,4 @@ const accountOf = (token: string) =>
 
 // GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
 export const askWhoLoggedIn = (app: App, code: string, verifier: string) =>
-  option(tokenFor(app, code, verifier)).andThen(accountOf).value
+  Option.chain(tokenFor(app, code, verifier)).andThen(accountOf).value

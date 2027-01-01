@@ -1,4 +1,4 @@
-import { option } from '../option'
+import { Option } from '../option'
 import { cookie, readCookie } from './cookie'
 import { isSigned, sign } from './signature'
 
@@ -24,7 +24,7 @@ export const ownerCookie = (env: Env, now: Date) => {
 // cookieの中身は「期限.署名」。例: 1798675260000.3fa94c…
 const readSession = (request: Request) =>
   // 1つ目のかっこが期限(数字)、2つ目のかっこが署名(英数字)に当たる
-  option(/^(\d+)\.(\w+)$/.exec(readCookie(request, 'owner') ?? '')).andThen(
+  Option.chain(/^(\d+)\.(\w+)$/.exec(readCookie(request, 'owner') ?? '')).andThen(
     // exec の結果は [全体, 期限, 署名] の順に並ぶ。全体は使わないので、名前を付けずに飛ばす
     ([, expiresAt = '', signature = '']): Session => ({ expiresAt: Number(expiresAt), signature }),
   )

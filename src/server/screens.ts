@@ -6,7 +6,7 @@ import { toImageId } from '../domain/image-id'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
-import { option } from '../option'
+import { Option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
 import { bookList } from '../view/book-list'
@@ -88,7 +88,7 @@ const lastPart = (request: Request) => new URL(request.url).pathname.split('/').
 
 export const article = pageForOwner(
   (request, env) =>
-    option(toArticleId(lastPart(request)))
+    Option.chain(toArticleId(lastPart(request)))
       .andThen((id) => findArticle(env.DB, id).value)
       .andThen((found) => ({ body: articlePage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
@@ -111,7 +111,7 @@ export const weeklyReviews = journalOf('週報')
 const journalEntry = (kind: JournalEntry['kind']) =>
   pageForOwner(
     (request, env) =>
-      option(toDay(lastPart(request)))
+      Option.chain(toDay(lastPart(request)))
         .andThen((day) => findJournalEntry(env.DB, kind, day))
         .andThen((found) => ({ body: journalPage(found), status: 200 }))
         .orElse(() => ({ body: html`<p>この${kind}はありません。</p>`, status: 404 })).value,
@@ -127,7 +127,7 @@ export const digests = pageForOwner((_, env) =>
 
 export const digest = pageForOwner(
   (request, env) =>
-    option(toDigestId(lastPart(request)))
+    Option.chain(toDigestId(lastPart(request)))
       .andThen((id) => findDigest(env.DB, id))
       .andThen((found) => ({ body: digestPage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })).value,
@@ -151,7 +151,7 @@ export const finishedBooks = booksOf('読んだ')
 
 export const book = pageForOwner(
   (request, env) =>
-    option(toBookId(lastPart(request)))
+    Option.chain(toBookId(lastPart(request)))
       .andThen((id) => findBook(env.DB, id))
       .andThen((found) => ({ body: bookPage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>この本はありません。</p>`, status: 404 })).value,
@@ -160,7 +160,7 @@ export const book = pageForOwner(
 // 文章の中に出す画像
 export const image = onlyForOwner(
   (request, env) =>
-    option(toImageId(lastPart(request)))
+    Option.chain(toImageId(lastPart(request)))
       .andThen((id) => findImage(env.IMAGES, id))
       .andThen(
         (found) =>
