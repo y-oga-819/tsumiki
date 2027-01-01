@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { newTaskId, toTaskId } from '../domain/task-id'
 import { answer, refuse } from './answer'
 import { DAY, TEXT } from './book-tools'
-import { addTask, editTask, findTask, finishTask, listTasks } from './tasks'
+import { addTask, editTask, editTaskBody, findTask, finishTask, listTasks } from './tasks'
+import { manyPlacesIn, noPlaceIn, TEXT_CHANGE } from './text-change'
 
 const TASK_ID = z.uuid().describe('list_tasks や add_task が返した id')
 
@@ -116,7 +117,7 @@ export const registerTaskTools = (connector: McpServer): void => {
     {
       title: 'タスクを直す',
       description:
-        'タスクの題名、メモ、本文、期限、Macが要るかを直す。直す項目だけを渡し、渡さなかった項目は変わらない。メモ、本文、期限は、null を渡すと消える。メモと本文は全体が置き換わるので、書き足すときは、先に read_task で今の文章を読み、その分も含めて渡す。登録日と、終わらせた日は直せない。',
+        'タスクの題名、メモ、本文、期限、Macが要るかを直す。直す項目だけを渡し、渡さなかった項目は変わらない。メモ、本文、期限は、null を渡すと消える。メモと本文は、全体が置き換わる。本文の1か所を直すときや、書き足すときは、edit_task_body を使う。登録日と、終わらせた日は直せない。',
       // どの項目も省けるようにする
       inputSchema: z.object({ id: TASK_ID, change: z.object(WRITTEN).partial() }),
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -132,6 +133,27 @@ export const registerTaskTools = (connector: McpServer): void => {
             refuse(
               '同じ題名のタスクがほかに残っています。別の題名にするか、どちらかを終わらせてください',
             ),
+        }),
+  )
+
+  connector.registerTool(
+    'edit_task_body',
+    {
+      title: 'タスクの本文の一部を直す',
+      description:
+        'タスクの本文の1か所を、before から after に置き換える。ほかの所は一字も変わらない。先に read_task で今の本文を読む。書き足すときは、すぐ上の文章を before に、その文章と足す文章をつなげたものを after に入れる。本文がまだないタスクには、edit_task で本文を入れる。',
+      inputSchema: z.object({ id: TASK_ID, ...TEXT_CHANGE }),
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      toTaskId(asked.id)
+        .okOr('タスクがない')
+        .asyncAndThen((id) => editTaskBody(env.DB, id, asked))
+        .match({
+          ok: answer,
+          タスクがない: () => refuse(`${asked.id} のタスクはありません`),
+          直す所がない: () => refuse(noPlaceIn('本文', 'read_task')),
+          直す所が2つ以上ある: () => refuse(manyPlacesIn('本文')),
         }),
   )
 }

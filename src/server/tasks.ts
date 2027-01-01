@@ -1,7 +1,8 @@
+import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import type { Task } from '../domain/task'
 import type { TaskId } from '../domain/task-id'
 import { AsyncOption, optionOf } from '../option'
-import type { AsyncResult } from '../result'
+import { AsyncResult, fail, ok } from '../result'
 
 // 一覧で見せるタスク。長い本文は入れず、あるかどうかだけを持つ
 export type TaskListItem = Omit<Task, 'body'> & { hasBody: boolean }
@@ -158,3 +159,38 @@ export const editTask = (
   findTask(db, id)
     .okOr('タスクがない')
     .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))
+
+// 本文を書く。読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
+const saveBody = (
+  db: D1Database,
+  before: Task,
+  body: string,
+): AsyncResult<Pick<Task, 'id' | 'title'>, '先に直されていた'> =>
+  AsyncResult.from(
+    db
+      .prepare('UPDATE tasks SET body = ?3 WHERE id = ?1 AND body = ?2')
+      .bind(before.id, before.body, body)
+      .run()
+      .then((updated) =>
+        updated.meta.changes === 0
+          ? fail('先に直されていた')
+          : ok({ id: before.id, title: before.title }),
+      ),
+  )
+
+// 本文を1か所だけ直す。本文がないときは、直す所がない
+export const editTaskBody = (
+  db: D1Database,
+  id: TaskId,
+  change: TextChange,
+): AsyncResult<Pick<Task, 'id' | 'title'>, 'タスクがない' | TextChangeRefusal> =>
+  findTask(db, id)
+    .okOr('タスクがない')
+    .asyncAndThen((found) =>
+      changeText(found.body ?? '', change).asyncAndThen((body) =>
+        saveBody(db, found, body)
+          // ほかの作業が先に直していたら、もう1度読む所からやり直す
+          // 外側につなぐと、直す所がないときまで、やり直してしまう
+          .orElse(() => editTaskBody(db, id, change)),
+      ),
+    )
