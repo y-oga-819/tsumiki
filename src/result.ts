@@ -3,9 +3,9 @@ type Later<T> = T | Promise<T>
 // うまくいけば値を、いかなければ理由を持つ。RustのResultに当たる
 export type Result<T, E> = { ok: true; value: T } | { ok: false; reason: E }
 
-export const ok = <T>(value: T) => ({ ok: true as const, value })
+const ok = <T>(value: T) => ({ ok: true as const, value })
 
-export const fail = <E>(reason: E) => ({ ok: false as const, reason })
+const fail = <E>(reason: E) => ({ ok: false as const, reason })
 
 // Result を、メソッドでつなぐ
 export type ResultChain<T, E> = {
@@ -15,10 +15,13 @@ export type ResultChain<T, E> = {
   value: Promise<Result<T, E>>
 }
 
-export const result = <T, E>(start: Later<Result<T, E>>): ResultChain<T, E> => {
+const chain = <T, E>(start: Later<Result<T, E>>): ResultChain<T, E> => {
   const value = Promise.resolve(start)
   return {
-    andThen: (next) => result(value.then((done) => (done.ok ? next(done.value) : done))),
+    andThen: (next) => chain(value.then((done) => (done.ok ? next(done.value) : done))),
     value,
   }
 }
+
+// 型の Result と同じ名前に、関数を集める。ok と fail は Result の値を作り、chain は、もうある Result をつなぎ始める
+export const Result = { ok, fail, chain }

@@ -2,7 +2,7 @@ import type { TextChange, TextChangeRefusal } from '../domain/change-text'
 import { changeBody, type Digest } from '../domain/digest'
 import type { DigestId } from '../domain/digest-id'
 import { option } from '../option'
-import { fail, ok, result, type Result } from '../result'
+import { Result } from '../result'
 
 // 一覧で見せるまとめ。長い本文は入れない
 export type DigestListItem = Omit<Digest, 'body'>
@@ -74,7 +74,7 @@ const saveBody = (db: D1Database, before: Digest, changed: Digest) =>
     .prepare('UPDATE digests SET body = ?3, updated_at = ?4 WHERE id = ?1 AND body = ?2')
     .bind(changed.id, before.body, changed.body, changed.updatedAt)
     .run()
-    .then((updated) => (updated.meta.changes === 0 ? null : ok(changed)))
+    .then((updated) => (updated.meta.changes === 0 ? null : Result.ok(changed)))
 
 export type EditRefusal = 'まとめがない' | TextChangeRefusal
 
@@ -85,11 +85,13 @@ export const editDigest = (
   change: TextChange,
   now: Date,
 ): Promise<Result<Digest, EditRefusal>> =>
-  result<Digest, EditRefusal>(
-    findDigest(db, id).then((found) => (found === null ? fail('まとめがない') : ok(found))),
+  Result.chain<Digest, EditRefusal>(
+    findDigest(db, id).then((found) =>
+      found === null ? Result.fail('まとめがない') : Result.ok(found),
+    ),
   ).andThen(
     (found) =>
-      result<Digest, EditRefusal>(changeBody(found, change, now)).andThen(
+      Result.chain<Digest, EditRefusal>(changeBody(found, change, now)).andThen(
         (changed) =>
           option(saveBody(db, found, changed)).orElse(() => editDigest(db, id, change, now)).value,
       ).value,
