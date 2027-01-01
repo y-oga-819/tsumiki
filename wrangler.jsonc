@@ -5,9 +5,13 @@
   "compatibility_date": "2026-12-01",
   // Claudeの名乗りを確かめに行くとき、公開のアドレスだけを読む
   "compatibility_flags": ["global_fetch_strictly_public"],
-  // OAUTH_KV は、トークンの控えを置く場所。どちらも、最初に出したときに、Cloudflareが作る
-  // IMAGES は、本の要約などの画像を置く場所。本人だけが、/images/ から開ける
-  "kv_namespaces": [{ "binding": "OAUTH_KV" }, { "binding": "IMAGES" }],
+  // OAUTH_KV は、トークンの控えを置く場所。どちらも、最初に出したときに、Cloudflareが作った
+  // IMAGES は、本の要約などの画像を置く場所。本人だけが、/images/ から開ける。
+  // IDを書かないと、IMAGES のない版(v0.4.0以前)に戻したあと、次の版を出せない。OAUTH_KV はどの版にもあるので、要らない
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV" },
+    { "binding": "IMAGES", "id": "2e77f38845e6413189cc26753e9175c8" },
+  ],
   // 記事と感想を置くデータベース。.github/workflows/deploy.yml が作り、migrations/ の表を足す
   "d1_databases": [{ "binding": "DB", "database_name": "tsumiki" }],
   "vars": { "OWNER_GITHUB_ID": "6323203" },
