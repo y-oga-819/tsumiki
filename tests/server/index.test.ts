@@ -1,9 +1,9 @@
 import { exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 
-test('最初のページを開くと、動いていることが分かる', async () => {
+test('/health を開くと、ログインしていなくても、動いていることが分かる', async () => {
   // Arrange
-  const request = new Request('https://tsumiki.example/')
+  const request = new Request('https://tsumiki.example/health')
 
   // Act
   const response = await exports.default.fetch(request)

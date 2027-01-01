@@ -6,7 +6,7 @@ type Env = Cloudflare.Env
 // ログインのセッション。期限と、それを書き換えられないようにする署名
 type Session = { expiresAt: number; signature: Uint8Array<ArrayBuffer> }
 
-const TEN_MINUTES = 10 * 60
+const NINETY_DAYS = 90 * 24 * 60 * 60
 
 const encode = (text: string) => new TextEncoder().encode(text)
 
@@ -25,11 +25,11 @@ const statement = (env: Env, expiresAt: number) => encode(`${env.OWNER_GITHUB_ID
 // 本人がログインしたことを、ブラウザに覚えさせる。サーバーには何も書かない
 export const ownerCookie = (env: Env, now: Date) => {
   // 署名する文とcookieの両方に入れるので、つながずに名前を付けて持つ
-  const expiresAt = now.getTime() + TEN_MINUTES * 1000
+  const expiresAt = now.getTime() + NINETY_DAYS * 1000
   return signingKey(env)
     .then((key) => crypto.subtle.sign('HMAC', key, statement(env, expiresAt)))
     .then((signature) =>
-      cookie('owner', `${expiresAt}.${new Uint8Array(signature).toHex()}`, TEN_MINUTES),
+      cookie('owner', `${expiresAt}.${new Uint8Array(signature).toHex()}`, NINETY_DAYS),
     )
 }
 
