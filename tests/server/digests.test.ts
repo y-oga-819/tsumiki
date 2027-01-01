@@ -2,7 +2,9 @@ import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import type { Digest } from '../../src/domain/digest'
 import { newDigestId } from '../../src/domain/digest-id'
-import { addDigest, findDigest } from '../../src/server/digests'
+import { addDigest, editDigest, findDigest } from '../../src/server/digests'
+
+const NOW = new Date('2027-01-01T00:00:00.000Z')
 
 const digest = (changes: Partial<Digest>): Digest => ({
   id: newDigestId(),
@@ -64,4 +66,45 @@ test('文章だけのまとめは、題名が違えば、いくつでも入る',
 
   // Assert
   expect(result.added).toBe(true)
+})
+
+test('本文を直すと、直したあとの本文と日時が残る', async () => {
+  // Arrange
+  const before = digest({ body: '1行目\n2行目' })
+  await addDigest(env.DB, before)
+
+  // Act
+  await editDigest(env.DB, before.id, { before: '2行目', after: '直した行' }, NOW)
+
+  // Assert
+  expect(await findDigest(env.DB, before.id)).toEqual({
+    ...before,
+    body: '1行目\n直した行',
+    updatedAt: NOW.toISOString(),
+  })
+})
+
+test('2つの書き足しが同時に届いても、両方が残る', async () => {
+  // Arrange
+  const before = digest({ body: '1つ目の表\n\n2つ目の表' })
+  await addDigest(env.DB, before)
+
+  // Act
+  await Promise.all([
+    editDigest(env.DB, before.id, { before: '1つ目の表', after: '1つ目の表\n足した行' }, NOW),
+    editDigest(env.DB, before.id, { before: '2つ目の表', after: '2つ目の表\n足した行' }, NOW),
+  ])
+
+  // Assert
+  expect((await findDigest(env.DB, before.id))?.body).toBe(
+    '1つ目の表\n足した行\n\n2つ目の表\n足した行',
+  )
+})
+
+test('ないまとめを直そうとすると、理由を返す', async () => {
+  // Act
+  const edited = await editDigest(env.DB, newDigestId(), { before: '前', after: '後' }, NOW)
+
+  // Assert
+  expect(edited).toEqual({ ok: false, reason: 'まとめがない' })
 })

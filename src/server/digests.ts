@@ -1,6 +1,7 @@
-import type { Digest } from '../domain/digest'
+import { changeBody, type BodyChange, type Digest } from '../domain/digest'
 import type { DigestId } from '../domain/digest-id'
 import { option } from '../option'
+import { fail, ok, result, type Result } from '../result'
 
 // 一覧で見せるまとめ。長い本文は入れない
 export type DigestListItem = Omit<Digest, 'body'>
@@ -65,3 +66,30 @@ export const listDigests = (db: D1Database, limit: number) =>
       digests: found.results.slice(0, limit),
       hasMore: found.results.length > limit,
     }))
+
+// 読んでから書くまでの間に、ほかの作業が本文を直していたら null
+const saveBody = (db: D1Database, before: Digest, changed: Digest) =>
+  db
+    .prepare('UPDATE digests SET body = ?3, updated_at = ?4 WHERE id = ?1 AND body = ?2')
+    .bind(changed.id, before.body, changed.body, changed.updatedAt)
+    .run()
+    .then((updated) => (updated.meta.changes === 0 ? null : ok(changed)))
+
+export type EditRefusal = 'まとめがない' | '直す所がない' | '直す所が2つ以上ある'
+
+// まとめの本文を1か所だけ直す。書けなければ、もう1度読む所からやり直す
+export const editDigest = (
+  db: D1Database,
+  id: DigestId,
+  change: BodyChange,
+  now: Date,
+): Promise<Result<Digest, EditRefusal>> =>
+  result<Digest, EditRefusal>(
+    findDigest(db, id).then((found) => (found === null ? fail('まとめがない') : ok(found))),
+  ).andThen(
+    (found) =>
+      result<Digest, EditRefusal>(changeBody(found, change, now)).andThen(
+        (changed) =>
+          option(saveBody(db, found, changed)).orElse(() => editDigest(db, id, change, now)).value,
+      ).value,
+  ).value
