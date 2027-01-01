@@ -5,6 +5,7 @@ import { type Article, createArticle, FINDERS, GENRES, RATINGS, STATES } from '.
 import { dayInJapan } from '../domain/day'
 import { answer, refuse } from './answer'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
+import { registerJournalTools } from './journal-tools'
 
 const ID = z.uuid().describe('list_articles や add_article が返した id')
 
@@ -152,6 +153,8 @@ const createConnector = (site: string) => {
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,
   )
+
+  registerJournalTools(connector)
 
   return connector
 }
