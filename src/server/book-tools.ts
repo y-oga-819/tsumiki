@@ -1,0 +1,127 @@
+import type { McpServer } from '@modelcontextprotocol/server'
+import { env } from 'cloudflare:workers'
+import { z } from 'zod'
+import { GENRES, RATINGS } from '../domain/article'
+import { type Book, BOOK_FORMATS, BOOK_STATES } from '../domain/book'
+import { newBookId, toBookId } from '../domain/book-id'
+import { option } from '../option'
+import { answer, refuse } from './answer'
+import { ALL } from './articles'
+import { addBook, findBook, listBooks } from './books'
+
+const TEXT = z.string().trim().min(1)
+
+// 本人の言葉。前後の空白も、渡されたまま残す
+const AS_WRITTEN = z.string().regex(/\S/)
+
+// 本を入れるときに、Claudeが渡す文章
+const WRITTEN = {
+  title: TEXT.describe('本の題名。変えない'),
+  genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
+  summary: TEXT.nullable().describe('1、2文の概要。著者も書く。なければ null'),
+  url: z
+    .url({ protocol: /^https?$/ })
+    .nullable()
+    .describe('本を紹介しているページのURL'),
+  guide: TEXT.nullable().describe('読む前のガイド。Markdownで書く。なければ null'),
+  boughtAt: TEXT.nullable().describe('買った所。店か、即売会の回。例: 技術書典21、SEshop、Kindle'),
+  boughtOn: z.iso.date().nullable().describe('買った日'),
+  format: z.enum(BOOK_FORMATS).nullable().describe('紙か電子か'),
+  contentsFrom: TEXT.nullable().describe('目次の出典。Markdownで書ける'),
+}
+
+const CHAPTER = z.object({
+  title: TEXT.describe('章の題名。「第1章」も含める'),
+  summary: TEXT.nullable()
+    .default(null)
+    .describe(
+      '章の要約。Markdownで書く。画像は、prepare_image_uploads で送ってから ![説明](/images/識別子) と書く',
+    ),
+  thoughts: AS_WRITTEN.nullable()
+    .default(null)
+    .describe('章を読んだ本人の感想。一字も変えずに渡す'),
+  readOn: z.iso.date().nullable().default(null).describe('章を読み終えた日'),
+  pages: TEXT.nullable().default(null).describe('読んだページ。例: 39〜48'),
+})
+
+// 本全体の感想や評価を持てるのは、読んだ本だけ
+const READING = z.discriminatedUnion('state', [
+  z.object({ state: z.enum(BOOK_STATES).exclude(['読んだ']) }),
+  z.object({
+    state: z.literal('読んだ'),
+    thoughts: AS_WRITTEN.nullable().describe('本全体の感想。本人の言葉を、一字も変えずに渡す'),
+    rating: z.enum(RATINGS).nullable().describe('評価。付いていなければ null'),
+    readOn: z.iso.date().nullable().describe('読了日。分からなければ null'),
+  }),
+])
+
+// 本に、画面で開くURLを付ける。会話で話すときに、リンクにできる
+const withPage =
+  (site: string) =>
+  <T extends Pick<Book, 'id'>>(book: T) => ({ page: `${site}/books/${book.id}`, ...book })
+
+// 本を読み書きするツールを、コネクタに足す
+export const registerBookTools = (connector: McpServer, site: string) => {
+  // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
+  connector.registerTool(
+    'import_book',
+    {
+      title: 'Notionの本を移す',
+      description:
+        'Notionにある本を1冊、足した日、感想、評価を変えずに、章ごと移す。引っ越しだけに使う。題名が同じ本がもうあれば移さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
+      inputSchema: z.object({
+        ...WRITTEN,
+        addedAt: z.iso
+          .datetime({ precision: 3 })
+          .describe('Notionの作成日時。例: 2026-12-20T13:05:40.000Z'),
+        reading: READING,
+        chapters: z.array(CHAPTER).describe('目次の順。「はじめに」や付録も入れる'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (moved) =>
+      // 日付が暦にあることは、z.iso.date() で確かめてあるので、Day として扱う
+      addBook(env.DB, { id: newBookId(), ...moved } as Book).then((result) =>
+        answer({ ...result, book: withPage(site)(result.book) }),
+      ),
+  )
+
+  connector.registerTool(
+    'list_books',
+    {
+      title: '本の一覧を読む',
+      description:
+        '本を、足したのが新しい順に読む。ガイド、章、感想は入らないので、read_book で読む。hasMore が true なら、続きがある。page は、本人が画面で読むURL。',
+      inputSchema: z.object({
+        state: z
+          .enum([...BOOK_STATES, ALL])
+          .default(ALL)
+          .describe('本の状態'),
+        limit: z.int().min(1).max(100).default(20),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      listBooks(env.DB, asked.state, asked.limit).then((found) =>
+        answer({ ...found, books: found.books.map(withPage(site)) }),
+      ),
+  )
+
+  connector.registerTool(
+    'read_book',
+    {
+      title: '本を1冊読む',
+      description: '本を1冊、ガイド、章ごとの要約と感想、全体の感想、評価も含めて全部読む。',
+      inputSchema: z.object({
+        id: z.uuid().describe('list_books や import_book が返した id'),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      option(toBookId(asked.id))
+        .andThen((id) => findBook(env.DB, id))
+        .andThen(withPage(site))
+        .andThen(answer)
+        .orElse(() => refuse(`${asked.id} の本はありません`)).value,
+  )
+}
