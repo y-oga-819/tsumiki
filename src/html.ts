@@ -1,4 +1,4 @@
-// HTMLの部品。html`…` でだけ作る
+// HTMLの部品。html`…` か、view/markdown.ts の fromMarkdown でだけ作る
 export type Html = { readonly html: string }
 
 type Part = string | number | Html | null | readonly Part[]
