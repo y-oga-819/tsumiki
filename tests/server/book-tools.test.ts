@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newBookId, toBookId } from '../../src/domain/book-id'
+import { newImageId } from '../../src/domain/image-id'
 import { some } from '../../src/option'
 import { findBook } from '../../src/server/books'
 import { callFromClaude, connectAsOwner } from './claude'
@@ -69,6 +70,7 @@ test('新しい本は、状態を渡さなければ「あとで読む」で、�
       ...newBook,
       id,
       addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      cover: null,
       reading: { state: 'あとで読む' },
       chapters: [
         { title: 'はじめに', summary: null, ...unread },
@@ -142,6 +144,35 @@ test('読んだ本に、評価を付けられる', async () => {
   expect(text).toContain('合わなかった')
 })
 
+test('本に書影を付けると、前の書影と入れ替わる', async () => {
+  // Arrange
+  const bookId = idIn(await call('add_book', { ...newBook, title: '書影を付け直す本' }))
+  const cover = newImageId()
+  await call('set_book_cover', { id: bookId, cover: `/images/${newImageId()}` })
+
+  // Act
+  const text = await call('set_book_cover', { id: bookId, cover: `/images/${cover}` })
+
+  // Assert
+  expect(text).toContain(String.raw`\"cover\":\"${cover}\"`)
+})
+
+test.each([
+  ['ない本', { id: newBookId(), cover: `/images/${newImageId()}` }, 'の本はありません'],
+  [
+    'ほかのサイトの画像',
+    { id: newBookId(), cover: 'https://example.com/cover.jpg' },
+    'prepare_image_uploads が返した image',
+  ],
+])('%sに書影を付けようとすると、理由を返して断る', async (_, asked, reason) => {
+  // Act
+  const text = await call('set_book_cover', asked)
+
+  // Assert
+  expect(text).toContain('"isError":true')
+  expect(text).toContain(reason)
+})
+
 test('読み終えていない本に評価を付けると、断る', async () => {
   // Arrange
   const bookId = idIn(await call('add_book', { ...newBook, title: '途中の本' }))
@@ -183,7 +214,7 @@ test('Notionから移した本は、足した日も、章と全体の感想も�
   const found = await toBookId(id).asyncAndThen((known) => findBook(env.DB, known))
 
   // Assert
-  expect(found).toEqual(some({ id, ...book }))
+  expect(found).toEqual(some({ id, cover: null, ...book }))
 })
 
 test('題名だけを渡した章は、要約も感想もない章になる', async () => {

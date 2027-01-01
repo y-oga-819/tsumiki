@@ -30,6 +30,7 @@ const add = (
     format: '紙のみ',
     contentsFrom: null,
     addedAt,
+    cover: null,
     reading,
     chapters: [],
   })
@@ -68,6 +69,7 @@ test('一覧には、概要と評価までを入れ、長いガイドと感想�
       boughtOn: '2026-11-29',
       format: '紙のみ',
       addedAt: '2026-12-28T00:00:00.000Z',
+      cover: null,
       state: '読んだ',
       rating: '読んでよかった',
       readOn: '2026-12-31',

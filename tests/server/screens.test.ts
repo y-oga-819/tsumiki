@@ -279,6 +279,7 @@ const madeUpBook = (id: BookId, title: string): Book => ({
   format: null,
   contentsFrom: null,
   addedAt: '2026-12-30T00:00:00.000Z',
+  cover: null,
   reading: { state: '読んでいる' },
   chapters: [{ title: '第1章', summary: null, thoughts: '章の感想', readOn: null, pages: null }],
 })

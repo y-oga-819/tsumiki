@@ -1,5 +1,6 @@
 import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
 import type { BookId } from '../domain/book-id'
+import type { ImageId } from '../domain/image-id'
 import { AsyncOption, none, optionOf, some } from '../option'
 import { appendThoughts } from './append-thoughts'
 import { ALL } from './articles'
@@ -7,7 +8,7 @@ import { ALL } from './articles'
 // 一覧で見せる本。長いガイド、感想、章は入れない
 export type BookListItem = Pick<
   Book,
-  'id' | 'title' | 'genre' | 'summary' | 'boughtAt' | 'boughtOn' | 'format' | 'addedAt'
+  'id' | 'title' | 'genre' | 'summary' | 'boughtAt' | 'boughtOn' | 'format' | 'addedAt' | 'cover'
 > & {
   state: BookReading['state']
   rating: FinishedBook['rating']
@@ -17,7 +18,7 @@ export type BookListItem = Pick<
 // 列の名前を、Bookの項目と同じにして読む
 const LIST_COLUMNS = `
   id, title, genre, summary, bought_at AS boughtAt, bought_on AS boughtOn, format,
-  added_at AS addedAt, state, rating, read_on AS readOn`
+  added_at AS addedAt, cover, state, rating, read_on AS readOn`
 
 // booksの表の1行。感想や評価の列に値があるのは、読んだ本だけ
 type BookRow = Omit<Book, 'reading' | 'chapters'> & (UnfinishedBook | FinishedBook)
@@ -39,6 +40,7 @@ const toBook = (row: BookRow, chapters: readonly Chapter[]): Book => ({
   format: row.format,
   contentsFrom: row.contentsFrom,
   addedAt: row.addedAt,
+  cover: row.cover,
   reading: toBookReading(row),
   chapters,
 })
@@ -78,8 +80,8 @@ const insertBook = (db: D1Database, book: Book): AsyncOption<AddBookResult> =>
         db
           .prepare(
             `INSERT INTO books (id, title, genre, summary, url, guide, bought_at, bought_on, format,
-             contents_from, added_at, state, thoughts, rating, read_on)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             contents_from, added_at, cover, state, thoughts, rating, read_on)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (title) DO NOTHING`,
           )
           .bind(
@@ -94,6 +96,7 @@ const insertBook = (db: D1Database, book: Book): AsyncOption<AddBookResult> =>
             book.format,
             book.contentsFrom,
             book.addedAt,
+            book.cover,
             book.reading.state,
             ...finishedColumns(book.reading),
           ),
@@ -214,6 +217,20 @@ export const changeBookState = (
         `UPDATE books SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${LIST_COLUMNS}`,
       )
       .bind(id, state)
+      .first<BookListItem>()
+      .then(optionOf),
+  )
+
+// 本に書影を付ける。前の書影があれば、置き換わる。本がなければ none
+export const setBookCover = (
+  db: D1Database,
+  id: BookId,
+  cover: ImageId,
+): AsyncOption<BookListItem> =>
+  AsyncOption.from(
+    db
+      .prepare(`UPDATE books SET cover = ?2 WHERE id = ?1 RETURNING ${LIST_COLUMNS}`)
+      .bind(id, cover)
       .first<BookListItem>()
       .then(optionOf),
   )

@@ -1,5 +1,6 @@
 import type { Article, Day, Finished } from './article'
 import type { BookId } from './book-id'
+import type { ImageId } from './image-id'
 
 export const BOOK_STATES = ['あとで読む', '読んでいる', '読んだ', '見送り'] as const
 export const BOOK_FORMATS = ['紙のみ', '電子のみ', '紙と電子'] as const
@@ -23,6 +24,8 @@ export type Book = {
   // 章の題名を、どこから写したか
   contentsFrom: string | null
   addedAt: string
+  // 書影。表紙の画像で、足したあとに付ける
+  cover: ImageId | null
   reading: BookReading
   // 目次の順。目次が分からない本は空
   chapters: readonly Chapter[]
@@ -57,7 +60,7 @@ export type FinishedBook = {
 }
 
 // 足すときに渡す本。まだ読み終えていないので、感想や評価は持たない
-export type NewBook = Omit<Book, 'id' | 'addedAt' | 'reading' | 'chapters'> &
+export type NewBook = Omit<Book, 'id' | 'addedAt' | 'cover' | 'reading' | 'chapters'> &
   UnfinishedBook & { chapters: readonly NewChapter[] }
 
 export const createChapter = (written: NewChapter): Chapter => ({
@@ -80,6 +83,7 @@ export const createBook = (id: BookId, now: Date, written: NewBook): Book => ({
   format: written.format,
   contentsFrom: written.contentsFrom,
   addedAt: now.toISOString(),
+  cover: null,
   reading: { state: written.state },
   chapters: written.chapters.map(createChapter),
 })
