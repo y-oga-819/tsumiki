@@ -1,0 +1,67 @@
+import { env } from 'cloudflare:workers'
+import { expect, test } from 'vitest'
+import type { Digest } from '../../src/domain/digest'
+import { newDigestId } from '../../src/domain/digest-id'
+import { addDigest, findDigest } from '../../src/server/digests'
+
+const digest = (changes: Partial<Digest>): Digest => ({
+  id: newDigestId(),
+  title: crypto.randomUUID(),
+  genre: '開発',
+  summary: '作り物の概要',
+  body: '作り物の本文\n\n- 1行目\n- 2行目',
+  claudePage: null,
+  createdAt: '2026-12-30T00:00:00.000Z',
+  updatedAt: '2026-12-31T00:00:00.000Z',
+  ...changes,
+})
+
+test.each([
+  ['Claudeのページがあるまとめ', digest({ claudePage: 'https://claude.ai/artifact/page-1' })],
+  ['文章だけで、ジャンルも決めていないまとめ', digest({ genre: null })],
+])('%sを足すと、そのまま読める', async (_, added) => {
+  // Act
+  const result = await addDigest(env.DB, added)
+
+  // Assert
+  expect(result).toEqual({ added: true, digest: added })
+  expect(await findDigest(env.DB, added.id)).toEqual(added)
+})
+
+test('ない識別子を読むと、null になる', async () => {
+  // Act
+  const found = await findDigest(env.DB, newDigestId())
+
+  // Assert
+  expect(found).toBeNull()
+})
+
+test.each([
+  ['題名', { title: '同じ題名' }, { title: '同じ題名' }],
+  [
+    'Claudeのページ',
+    { claudePage: 'https://claude.ai/artifact/page-2' },
+    { claudePage: 'https://claude.ai/artifact/page-2' },
+  ],
+])('%sが同じまとめがもうあれば、書き換えずに、前の1本を返す', async (_, first, second) => {
+  // Arrange
+  const before = digest(first)
+  await addDigest(env.DB, before)
+
+  // Act
+  const result = await addDigest(env.DB, digest({ ...second, body: '2度目の本文' }))
+
+  // Assert
+  expect(result).toEqual({ added: false, digest: before })
+})
+
+test('文章だけのまとめは、題名が違えば、いくつでも入る', async () => {
+  // Arrange
+  await addDigest(env.DB, digest({ claudePage: null }))
+
+  // Act
+  const result = await addDigest(env.DB, digest({ claudePage: null }))
+
+  // Assert
+  expect(result.added).toBe(true)
+})
