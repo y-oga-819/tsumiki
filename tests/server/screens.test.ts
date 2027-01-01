@@ -160,3 +160,42 @@ test.each([
   // Assert
   expect(response.status).toBe(expected)
 })
+
+test('日記のタブを開くと、日記と週報が日付の新しい順に並ぶ', async () => {
+  // Arrange
+  const entry = {
+    headline: '作り物のひとこと',
+    body: '作り物の本文',
+    writtenAt: '2027-01-10T00:00:00Z',
+  }
+  await addJournalEntry(env.DB, {
+    ...entry,
+    kind: '日記',
+    day: '2027-01-09',
+    title: '土曜日の日記',
+  })
+  await addJournalEntry(env.DB, {
+    ...entry,
+    kind: '日記',
+    day: '2027-01-11',
+    title: '月曜日の日記',
+  })
+  await addJournalEntry(env.DB, {
+    ...entry,
+    kind: '週報',
+    day: '2027-01-10',
+    title: 'その週の週報',
+  })
+
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/journal', {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect((await response.text()).match(/月曜日の日記|その週の週報|土曜日の日記/g)).toEqual([
+    '月曜日の日記',
+    'その週の週報',
+    '土曜日の日記',
+  ])
+})

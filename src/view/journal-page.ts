@@ -8,9 +8,10 @@ const lookedBack = (entry: JournalEntry) =>
   entry.kind === '週報' ? `${japaneseDate(entry.day)}までの1週間` : japaneseDate(entry.day)
 
 export const journalPage = (entry: JournalEntry) =>
-  html`<article>
-    <h1>${entry.title}</h1>
-    <p class="details">${inOneLine([entry.kind, lookedBack(entry)])}</p>
-    <p class="headline">${entry.headline}</p>
-    <section class="entry">${fromMarkdown(entry.body)}</section>
-  </article>`
+  html`<a class="back" href="/journal">一覧へ戻る</a>
+    <article>
+      <h1>${entry.title}</h1>
+      <p class="details">${inOneLine([entry.kind, lookedBack(entry)])}</p>
+      <p class="headline">${entry.headline}</p>
+      <section class="entry">${fromMarkdown(entry.body)}</section>
+    </article>`
