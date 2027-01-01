@@ -154,7 +154,7 @@ const createConnector = (site: string) => {
         .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,
   )
 
-  registerJournalTools(connector)
+  registerJournalTools(connector, site)
 
   return connector
 }

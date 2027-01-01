@@ -79,3 +79,17 @@ test('ない日の日記を読むと、ないと答える', async () => {
   // Assert
   expect(text).toContain('2020-01-01 の日記はありません')
 })
+
+test.each([
+  ['日記', '2027-04-03', 'https://tsumiki.example/journal/daily/2027-04-03'],
+  ['週報', '2027-04-04', 'https://tsumiki.example/journal/weekly/2027-04-04'],
+])('%sに、画面で開くURLを付ける', async (kind, day, page) => {
+  // Arrange
+  await call('add_journal_entry', { ...diary, kind, day })
+
+  // Act
+  const text = await call('read_journal_entry', { kind, day })
+
+  // Assert
+  expect(text).toContain(page)
+})
