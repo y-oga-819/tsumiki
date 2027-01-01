@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { toBookId } from '../domain/book-id'
 import { Option } from '../option'
 import { answer, refuse } from './answer'
-import { AS_WRITTEN, BOOK_ID, DAY, TEXT, withPage } from './book-tools'
-import { addChapterThoughts } from './chapters'
+import { AS_WRITTEN, BOOK_ID, CHAPTER_SUMMARY, DAY, TEXT, withPage } from './book-tools'
+import { addChapterThoughts, writeChapterSummary } from './chapters'
 
 // どの章に書くか
 const PLACE = {
@@ -24,6 +24,7 @@ const NO_CHAPTER =
 
 // 本の章に書くツールを、コネクタに足す
 export const registerChapterTools = (connector: McpServer, site: string) => {
+  // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
     'add_chapter_thoughts',
     {
@@ -45,6 +46,23 @@ export const registerChapterTools = (connector: McpServer, site: string) => {
     (written) =>
       Option.chain(toBookId(written.id))
         .andThen((id) => addChapterThoughts(env.DB, id, written))
+        .andThen(withPage(site))
+        .andThen(answer)
+        .orElse(() => refuse(NO_CHAPTER)).value,
+  )
+
+  connector.registerTool(
+    'write_chapter_summary',
+    {
+      title: '章の要約を書く',
+      description:
+        'Claudeが作った章の要約を書く。前の要約があれば、置き換わる。本人の感想と、本の状態には触らない。要約は、本人が開くまで画面では閉じている。',
+      inputSchema: z.object({ ...PLACE, summary: CHAPTER_SUMMARY }),
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      Option.chain(toBookId(written.id))
+        .andThen((id) => writeChapterSummary(env.DB, id, written))
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(NO_CHAPTER)).value,

@@ -33,13 +33,13 @@ const WRITTEN = {
   contentsFrom: TEXT.nullable().describe('目次の出典。Markdownで書ける'),
 }
 
+export const CHAPTER_SUMMARY = TEXT.describe(
+  '章の要約。Markdownで書く。画像は、prepare_image_uploads で送ってから ![説明](/images/識別子) と書き、2枚以上なら空行で区切る',
+)
+
 const NEW_CHAPTER = {
   title: TEXT.describe('章の題名。「第1章」も含める'),
-  summary: TEXT.nullable()
-    .default(null)
-    .describe(
-      '章の要約。Markdownで書く。画像は、prepare_image_uploads で送ってから ![説明](/images/識別子) と書く',
-    ),
+  summary: CHAPTER_SUMMARY.nullable().default(null),
 }
 
 const CHAPTER = z.object({

@@ -50,3 +50,21 @@ export const addChapterThoughts = (
       ])
       .then(([updated]) => updated?.results[0] ?? null),
   ).andThen((chapter) => ({ id, chapter })).value
+
+// 章の要約を書く。本人の言葉ではなく、Claudeが作り直すものなので、前の要約は置き換える
+// 番号と題名の両方が合う章がなければ、何も書かずに null。返す id は、本の識別子
+export const writeChapterSummary = (
+  db: D1Database,
+  id: BookId,
+  written: { chapter: ChapterPlace; summary: string },
+) =>
+  Option.chain(
+    db
+      .prepare(
+        `UPDATE chapters SET summary = ?4
+         WHERE book_id = ?1 AND position = ?2 AND title = ?3
+         RETURNING position, title, summary`,
+      )
+      .bind(id, written.chapter.position, written.chapter.title, written.summary)
+      .first<ChapterPlace & { summary: string }>(),
+  ).andThen((chapter) => ({ id, chapter })).value
