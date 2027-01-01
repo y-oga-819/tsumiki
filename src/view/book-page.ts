@@ -1,10 +1,10 @@
 import type { Book, BookReading, Chapter } from '../domain/book'
-import { html } from '../html'
+import { html, type Html } from '../html'
 import { japaneseDate } from './date'
 import { inOneLine } from './facts'
 import { fromMarkdown } from './markdown'
 
-const facts = (book: Book) =>
+const facts = (book: Book): string =>
   inOneLine([
     book.reading.state,
     book.genre,
@@ -14,10 +14,10 @@ const facts = (book: Book) =>
   ])
 
 // 感想は本人の言葉なので、Markdownとして読まず、改行も含めてそのまま出す
-const asWritten = (thoughts: string | null) =>
+const asWritten = (thoughts: string | null): Html | '' | null =>
   thoughts && html`<p class="as-written">${thoughts}</p>`
 
-const impressions = (reading: BookReading) =>
+const impressions = (reading: BookReading): Html | null =>
   // 読んだと分かっているだけの本には、出すものがない
   reading.state === '読んだ' && (reading.thoughts || reading.rating || reading.readOn)
     ? html`<section>
@@ -29,7 +29,7 @@ const impressions = (reading: BookReading) =>
       </section>`
     : null
 
-const progress = (chapter: Chapter) =>
+const progress = (chapter: Chapter): Html | null =>
   chapter.readOn || chapter.pages
     ? html`<p class="details">
         ${inOneLine([
@@ -40,7 +40,7 @@ const progress = (chapter: Chapter) =>
     : null
 
 // 要約は、読む前に中身が目に入らないように閉じておく。中の画像は、開くまで読み込まれない
-const chapterSection = (chapter: Chapter) =>
+const chapterSection = (chapter: Chapter): Html =>
   html`<section class="chapter">
     <h3>${chapter.title}</h3>
     ${progress(chapter)} ${asWritten(chapter.thoughts)}
@@ -53,7 +53,7 @@ const chapterSection = (chapter: Chapter) =>
     }
   </section>`
 
-const chapters = (book: Book) =>
+const chapters = (book: Book): Html =>
   html`<section>
     <h2>章ごとのメモ</h2>
     ${book.chapters.length === 0 ? html`<p class="empty">目次は、まだありません。</p>` : null}
@@ -61,7 +61,7 @@ const chapters = (book: Book) =>
     ${book.contentsFrom && html`<div class="details">${fromMarkdown(`目次の出典: ${book.contentsFrom}`)}</div>`}
   </section>`
 
-export const bookPage = (book: Book) =>
+export const bookPage = (book: Book): Html =>
   html`<a class="back" href="/books">一覧へ戻る</a>
     <article>
       <h1>${book.title}</h1>

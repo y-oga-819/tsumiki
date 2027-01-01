@@ -6,7 +6,7 @@ import { answer } from './answer'
 import { uploadUrl } from './upload'
 
 // 画像を1枚送るために、Claudeに渡すもの
-const prepareOne = (site: string, now: Date) => {
+const prepareOne = (site: string, now: Date): Promise<{ uploadUrl: string; image: string }> => {
   // 送るURLと、しまったあとのURLの両方に入れるので、名前を付けて持つ
   const imageId = newImageId()
   return uploadUrl(env, site, imageId, now).then((url) => ({

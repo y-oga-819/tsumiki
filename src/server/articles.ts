@@ -41,7 +41,7 @@ const toReadingState = (row: ArticleRow): ReadingState =>
     : { state: row.state }
 
 // 読んだ記事だけが持つ列。ほかの記事では null にする
-const finishedColumns = (reading: ReadingState) =>
+const finishedColumns = (reading: ReadingState): (string | number | null)[] =>
   reading.state === '読んだ'
     ? [reading.thoughts, reading.uses, reading.rating, reading.readOn, reading.wantsReread ? 1 : 0]
     : [null, null, null, null, null]
@@ -188,15 +188,17 @@ const saveGuide = (
 type GuideRefusal = '記事がない' | TextChangeRefusal
 
 // 読んだ記事のガイドを直して書く
-const changeGuide = (db: D1Database, change: TextChange) => (found: Article) =>
-  changeText(found.guide, change)
-    // 直した文章を書く
-    .asyncAndThen((guide) =>
-      saveGuide(db, found, guide)
-        // ほかの作業が先に直していたら、もう1度読む所からやり直す
-        // 外側につなぐと、直す所がないときまで、やり直してしまう
-        .orElse(() => editGuide(db, found.id, change)),
-    )
+const changeGuide =
+  (db: D1Database, change: TextChange) =>
+  (found: Article): AsyncResult<Article, GuideRefusal> =>
+    changeText(found.guide, change)
+      // 直した文章を書く
+      .asyncAndThen((guide) =>
+        saveGuide(db, found, guide)
+          // ほかの作業が先に直していたら、もう1度読む所からやり直す
+          // 外側につなぐと、直す所がないときまで、やり直してしまう
+          .orElse(() => editGuide(db, found.id, change)),
+      )
 
 // 読む前のガイドを1か所だけ直す
 export const editGuide = (

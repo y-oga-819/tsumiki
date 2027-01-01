@@ -1,13 +1,13 @@
 import type { JournalEntry } from '../domain/journal'
-import { html } from '../html'
-import { cardPage, label, links } from './cards'
+import { html, type Html } from '../html'
+import { type Card, cardPage, label, links } from './cards'
 import { shortDate } from './date'
 import { journalPath } from './journal-path'
 
 // 一覧に出す分だけの日記か週報
 type Item = Pick<JournalEntry, 'kind' | 'day' | 'title' | 'headline'>
 
-const card = (item: Item) => ({
+const card = (item: Item): Card => ({
   path: journalPath(item),
   title: item.title,
   summary: item.headline,
@@ -23,7 +23,7 @@ const CHOICES = [
 export const journalList = (
   chosen: (typeof CHOICES)[number]['name'],
   found: { entries: readonly Item[]; hasMore: boolean },
-) =>
+): Html =>
   cardPage({
     current: '日記',
     heading: '日記と週報',

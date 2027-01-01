@@ -11,7 +11,10 @@ const TABS = [
 type Tab = (typeof TABS)[number]['name']
 
 // 切り替えのリンクを並べ、今見ているものに印を付ける
-export const links = (current: string, choices: readonly { name: string; path: string }[]) =>
+export const links = (
+  current: string,
+  choices: readonly { name: string; path: string }[],
+): Html[] =>
   choices.map((each) =>
     each.name === current
       ? html`<a href="${each.path}" aria-current="page">${each.name}</a>`
@@ -19,10 +22,10 @@ export const links = (current: string, choices: readonly { name: string; path: s
   )
 
 // 値がなければ、何も出さない
-export const label = (kind: string, text: string | null) =>
+export const label = (kind: string, text: string | null): Html | null =>
   text === null ? null : html`<span class="${kind}" data-label="${text}">${text}</span>`
 
-type Card = {
+export type Card = {
   path: string
   title: string
   // なければ、行ごと出さない
@@ -31,7 +34,7 @@ type Card = {
   details: Html
 }
 
-const card = (shown: Card) =>
+const card = (shown: Card): Html =>
   html`<li>
     <p class="details">${shown.details}</p>
     <h2><a href="${shown.path}">${shown.title}</a></h2>
@@ -50,7 +53,7 @@ type CardPage = {
 }
 
 // 上にタブ、下にカードを並べるページ
-export const cardPage = (shown: CardPage) =>
+export const cardPage = (shown: CardPage): Html =>
   html`<h1 class="unseen">${shown.heading}</h1>
     <nav class="tabs">${links(shown.current, TABS)}</nav>
     ${shown.choices}

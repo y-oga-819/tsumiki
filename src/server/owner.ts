@@ -9,7 +9,7 @@ type Session = { expiresAt: number; signature: string }
 
 const NINETY_DAYS = 90 * 24 * 60 * 60
 
-const statement = (env: Env, expiresAt: number) => `${env.OWNER_GITHUB_ID}:${expiresAt}`
+const statement = (env: Env, expiresAt: number): string => `${env.OWNER_GITHUB_ID}:${expiresAt}`
 
 // 本人がログインしたことを、ブラウザに覚えさせる。サーバーには何も書かない
 export const ownerCookie = (env: Env, now: Date): Promise<string> => {

@@ -76,7 +76,7 @@ const open = {
   },
 } satisfies ExportedHandler<Cloudflare.Env>
 
-const withLogin = (origin: string) =>
+const withLogin = (origin: string): OAuthProvider<Cloudflare.Env> =>
   new OAuthProvider<Cloudflare.Env>({
     // トークンがない呼び出しは、connector.ts まで届かない
     apiRoute: '/mcp',

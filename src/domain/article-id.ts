@@ -7,7 +7,7 @@ declare const articleId: unique symbol
 // この型にできるのは、このファイルの2つの関数だけにする
 export type ArticleId = string & { readonly [articleId]: true }
 
-export const newArticleId = () => createUuid() as ArticleId
+export const newArticleId = (): ArticleId => createUuid() as ArticleId
 
 // URLやツールから届いた文字が、識別子の形でなければ none。その記事があるかどうかまでは見ない
 export const toArticleId = (text: string): Option<ArticleId> =>

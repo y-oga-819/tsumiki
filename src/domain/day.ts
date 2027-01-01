@@ -6,7 +6,7 @@ const JAPAN_IS_AHEAD = 9 * 60 * 60 * 1000
 
 // 日本での日付。サーバーの時計は世界標準時なので、そのまま切り取ると、朝9時までは前の日になる
 // toISOString の形(2027-01-02T03:04:05.000Z)は、JavaScriptの仕様で決まっていて変わらない
-export const dayInJapan = (now: Date) =>
+export const dayInJapan = (now: Date): Day =>
   new Date(now.getTime() + JAPAN_IS_AHEAD).toISOString().slice(0, 10) as Day
 
 // 暦にある日付なら、その日付。そうでない文字(2027-02-30、2027-1-1 など)なら none
@@ -18,4 +18,4 @@ export const toDay = (text: string): Option<Day> => {
 }
 
 // 時刻のない日付は、世界標準時の0時として読まれるので、曜日も世界標準時で見る
-export const isSunday = (day: string) => new Date(day).getUTCDay() === 0
+export const isSunday = (day: string): boolean => new Date(day).getUTCDay() === 0

@@ -11,7 +11,8 @@ const BEGINNINGS: readonly { type: ImageType; pattern: RegExp }[] = [
 ]
 
 // 1バイトを1文字として読む
-const beginningOf = (bytes: ArrayBuffer) => String.fromCharCode(...new Uint8Array(bytes, 0, 12))
+const beginningOf = (bytes: ArrayBuffer): string =>
+  String.fromCharCode(...new Uint8Array(bytes, 0, 12))
 
 // 送る人の言う種類は信じず、中身の始まりで見分ける。しまえる画像でなければ none
 export const imageTypeOf = (bytes: ArrayBuffer): Option<ImageType> =>

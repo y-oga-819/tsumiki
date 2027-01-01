@@ -22,16 +22,18 @@ class Ok<T> implements Steps<T, never> {
   readonly ok = true
   constructor(readonly value: T) {}
 
-  map<U>(change: (value: T) => U) {
+  map<U>(change: (value: T) => U): Result<U, never> {
     return ok(change(this.value))
   }
   failIf<const R extends string>(bad: (value: T) => boolean, reason: R): Result<T, R> {
     return bad(this.value) ? fail(reason) : ok(this.value)
   }
-  andThen<U, F extends string>(next: (value: T) => Result<U, F>) {
+  andThen<U, F extends string>(next: (value: T) => Result<U, F>): Result<U, F> {
     return next(this.value)
   }
-  asyncAndThen<U, F extends string>(next: (value: T) => PromiseLike<Result<U, F>>) {
+  asyncAndThen<U, F extends string>(
+    next: (value: T) => PromiseLike<Result<U, F>>,
+  ): AsyncResult<U, F> {
     return AsyncResult.from(next(this.value))
   }
 }
@@ -40,16 +42,16 @@ class Fail<E extends string> implements Steps<never, E> {
   readonly ok = false
   constructor(readonly reason: E) {}
 
-  map() {
+  map(): Result<never, E> {
     return fail(this.reason)
   }
-  failIf() {
+  failIf(): Result<never, E> {
     return fail(this.reason)
   }
-  andThen() {
+  andThen(): Result<never, E> {
     return fail(this.reason)
   }
-  asyncAndThen() {
+  asyncAndThen(): AsyncResult<never, E> {
     return AsyncResult.from(Promise.resolve(fail(this.reason)))
   }
 }
@@ -61,23 +63,25 @@ export const fail = <const E extends string>(reason: E): Result<never, E> => new
 // あとで届く Result。await すると Result になる。F#の AsyncResult に当たる
 export class AsyncResult<T, E extends string> extends Promise<Result<T, E>> {
   // then の答えは、ただの Promise にする
-  static override get [Symbol.species]() {
+  static override get [Symbol.species](): PromiseConstructor {
     return Promise
   }
 
-  static from<T, E extends string>(later: PromiseLike<Result<T, E>>) {
+  static from<T, E extends string>(later: PromiseLike<Result<T, E>>): AsyncResult<T, E> {
     return new AsyncResult<T, E>((resolve) => resolve(later))
   }
 
   // うまくいっていれば、次の計算へ渡す。待つ処理を渡すと、型の検査が止める
-  andThen<U, F extends string>(next: (value: T) => Result<U, F>) {
+  andThen<U, F extends string>(next: (value: T) => Result<U, F>): AsyncResult<U, E | F> {
     return AsyncResult.from<U, E | F>(
       this.then((done) => (done.ok ? next(done.value) : fail(done.reason))),
     )
   }
   // うまくいっていれば、次の待つ処理へ渡す
   // もう待ち始めていても andThen と分けるのは、呼ぶ行を見るだけで、次が待つ処理だと分かるようにするため
-  asyncAndThen<U, F extends string>(next: (value: T) => PromiseLike<Result<U, F>>) {
+  asyncAndThen<U, F extends string>(
+    next: (value: T) => PromiseLike<Result<U, F>>,
+  ): AsyncResult<U, E | F> {
     return AsyncResult.from<U, E | F>(
       this.then((done): Result<U, E | F> | PromiseLike<Result<U, E | F>> =>
         done.ok ? next(done.value) : fail(done.reason),
@@ -85,18 +89,20 @@ export class AsyncResult<T, E extends string> extends Promise<Result<T, E>> {
     )
   }
   // うまくいっていれば、待つ処理で値を作り替える。渡した関数は中身だけを返し、ok で包むのはこのメソッドがする
-  asyncMap<U>(change: (value: T) => PromiseLike<U>) {
+  asyncMap<U>(change: (value: T) => PromiseLike<U>): AsyncResult<U, E> {
     return this.asyncAndThen((value) => change(value).then(ok))
   }
   // うまくいかなければ、ほかのやり方を試す。RustのResultの or_else に当たる
-  orElse<F extends string>(next: (reason: E) => PromiseLike<Result<T, F>>) {
+  orElse<F extends string>(next: (reason: E) => PromiseLike<Result<T, F>>): AsyncResult<T, F> {
     return AsyncResult.from<T, F>(
       this.then((done) => (done.ok ? ok(done.value) : next(done.reason))),
     )
   }
   // うまくいったときと、起こりうる理由の全部を1行ずつ書いて、つなぎ終える。RustやF#の match に当たる
   // 足りない理由、起こらない理由、打ち間違いは、型の検査が止める
-  match<A, B>(on: { ok: (value: T) => A | PromiseLike<A> } & Record<E, () => B | PromiseLike<B>>) {
+  match<A, B>(
+    on: { ok: (value: T) => A | PromiseLike<A> } & Record<E, () => B | PromiseLike<B>>,
+  ): Promise<A | B> {
     return this.then((done): A | B | PromiseLike<A | B> =>
       done.ok ? on.ok(done.value) : on[done.reason](),
     )

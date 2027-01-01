@@ -1,6 +1,6 @@
 import type { Article, Finished } from '../domain/article'
-import { html } from '../html'
-import { cardPage, label } from './cards'
+import { html, type Html } from '../html'
+import { type Card, cardPage, label } from './cards'
 import { shortDate } from './date'
 
 // 一覧に出す分だけの記事
@@ -8,7 +8,7 @@ type Item = Pick<Article, 'id' | 'title' | 'url' | 'genre' | 'summary' | 'addedA
   rating: Finished['rating']
 }
 
-const card = (item: Item) => ({
+const card = (item: Item): Card => ({
   path: `/articles/${item.id}`,
   title: item.title,
   summary: item.summary,
@@ -21,7 +21,7 @@ const card = (item: Item) => ({
 export const articleList = (
   current: 'あとで読む' | '読んだ',
   found: { articles: readonly Item[]; hasMore: boolean },
-) =>
+): Html =>
   cardPage({
     current,
     heading: '記事',
