@@ -1,5 +1,5 @@
 import { type ImageId, toImageId } from '../domain/image-id'
-import { imageTypeOf } from '../domain/image-type'
+import { type ImageType, imageTypeOf } from '../domain/image-type'
 import { fail, ok, result, type Result } from '../result'
 import { saveImage } from './images'
 import { isSigned, sign } from './signature'
@@ -35,11 +35,13 @@ const REFUSALS = {
 
 type Refusal = keyof typeof REFUSALS
 
+const onlyPut = (request: Request): Result<Request, Refusal> =>
+  request.method === 'PUT' ? ok(request) : fail('notPut')
+
 const readPermit = (request: Request): Result<Permit, Refusal> => {
-  // 何度も使うので、つながずに名前を付けて持つ
+  // どちらも2回以上使うので、つながずに名前を付けて持つ
   const url = new URL(request.url)
   const id = toImageId(url.pathname.split('/').at(-1) ?? '')
-  if (request.method !== 'PUT') return fail('notPut')
   return id === null
     ? fail('notPermitted')
     : ok({
@@ -61,24 +63,33 @@ const signedBy =
       valid ? ok(permit) : fail('notPermitted'),
     )
 
-const save =
-  (request: Request, env: Env) =>
-  (permit: Permit): Promise<Result<ImageId, Refusal>> =>
-    request.arrayBuffer().then((bytes) => {
-      // 断る理由が2つあり、あとで種類も使うので、つながずに if で返す
-      const type = imageTypeOf(bytes)
-      if (bytes.byteLength > LARGEST) return fail('tooLarge')
-      return type === null
-        ? fail('notImage')
-        : saveImage(env.IMAGES, permit.id, type, bytes).then(() => ok(permit.id))
-    })
+const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, Refusal> =>
+  bytes.byteLength <= LARGEST ? ok(bytes) : fail('tooLarge')
+
+type Image = { type: ImageType; bytes: ArrayBuffer }
+
+const readImage = (bytes: ArrayBuffer): Result<Image, Refusal> => {
+  // 調べるときと、返すときの両方に使うので、名前を付けて持つ
+  const type = imageTypeOf(bytes)
+  return type === null ? fail('notImage') : ok({ type, bytes })
+}
+
+const saveAs =
+  (env: Env, id: ImageId) =>
+  (image: Image): Promise<Result<ImageId, Refusal>> =>
+    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id))
+
+const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
+  result(request.arrayBuffer().then(notTooLarge)).andThen(readImage).andThen(saveAs(env, permit.id))
+    .value
 
 // Claudeが送ってきた画像をしまう。中身を読むのは、tsumikiが作ったURLだと分かってから
 export const receiveUpload = (request: Request, env: Env) =>
-  result(readPermit(request))
+  result(onlyPut(request))
+    .andThen(readPermit)
     .andThen(notExpired(new Date()))
     .andThen(signedBy(env))
-    .andThen(save(request, env))
+    .andThen(receiveBody(request, env))
     .value.then((done) =>
       done.ok
         ? new Response(`/images/${done.value}`, { status: 201 })
