@@ -15,19 +15,22 @@ import {
   weeklyReview,
   weeklyReviews,
 } from './screens'
+import { receiveUpload } from './upload'
 
 const DAY = 24 * 60 * 60
 
-// URLの後ろの部分で、どの1本を読むかが決まる画面。例: /journal/daily/2027-01-01
+// URLの後ろの部分で、どの1つを開くかが決まるもの。例: /journal/daily/2027-01-01
 const PAGES = [
   { start: '/articles/', open: article },
   { start: '/journal/daily/', open: diary },
   { start: '/journal/weekly/', open: weeklyReview },
   { start: '/digests/', open: digest },
   { start: '/images/', open: image },
+  { start: '/uploads/', open: receiveUpload },
 ]
 
 // ログインしていない人の呼び出しも届く。記事や感想を返すのは、screens.ts の画面だけにする
+// /uploads/ は、本人のClaudeだけが知っている、10分で切れるURLのときだけ受け取る
 const open = {
   fetch(request, env) {
     const pathname = new URL(request.url).pathname
