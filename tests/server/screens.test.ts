@@ -3,6 +3,9 @@ import { expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
 import { createArticle } from '../../src/domain/article'
 import { addArticle } from '../../src/server/articles'
+import { createDigest } from '../../src/domain/digest'
+import { newDigestId } from '../../src/domain/digest-id'
+import { addDigest } from '../../src/server/digests'
 import { addJournalEntry } from '../../src/server/journal'
 import { isOwner, ownerCookie } from '../../src/server/owner'
 import { comeBackFromGitHub, openBrowser, standInForOthers } from './claude'
@@ -199,4 +202,42 @@ test.each([
 
   // Assert
   expect((await response.text()).match(/月曜日の日記|その週の週報|土曜日の日記/g)).toEqual(titles)
+})
+
+test('本人は、まとめを開いて読める', async () => {
+  // Arrange
+  const id = newDigestId()
+  await addDigest(
+    env.DB,
+    createDigest(id, new Date(), {
+      title: '画面で読むまとめ',
+      genre: null,
+      summary: '作り物の概要',
+      body: '作り物のまとめの本文',
+      claudePage: null,
+    }),
+  )
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/digests/${id}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect(response.status).toBe(200)
+  expect(await response.text()).toContain('作り物のまとめの本文')
+})
+
+test.each([
+  ['本人には、ないと答える', true, 404],
+  ['ほかの人には、あるかどうかを教えず、ログインへ送る', false, 302],
+])('ないまとめを開くと、%s', async (_, asOwner, expected) => {
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/digests/${newDigestId()}`, {
+    headers: asOwner ? { cookie: await ownerCookie(env, new Date()) } : {},
+    redirect: 'manual',
+  })
+
+  // Assert
+  expect(response.status).toBe(expected)
 })
