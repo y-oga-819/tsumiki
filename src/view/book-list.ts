@@ -1,6 +1,6 @@
 import type { Book, BookReading, FinishedBook } from '../domain/book'
-import { html } from '../html'
-import { cardPage, label, links } from './cards'
+import { html, type Html } from '../html'
+import { type Card, cardPage, label, links } from './cards'
 import { shortDate } from './date'
 
 // 一覧に出す分だけの本
@@ -9,7 +9,7 @@ type Item = Pick<Book, 'id' | 'title' | 'genre' | 'summary' | 'boughtAt' | 'boug
   rating: FinishedBook['rating']
 }
 
-const card = (item: Item) => ({
+const card = (item: Item): Card => ({
   path: `/books/${item.id}`,
   title: item.title,
   summary: item.summary,
@@ -28,7 +28,7 @@ const CHOICES = [
 export const bookList = (
   chosen: (typeof CHOICES)[number]['name'],
   found: { books: readonly Item[]; hasMore: boolean },
-) =>
+): Html =>
   cardPage({
     current: '本',
     heading: '本',

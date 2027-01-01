@@ -2,7 +2,8 @@ import { AsyncOption, none, optionOf, some } from '../option'
 
 type App = { id: string; secret: string; callback: string }
 
-const sha256 = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+const sha256 = (text: string): Promise<ArrayBuffer> =>
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
 
 export const loginUrl = (app: App, state: string, verifier: string): Promise<string> =>
   sha256(verifier).then(

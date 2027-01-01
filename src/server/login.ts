@@ -7,13 +7,13 @@ import { page } from './page'
 
 type Env = Cloudflare.Env
 
-const github = (request: Request, env: Env) => ({
+const github = (request: Request, env: Env): { id: string; secret: string; callback: string } => ({
   id: env.GITHUB_CLIENT_ID,
   secret: env.GITHUB_CLIENT_SECRET,
   callback: new URL('/callback', request.url).href,
 })
 
-const redirect = (location: string, cookies: string[]) =>
+const redirect = (location: string, cookies: string[]): Response =>
   new Response(null, {
     status: 302,
     headers: [['location', location], ...cookies.map((value) => ['set-cookie', value])],
@@ -34,7 +34,7 @@ export const sendToGitHub = async (request: Request, env: Env): Promise<Response
 // sendToGitHub で覚えさせたことと、GitHubがくれた引換券
 type Returned = { code: string; verifier: string; backTo: string }
 
-const queryOf = (request: Request) => new URL(request.url).searchParams
+const queryOf = (request: Request): URLSearchParams => new URL(request.url).searchParams
 
 // このブラウザで始めたログインの続きか
 const findStarted = (request: Request): Result<URLSearchParams, 'startedElsewhere'> => {
@@ -67,12 +67,12 @@ const checkOwner =
       .andThen((id) => (id === env.OWNER_GITHUB_ID ? ok(returned.backTo) : fail('notOwner')))
 
 // 本人だということをブラウザに覚えさせて、開こうとしていたページへ戻す
-const welcome = (env: Env, backTo: string) =>
+const welcome = (env: Env, backTo: string): Promise<Response> =>
   ownerCookie(env, new Date()).then((session) =>
     redirect(backTo, [session, cookie('login', '', 0)]),
   )
 
-const refuse = (status: number, text: string) => page(html`${text}`, status)
+const refuse = (status: number, text: string): Response => page(html`${text}`, status)
 
 // GitHubから戻ってきた人が、本人かを確かめる
 export const callback = (request: Request, env: Env): Promise<Response> =>

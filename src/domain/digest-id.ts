@@ -7,7 +7,7 @@ declare const digestId: unique symbol
 // この型にできるのは、このファイルの2つの関数だけにする
 export type DigestId = string & { readonly [digestId]: true }
 
-export const newDigestId = () => createUuid() as DigestId
+export const newDigestId = (): DigestId => createUuid() as DigestId
 
 // URLやツールから届いた文字が、識別子の形でなければ none。そのまとめがあるかどうかまでは見ない
 export const toDigestId = (text: string): Option<DigestId> =>

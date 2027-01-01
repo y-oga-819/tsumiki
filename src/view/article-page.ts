@@ -1,10 +1,10 @@
 import type { Article, Finished } from '../domain/article'
-import { html } from '../html'
+import { html, type Html } from '../html'
 import { japaneseDate } from './date'
 import { inOneLine } from './facts'
 import { fromMarkdown } from './markdown'
 
-const facts = (article: Article) =>
+const facts = (article: Article): string =>
   inOneLine([
     article.reading.state,
     article.genre,
@@ -12,7 +12,7 @@ const facts = (article: Article) =>
     `${japaneseDate(article.addedAt)}に追加`,
   ])
 
-const ratingAndDate = (reading: Finished) =>
+const ratingAndDate = (reading: Finished): string =>
   inOneLine([
     reading.rating,
     reading.readOn && `${japaneseDate(reading.readOn)}に読了`,
@@ -20,7 +20,7 @@ const ratingAndDate = (reading: Finished) =>
   ])
 
 // 感想は本人の言葉なので、Markdownとして読まず、改行も含めてそのまま出す
-const impressions = (reading: Finished) =>
+const impressions = (reading: Finished): Html =>
   html`<section>
     <h2>感想</h2>
     <p class="details">${ratingAndDate(reading)}</p>
@@ -29,7 +29,7 @@ const impressions = (reading: Finished) =>
     ${fromMarkdown(reading.uses)}
   </section>`
 
-export const articlePage = (article: Article) =>
+export const articlePage = (article: Article): Html =>
   html`<a class="back" href="${article.reading.state === '読んだ' ? '/finished' : '/'}"
       >一覧へ戻る</a
     >

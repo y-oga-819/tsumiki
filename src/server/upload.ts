@@ -13,7 +13,8 @@ const LARGEST = 10 * 1024 * 1024
 // 画像を送るURLに入っているもの。どの画像を、いつまで送れるか
 type Permit = { id: ImageId; expiresAt: number; signature: string }
 
-const statement = (permit: Pick<Permit, 'id' | 'expiresAt'>) => `${permit.id}:${permit.expiresAt}`
+const statement = (permit: Pick<Permit, 'id' | 'expiresAt'>): string =>
+  `${permit.id}:${permit.expiresAt}`
 
 // 画像を1枚だけ、10分の間だけ送れるURL。知っている人なら誰でも送れるので、本人のClaudeにだけ渡す
 export const uploadUrl = (env: Env, site: string, id: ImageId, now: Date): Promise<string> => {
@@ -69,13 +70,15 @@ const saveAs =
   (image: Image): Promise<ImageId> =>
     saveImage(env.IMAGES, id, image.type, image.bytes).then(() => id)
 
-const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
-  AsyncResult.from(request.arrayBuffer().then(notTooLarge))
-    // 大きさと種類を確かめて、どちらも通ったらしまう
-    .andThen(readImage)
-    .asyncMap(saveAs(env, permit.id))
+const receiveBody =
+  (request: Request, env: Env) =>
+  (permit: Permit): AsyncResult<ImageId, 'tooLarge' | 'notImage'> =>
+    AsyncResult.from(request.arrayBuffer().then(notTooLarge))
+      // 大きさと種類を確かめて、どちらも通ったらしまう
+      .andThen(readImage)
+      .asyncMap(saveAs(env, permit.id))
 
-const refuse = (status: number, text: string) => new Response(text, { status })
+const refuse = (status: number, text: string): Response => new Response(text, { status })
 
 // Claudeが送ってきた画像をしまう。中身を読むのは、tsumikiが作ったURLだと分かってから
 export const receiveUpload = (request: Request, env: Env): Promise<Response> =>

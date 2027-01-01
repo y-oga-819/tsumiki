@@ -10,7 +10,7 @@ type Env = Cloudflare.Env
 // トークンは、ここにだけ渡す。ほかのアプリがClaudeのふりをしても、トークンは届かない
 const CLAUDE = 'https://claude.ai/api/mcp/auth_callback'
 
-const consentPage = (consent: { handle: string; headers: Headers }) =>
+const consentPage = (consent: { handle: string; headers: Headers }): Response =>
   page(
     html`<h1>tsumikiを、Claudeにつなぎますか？</h1>
       <p>つなぐ先は claude.ai です。Claudeが、tsumikiの中身を読み書きできるようになります。</p>
@@ -23,7 +23,7 @@ const consentPage = (consent: { handle: string; headers: Headers }) =>
     consent.headers,
   )
 
-const ask = (request: Request, env: Env) =>
+const ask = (request: Request, env: Env): Promise<Response> =>
   env.OAUTH_PROVIDER.parseAuthRequest(request).then((asked) =>
     asked.redirectUri === CLAUDE
       ? env.OAUTH_PROVIDER.beginConsent(asked).then(consentPage)
@@ -31,7 +31,7 @@ const ask = (request: Request, env: Env) =>
   )
 
 // 「つなぐ」なら、トークンと引き換える文字を持たせて、Claudeへ戻す
-const approve = async (request: Request, env: Env, handle: string) => {
+const approve = async (request: Request, env: Env, handle: string): Promise<Headers> => {
   // approved は、次の呼び出しと最後のヘッダーの両方で使うので、つながずに名前を付けて持つ
   const approved = await env.OAUTH_PROVIDER.approveConsent(request, handle)
   const completed = await env.OAUTH_PROVIDER.completeAuthorization({
@@ -45,21 +45,21 @@ const approve = async (request: Request, env: Env, handle: string) => {
 }
 
 // 「やめる」なら、断ったことだけを伝えて、Claudeへ戻す
-const deny = (request: Request, env: Env, handle: string) =>
+const deny = (request: Request, env: Env, handle: string): Promise<Headers> =>
   env.OAUTH_PROVIDER.denyConsent(request, handle).then((denied) => denied.headers)
 
-const decide = (form: FormData) => (form.get('answer') === 'yes' ? approve : deny)
+const decide = (form: FormData): typeof approve => (form.get('answer') === 'yes' ? approve : deny)
 
-const answer = (request: Request, env: Env) =>
+const answer = (request: Request, env: Env): Promise<Response> =>
   request
     .formData()
     .then((form) => decide(form)(request, env, String(form.get('handle'))))
     .then((headers) => new Response(null, { status: 302, headers }))
 
-const respond = (request: Request, env: Env) =>
+const respond = (request: Request, env: Env): Promise<Response> =>
   request.method === 'POST' ? answer(request, env) : ask(request, env)
 
-const explain = (error: unknown) => {
+const explain = (error: unknown): Response => {
   // throw は式の中に書けないので、ここは if で分ける
   if (error instanceof AuthorizationError || error instanceof CimdFetchError)
     return page(html`つなぎ直してください。時間が過ぎたか、途中の情報が合いません。`, 400)

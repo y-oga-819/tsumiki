@@ -7,7 +7,7 @@ declare const bookId: unique symbol
 // この型にできるのは、このファイルの2つの関数だけにする
 export type BookId = string & { readonly [bookId]: true }
 
-export const newBookId = () => createUuid() as BookId
+export const newBookId = (): BookId => createUuid() as BookId
 
 // URLやツールから届いた文字が、識別子の形でなければ none。その本があるかどうかまでは見ない
 export const toBookId = (text: string): Option<BookId> =>

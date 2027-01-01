@@ -44,7 +44,7 @@ const toBook = (row: BookRow, chapters: readonly Chapter[]): Book => ({
 })
 
 // 読んだ本だけが持つ列。ほかの本では null にする
-const finishedColumns = (reading: BookReading) =>
+const finishedColumns = (reading: BookReading): (string | null)[] =>
   reading.state === '読んだ'
     ? [reading.thoughts, reading.rating, reading.readOn]
     : [null, null, null]
@@ -52,7 +52,11 @@ const finishedColumns = (reading: BookReading) =>
 export type AddBookResult = { added: boolean; book: Book }
 
 // 章を、目次の順に足す。本がないか、章がもうあれば、何もしない
-const insertChapters = (db: D1Database, id: BookId, chapters: readonly Chapter[]) =>
+const insertChapters = (
+  db: D1Database,
+  id: BookId,
+  chapters: readonly Chapter[],
+): D1PreparedStatement =>
   db
     .prepare(
       // json_each は、並びの1つずつを1行にする。key は0から始まる番号
@@ -98,7 +102,7 @@ const insertBook = (db: D1Database, book: Book): AsyncOption<AddBookResult> =>
       .then(([inserted]) => (inserted?.meta.changes ? some({ added: true, book }) : none)),
   )
 
-const readChapters = (db: D1Database, id: BookId) =>
+const readChapters = (db: D1Database, id: BookId): Promise<Chapter[]> =>
   db
     .prepare(
       `SELECT title, summary, thoughts, read_on AS readOn, pages
@@ -108,7 +112,7 @@ const readChapters = (db: D1Database, id: BookId) =>
     .all<Chapter>()
     .then((found) => found.results)
 
-const findBookBy = (db: D1Database, column: 'id' | 'title', value: string) =>
+const findBookBy = (db: D1Database, column: 'id' | 'title', value: string): AsyncOption<Book> =>
   AsyncOption.from(
     db
       .prepare(

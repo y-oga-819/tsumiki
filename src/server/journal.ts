@@ -37,7 +37,7 @@ export const findJournalEntry = (
       .then(optionOf),
   )
 
-const findSameEntry = (db: D1Database, entry: JournalEntry) =>
+const findSameEntry = (db: D1Database, entry: JournalEntry): AsyncOption<AddJournalResult> =>
   findJournalEntry(db, entry.kind, entry.day).map((before) => ({
     added: false,
     entry: before,

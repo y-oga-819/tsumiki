@@ -58,12 +58,12 @@ const ID = z.uuid().describe('list_articles や add_article が返した id')
 // 記事に、画面で開くURLを付ける。会話で記事の話をするときに、リンクにできる
 const withPage =
   (site: string) =>
-  <T extends Pick<Article, 'id'>>(article: T) => ({
+  <T extends Pick<Article, 'id'>>(article: T): { page: string } & T => ({
     page: `${site}/articles/${article.id}`,
     ...article,
   })
 
-const createConnector = (site: string) => {
+const createConnector = (site: string): McpServer => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   const connector = new McpServer({ name: 'tsumiki', version: '0.1.0' })
 

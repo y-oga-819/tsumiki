@@ -7,7 +7,7 @@ declare const imageId: unique symbol
 // この型にできるのは、このファイルの2つの関数だけにする
 export type ImageId = string & { readonly [imageId]: true }
 
-export const newImageId = () => createUuid() as ImageId
+export const newImageId = (): ImageId => createUuid() as ImageId
 
 // URLや文章から届いた文字が、識別子の形でなければ none。その画像があるかどうかまでは見ない
 export const toImageId = (text: string): Option<ImageId> =>

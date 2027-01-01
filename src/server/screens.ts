@@ -39,38 +39,44 @@ const ONLY_TEXT = [
 
 type Screen = { body: Html; status: number }
 
+// 呼び出しを受け取って、ページを返す関数
+type OpenPage = (request: Request, env: Env) => Promise<Response>
+
 // 開くたびにセッションの期限を延ばすので、使い続けている間は、ログインが切れない
-const show = (env: Env) => (screen: Screen) =>
-  ownerCookie(env, new Date()).then((session) =>
-    page(
-      screen.body,
-      screen.status,
-      new Headers({
-        'set-cookie': session,
-        'content-security-policy': ONLY_TEXT,
-        // ブラウザに中身を残さない
-        'cache-control': 'no-store',
-        // 元の記事へ進むとき、どこから来たかを伝えない
-        'referrer-policy': 'no-referrer',
-      }),
-    ),
-  )
+const show =
+  (env: Env) =>
+  (screen: Screen): Promise<Response> =>
+    ownerCookie(env, new Date()).then((session) =>
+      page(
+        screen.body,
+        screen.status,
+        new Headers({
+          'set-cookie': session,
+          'content-security-policy': ONLY_TEXT,
+          // ブラウザに中身を残さない
+          'cache-control': 'no-store',
+          // 元の記事へ進むとき、どこから来たかを伝えない
+          'referrer-policy': 'no-referrer',
+        }),
+      ),
+    )
 
 // 本人だけに返す。ほかの人は、先にGitHubのログインへ送る
 const onlyForOwner =
-  (respond: (request: Request, env: Env) => Promise<Response>) => (request: Request, env: Env) =>
+  (respond: OpenPage) =>
+  (request: Request, env: Env): Promise<Response> =>
     isOwner(request, env, new Date()).then((owner) =>
       owner ? respond(request, env) : sendToGitHub(request, env),
     )
 
 // 渡した関数が作ったHTMLを、ページの形にして、本人だけに見せる。開くたびに、ログインの期限も延ばす
-const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>) =>
+const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): OpenPage =>
   onlyForOwner((request, env) => open(request, env).then(show(env)))
 
 // 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る。日記は、およそ3か月分になる
 const LIMIT = 100
 
-const list = (state: 'あとで読む' | '読んだ') =>
+const list = (state: 'あとで読む' | '読んだ'): OpenPage =>
   pageForOwner((_, env) =>
     listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) => ({
       body: articleList(state, found),
@@ -83,7 +89,7 @@ export const readLater = list('あとで読む')
 export const finished = list('読んだ')
 
 // URLの最後の部分。例: /articles/<識別子> なら識別子、/journal/daily/2027-01-01 なら日付
-const lastPart = (request: Request) => new URL(request.url).pathname.split('/').at(-1) ?? ''
+const lastPart = (request: Request): string => new URL(request.url).pathname.split('/').at(-1) ?? ''
 
 export const article = pageForOwner((request, env) =>
   toArticleId(lastPart(request))
@@ -92,7 +98,7 @@ export const article = pageForOwner((request, env) =>
     .unwrapOrElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })),
 )
 
-const journalOf = (kind: JournalEntry['kind'] | typeof ALL) =>
+const journalOf = (kind: JournalEntry['kind'] | typeof ALL): OpenPage =>
   pageForOwner((_, env) =>
     listJournal(env.DB, kind, LIMIT).then((found) => ({
       body: journalList(kind, found),
@@ -106,7 +112,7 @@ export const diaries = journalOf('日記')
 
 export const weeklyReviews = journalOf('週報')
 
-const journalEntry = (kind: JournalEntry['kind']) =>
+const journalEntry = (kind: JournalEntry['kind']): OpenPage =>
   pageForOwner((request, env) =>
     toDay(lastPart(request))
       .asyncAndThen((day) => findJournalEntry(env.DB, kind, day))
@@ -129,7 +135,7 @@ export const digest = pageForOwner((request, env) =>
     .unwrapOrElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })),
 )
 
-const booksOf = (state: Exclude<BookReading['state'], '見送り'> | typeof ALL) =>
+const booksOf = (state: Exclude<BookReading['state'], '見送り'> | typeof ALL): OpenPage =>
   pageForOwner((_, env) =>
     listBooks(env.DB, state, LIMIT).then((found) => ({
       body: bookList(state, found),

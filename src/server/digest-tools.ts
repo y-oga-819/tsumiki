@@ -30,7 +30,7 @@ const WRITTEN = {
 // まとめに、画面で開くURLを付ける。会話で話すときに、リンクにできる
 const withPage =
   (site: string) =>
-  <T extends Pick<Digest, 'id'>>(digest: T) => ({
+  <T extends Pick<Digest, 'id'>>(digest: T): { page: string } & T => ({
     page: `${site}/digests/${digest.id}`,
     ...digest,
   })

@@ -3,10 +3,10 @@ type Env = Cloudflare.Env
 // 何のための署名か。ログインの署名を画像を送るURLに使い回す、といったことができないように分ける
 type Purpose = 'owner' | 'upload'
 
-const encode = (text: string) => new TextEncoder().encode(text)
+const encode = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(text)
 
 // GitHubの鍵を知らないと作れない署名。鍵を取り替えると、前の署名は全部使えなくなる
-const signingKey = (env: Env, purpose: Purpose) =>
+const signingKey = (env: Env, purpose: Purpose): Promise<CryptoKey> =>
   crypto.subtle.importKey(
     'raw',
     encode(`tsumiki-${purpose}:${env.GITHUB_CLIENT_SECRET}`),

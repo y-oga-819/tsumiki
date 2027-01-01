@@ -11,7 +11,8 @@ const SAFE: Record<string, string> = {
   "'": '&#39;',
 }
 
-const escape = (text: string) => text.replace(/[&<>"']/g, (letter) => SAFE[letter] ?? letter)
+const escape = (text: string): string =>
+  text.replace(/[&<>"']/g, (letter) => SAFE[letter] ?? letter)
 
 const render = (part: Part): string => {
   // 中身の種類で1つを選ぶだけで、順に渡す値がないので、if を並べる

@@ -20,13 +20,9 @@
       "files": ["src/**/*.ts"],
       "rules": {
         "tsumiki/no-mutation": "error",
-        "tsumiki/await-with-reason": "error"
-      }
-    },
-    {
-      "files": ["src/server/**/*.ts"],
-      "rules": {
-        "typescript/explicit-module-boundary-types": "error"
+        "tsumiki/await-with-reason": "error",
+        // ほかの関数へその場で渡す関数は、渡す先の型で決まるので、書かなくてよい
+        "typescript/explicit-function-return-type": ["error", { "allowExpressions": true }]
       }
     }
   ]

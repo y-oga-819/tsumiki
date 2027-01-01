@@ -14,7 +14,7 @@ const TEXT = z.string().trim().min(1)
 // 日記や週報に、画面で開くURLを付ける。会話で話すときに、リンクにできる
 const withPage =
   (site: string) =>
-  <T extends Pick<JournalEntry, 'kind' | 'day'>>(entry: T) => ({
+  <T extends Pick<JournalEntry, 'kind' | 'day'>>(entry: T): { page: string } & T => ({
     page: `${site}${journalPath(entry)}`,
     ...entry,
   })
