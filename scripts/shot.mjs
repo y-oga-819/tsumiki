@@ -72,6 +72,7 @@ await scene(fill(MANY), async (on) => {
     console.log('E2E 押した直後の見た目', await state(page))
     await page.waitForFunction(() => !document.querySelector('button.check:disabled'))
     console.log('E2E 保存された番号', await saved(), '画面は同じまま', await page.evaluate(() => window.same === true), '位置', y, await page.evaluate(() => scrollY))
+    await on.show('1_70個ある本文の途中で5つ続けて押したあと')
     await boxes(page).nth(40).click()
     await page.waitForFunction(() => !document.querySelector('button.check:disabled'))
     console.log('E2E 1つ外したあと', await state(page), '保存', await saved())
@@ -84,6 +85,7 @@ await scene(fill(MANY), async (on) => {
     console.log('E2E 電波なし', await page.locator('.notice').innerText(), '見た目', await state(page), '保存', await saved())
     await page.context().setOffline(false)
     await page.setExtraHTTPHeaders({})
+    await page.context().clearCookies()
     await boxes(page).nth(1).click()
     await page.waitForFunction(() => !document.querySelector('button.check:disabled'))
     console.log('E2E ログイン切れ', await page.locator('.notice').innerText(), '見た目', await state(page), '保存', await saved())
@@ -92,10 +94,14 @@ await scene(fill(MANY), async (on) => {
     await page.waitForFunction(() => !document.querySelector('button.check:disabled'))
     console.log('E2E もう1度押す 知らせ', await page.locator('.notice').isVisible(), '保存', await saved())
   } else {
-    await boxes(page).nth(40).click()
+    for (const n of [38, 39, 40, 41, 42]) {
+      await boxes(page).nth(n).click()
+      await page.waitForURL(new RegExp(`#line-`))
+      await page.waitForLoadState()
+    }
     await page.waitForURL(/#line-/)
+    await on.show('1_70個ある本文の途中で5つ続けて押したあと')
   }
-  await on.show('1_70個ある本文の途中で押したあと')
 })
 const changedMeanwhile = (colorScheme, name) =>
   scene(fill(MANY), async (on) => {
