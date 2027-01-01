@@ -7,3 +7,6 @@ const JAPAN_IS_AHEAD = 9 * 60 * 60 * 1000
 // toISOString の形(2027-01-02T03:04:05.000Z)は、JavaScriptの仕様で決まっていて変わらない
 export const dayInJapan = (now: Date) =>
   new Date(now.getTime() + JAPAN_IS_AHEAD).toISOString().slice(0, 10) as Day
+
+// 時刻のない日付は、世界標準時の0時として読まれるので、曜日も世界標準時で見る
+export const isSunday = (day: string) => new Date(day).getUTCDay() === 0
