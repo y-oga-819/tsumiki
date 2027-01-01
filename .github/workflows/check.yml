@@ -21,5 +21,6 @@ jobs:
       - run: npm ci
       # 全体で1分を超えるようになったら、ジョブを分けるかを考える
       - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
