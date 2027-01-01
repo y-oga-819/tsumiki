@@ -138,7 +138,8 @@ export const image = onlyForOwner(
               'content-type': found.type,
               // 中身を見て、ほかの種類のファイルとして開き直させない
               'x-content-type-options': 'nosniff',
-              'cache-control': 'no-store',
+              // 同じURLの画像は変わらないので、1度読んだら、次からは本人のブラウザの中のものを使う
+              'cache-control': 'private, max-age=31536000, immutable',
             },
           }),
       )

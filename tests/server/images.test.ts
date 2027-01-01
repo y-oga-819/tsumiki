@@ -33,6 +33,17 @@ test('本人が開くと、しまった画像が、そのままの中身と種�
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(MADE_UP)
 })
 
+test('1度読んだ画像は、本人のブラウザにだけ残り、もう1度は読みに行かない', async () => {
+  // Arrange
+  const id = await saved()
+
+  // Act
+  const response = await open(id, await ownerCookie(env, new Date()))
+
+  // Assert
+  expect(response.headers.get('cache-control')).toBe('private, max-age=31536000, immutable')
+})
+
 test('ログインしていない人が開くと、画像を返さずに、GitHubのログインへ送る', async () => {
   // Arrange
   const id = await saved()
