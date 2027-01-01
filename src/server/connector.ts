@@ -9,6 +9,16 @@ import { answer, refuse } from './answer'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
 import { registerJournalTools } from './journal-tools'
 
+// 記事を入れるときに、Claudeが渡す文章
+const WRITTEN = {
+  url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
+  title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
+  genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
+  foundBy: z.enum(FINDERS).describe('見つけた人。本人がURLを送ったものは「自分」'),
+  summary: z.string().trim().min(1).describe('1、2行の概要'),
+  guide: z.string().trim().min(1).describe('読む前のガイド。Markdownで書く'),
+}
+
 const ID = z.uuid().describe('list_articles や add_article が返した id')
 
 // 記事に、画面で開くURLを付ける。会話で記事の話をするときに、リンクにできる
@@ -40,12 +50,7 @@ const createConnector = (site: string) => {
       description:
         '記事を「あとで読む」に1本足す。URLか題名が同じ記事がもうあれば足さず、added: false と、前の記事(感想と評価も)を返す。題名だけが同じときは、同じ記事かを本人に聞く。page は、本人が画面で読むURL。',
       inputSchema: z.object({
-        url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
-        title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
-        genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
-        foundBy: z.enum(FINDERS).describe('見つけた人。本人がURLを送ったものは「自分」'),
-        summary: z.string().trim().min(1).describe('1、2行の概要'),
-        guide: z.string().trim().min(1).describe('読む前のガイド。Markdownで書く'),
+        ...WRITTEN,
         allowSameTitle: z
           .boolean()
           .default(false)
