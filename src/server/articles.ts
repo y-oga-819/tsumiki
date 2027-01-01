@@ -1,9 +1,9 @@
-import { option, type Option } from '../option'
+import { Option } from '../option'
 import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import { normalizeUrl } from '../domain/normalize-url'
-import { fail, ok, result, type Result } from '../result'
+import { fail, ok, Result } from '../result'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
 export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
@@ -66,7 +66,7 @@ const findSameArticle = (
   article: Article,
   allowSameTitle: boolean,
 ): Option<AddResult | null> =>
-  option(
+  Option.chain(
     db
       .prepare(
         `SELECT ${COLUMNS} FROM articles
@@ -153,7 +153,7 @@ export const listArticles = (db: D1Database, filter: ArticleFilter, limit: numbe
     }))
 
 export const findArticle = (db: D1Database, id: ArticleId) =>
-  option(
+  Option.chain(
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
   ).andThen(toArticle)
 
@@ -173,15 +173,15 @@ export const editGuide = (
   id: ArticleId,
   change: TextChange,
 ): Promise<Result<Article, GuideRefusal>> =>
-  result<Article, GuideRefusal>(
+  Result.chain<Article, GuideRefusal>(
     findArticle(db, id)
       .andThen(ok)
       .orElse(() => fail<GuideRefusal>('記事がない')).value,
   ).andThen(
     (found) =>
-      result<string, GuideRefusal>(changeText(found.guide, change)).andThen(
+      Result.chain<string, GuideRefusal>(changeText(found.guide, change)).andThen(
         (guide) =>
-          option(saveGuide(db, found, guide)).orElse(() => editGuide(db, id, change)).value,
+          Option.chain(saveGuide(db, found, guide)).orElse(() => editGuide(db, id, change)).value,
       ).value,
   ).value
 
@@ -190,7 +190,7 @@ export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 // 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ null
 // 読んでから書き戻すと、同時に届いたもう1つの感想を消すことがあるので、足す所までデータベースにさせる
 export const addThoughts = (db: D1Database, id: ArticleId, written: NewThoughts, today: Day) =>
-  option(
+  Option.chain(
     db
       .prepare(
         `UPDATE articles SET
@@ -217,7 +217,7 @@ export const rateArticle = (
   id: ArticleId,
   rating: NonNullable<Finished['rating']>,
 ) =>
-  option(
+  Option.chain(
     db
       .prepare(
         `UPDATE articles SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${COLUMNS}`,

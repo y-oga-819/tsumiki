@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { GENRES } from '../domain/article'
 import { createDigest, type Digest } from '../domain/digest'
 import { newDigestId, toDigestId } from '../domain/digest-id'
-import { option } from '../option'
+import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { addDigest, editDigest, findDigest, listDigests, type EditRefusal } from './digests'
 import { changeRefusals, TEXT_CHANGE } from './text-change'
@@ -88,7 +88,7 @@ export const registerDigestTools = (connector: McpServer, site: string) => {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(toDigestId(asked.id))
+      Option.chain(toDigestId(asked.id))
         .andThen((id) => editDigest(env.DB, id, asked, new Date()))
         .andThen((edited) =>
           edited.ok
@@ -129,7 +129,7 @@ export const registerDigestTools = (connector: McpServer, site: string) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(toDigestId(asked.id))
+      Option.chain(toDigestId(asked.id))
         .andThen((id) => findDigest(env.DB, id))
         .andThen(withPage(site))
         .andThen(answer)

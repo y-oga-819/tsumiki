@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newDigestId, toDigestId } from '../../src/domain/digest-id'
-import { option } from '../../src/option'
+import { Option } from '../../src/option'
 import { findDigest } from '../../src/server/digests'
 import { callFromClaude, connectAsOwner } from './claude'
 
@@ -72,7 +72,7 @@ test('Notionから移したまとめは、作った日と直した日が元の�
   const digestId = toDigestId(idIn(await call('import_digest', fromNotion)) ?? '')
 
   // Act
-  const found = await option(digestId).andThen((known) => findDigest(env.DB, known)).value
+  const found = await Option.chain(digestId).andThen((known) => findDigest(env.DB, known)).value
 
   // Assert
   expect(found).toEqual({ id: digestId, ...fromNotion })

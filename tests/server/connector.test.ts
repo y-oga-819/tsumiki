@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
 import { addArticle, findArticle } from '../../src/server/articles'
 import { type Article, createArticle } from '../../src/domain/article'
-import { option } from '../../src/option'
+import { Option } from '../../src/option'
 import { callFromClaude, connectAsOwner } from './claude'
 
 test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
@@ -69,7 +69,7 @@ test('check_connection を呼ぶと、つながったと答える', async () => 
 
 // 表に入った記事を、URLから読む
 const findByUrl = (url: string) =>
-  option(
+  Option.chain(
     env.DB.prepare('SELECT id FROM articles WHERE url = ?').bind(url).first<Pick<Article, 'id'>>(),
   ).andThen((row) => findArticle(env.DB, row.id).value).value
 

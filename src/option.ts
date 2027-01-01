@@ -12,11 +12,14 @@ export type Option<V> = {
 
 const hasValue = <V>(value: V): value is Exclude<V, null> => value !== null
 
-export const option = <V>(start: Later<V>): Option<V> => {
+const chain = <V>(start: Later<V>): Option<V> => {
   const value = Promise.resolve(start) as Promise<V>
   return {
-    andThen: (next) => option(value.then((found) => (hasValue(found) ? next(found) : null))),
-    orElse: (next) => option(value.then((found) => (hasValue(found) ? found : next()))),
+    andThen: (next) => chain(value.then((found) => (hasValue(found) ? next(found) : null))),
+    orElse: (next) => chain(value.then((found) => (hasValue(found) ? found : next()))),
     value,
   }
 }
+
+// 型の Option と同じ名前に、つなぎ始める関数を入れる
+export const Option = { chain }

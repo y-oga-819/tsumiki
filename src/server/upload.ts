@@ -1,6 +1,6 @@
 import { type ImageId, toImageId } from '../domain/image-id'
 import { type ImageType, imageTypeOf } from '../domain/image-type'
-import { fail, ok, result, type Result } from '../result'
+import { fail, ok, Result } from '../result'
 import { saveImage } from './images'
 import { isSigned, sign } from './signature'
 
@@ -80,14 +80,14 @@ const saveAs =
     saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id))
 
 const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
-  result(request.arrayBuffer().then(notTooLarge))
+  Result.chain(request.arrayBuffer().then(notTooLarge))
     // 大きさと種類を確かめて、どちらも通ったらしまう
     .andThen(readImage)
     .andThen(saveAs(env, permit.id)).value
 
 // Claudeが送ってきた画像をしまう。中身を読むのは、tsumikiが作ったURLだと分かってから
 export const receiveUpload = (request: Request, env: Env) =>
-  result(onlyPut(request))
+  Result.chain(onlyPut(request))
     .andThen(readPermit)
     .andThen(notExpired(new Date()))
     .andThen(signedBy(env))

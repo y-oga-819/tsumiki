@@ -1,8 +1,8 @@
 import type { TextChange, TextChangeRefusal } from '../domain/change-text'
 import { changeBody, type Digest } from '../domain/digest'
 import type { DigestId } from '../domain/digest-id'
-import { option } from '../option'
-import { fail, ok, result, type Result } from '../result'
+import { Option } from '../option'
+import { fail, ok, Result } from '../result'
 
 // 一覧で見せるまとめ。長い本文は入れない
 export type DigestListItem = Omit<Digest, 'body'>
@@ -35,7 +35,7 @@ const insertDigest = (db: D1Database, digest: Digest) =>
     .then((inserted) => (inserted.meta.changes === 0 ? null : { added: true, digest }))
 
 const findSameDigest = (db: D1Database, digest: Digest) =>
-  option(
+  Option.chain(
     db
       .prepare(
         `SELECT ${LIST_COLUMNS}, body FROM digests
@@ -49,7 +49,7 @@ const findSameDigest = (db: D1Database, digest: Digest) =>
 
 // まとめを足す。もうあれば、書き換えずに前の1本を返す。その間に前の1本が消えていたら、もう1度足す
 export const addDigest = (db: D1Database, digest: Digest): Promise<AddDigestResult> =>
-  option(insertDigest(db, digest))
+  Option.chain(insertDigest(db, digest))
     .orElse(() => findSameDigest(db, digest))
     .orElse(() => addDigest(db, digest)).value
 
@@ -85,12 +85,13 @@ export const editDigest = (
   change: TextChange,
   now: Date,
 ): Promise<Result<Digest, EditRefusal>> =>
-  result<Digest, EditRefusal>(
+  Result.chain<Digest, EditRefusal>(
     findDigest(db, id).then((found) => (found === null ? fail('まとめがない') : ok(found))),
   ).andThen(
     (found) =>
-      result<Digest, EditRefusal>(changeBody(found, change, now)).andThen(
+      Result.chain<Digest, EditRefusal>(changeBody(found, change, now)).andThen(
         (changed) =>
-          option(saveBody(db, found, changed)).orElse(() => editDigest(db, id, change, now)).value,
+          Option.chain(saveBody(db, found, changed)).orElse(() => editDigest(db, id, change, now))
+            .value,
       ).value,
   ).value

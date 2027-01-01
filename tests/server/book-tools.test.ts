@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newBookId, toBookId } from '../../src/domain/book-id'
-import { option } from '../../src/option'
+import { Option } from '../../src/option'
 import { findBook } from '../../src/server/books'
 import { callFromClaude, connectAsOwner } from './claude'
 
@@ -47,7 +47,7 @@ test('Notionから移した本は、足した日も、章と全体の感想も�
   const bookId = toBookId(idIn(await call('import_book', book)))
 
   // Act
-  const found = await option(bookId).andThen((known) => findBook(env.DB, known)).value
+  const found = await Option.chain(bookId).andThen((known) => findBook(env.DB, known)).value
 
   // Assert
   expect(found).toEqual({ id: bookId, ...book })

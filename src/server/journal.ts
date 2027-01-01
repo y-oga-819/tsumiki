@@ -1,5 +1,5 @@
 import type { JournalEntry } from '../domain/journal'
-import { option } from '../option'
+import { Option } from '../option'
 import { ALL } from './articles'
 
 // 一覧で見せる日記と週報。長い本文は入れない
@@ -33,14 +33,14 @@ export const findJournalEntry = (
     .first<JournalEntry>()
 
 const findSameEntry = (db: D1Database, entry: JournalEntry) =>
-  option(findJournalEntry(db, entry.kind, entry.day)).andThen((before) => ({
+  Option.chain(findJournalEntry(db, entry.kind, entry.day)).andThen((before) => ({
     added: false,
     entry: before,
   })).value
 
 // 日記か週報を足す。もうあれば、書き換えずに前の1本を返す。その間に前の1本が消えていたら、もう1度足す
 export const addJournalEntry = (db: D1Database, entry: JournalEntry): Promise<AddJournalResult> =>
-  option(insertEntry(db, entry))
+  Option.chain(insertEntry(db, entry))
     .orElse(() => findSameEntry(db, entry))
     .orElse(() => addJournalEntry(db, entry)).value
 

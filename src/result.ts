@@ -15,10 +15,13 @@ export type ResultChain<T, E> = {
   value: Promise<Result<T, E>>
 }
 
-export const result = <T, E>(start: Later<Result<T, E>>): ResultChain<T, E> => {
+const chain = <T, E>(start: Later<Result<T, E>>): ResultChain<T, E> => {
   const value = Promise.resolve(start)
   return {
-    andThen: (next) => result(value.then((done) => (done.ok ? next(done.value) : done))),
+    andThen: (next) => chain(value.then((done) => (done.ok ? next(done.value) : done))),
     value,
   }
 }
+
+// 型の Result と同じ名前に、つなぎ始める関数を入れる。値を作る ok と fail は、よく使い、型と見間違えないので、短い名前のまま使う
+export const Result = { chain }
