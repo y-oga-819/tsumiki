@@ -16,7 +16,7 @@ export type Book = {
   url: string | null
   // Claudeが書く、読む前のガイド
   guide: string | null
-  // 買った回。例: 技術書典21
+  // 買った所。店か、即売会の回。例: 技術書典21、SEshop、Kindle
   boughtAt: string | null
   boughtOn: Day | null
   format: (typeof BOOK_FORMATS)[number] | null
