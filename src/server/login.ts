@@ -1,3 +1,4 @@
+import { fail, ifOk, ok, type Result } from '../result'
 import { cookie, readCookie } from './cookie'
 import { askWhoLoggedIn, loginUrl } from './github'
 import { ownerCookie } from './owner'
@@ -28,25 +29,62 @@ export const sendToGitHub = async (request: Request, env: Env) => {
   ])
 }
 
-// GitHubから戻ってきた人が本人なら、そのことをブラウザに覚えさせる
-export const callback = async (request: Request, env: Env) => {
-  const back = new URL(request.url).searchParams
+// ログインを断る理由ごとに、見せるページ
+const REFUSALS = {
+  startedElsewhere: {
+    status: 400,
+    text: '時間が過ぎたか、別のブラウザで始めたログインです。はじめからやり直してください。',
+  },
+  cancelled: { status: 400, text: 'ログインをやめました。' },
+  notOwner: { status: 403, text: 'このアカウントでは、使えません。' },
+} as const
+
+type Refusal = keyof typeof REFUSALS
+
+// sendToGitHub で覚えさせたことと、GitHubがくれた引換券
+type Returned = { code: string; verifier: string; backTo: string }
+
+const queryOf = (request: Request) => new URL(request.url).searchParams
+
+// このブラウザで始めたログインの続きか
+const findStarted = (request: Request): Result<URLSearchParams, Refusal> => {
   const started = new URLSearchParams(readCookie(request, 'login'))
   const state = started.get('state')
-  if (!state || state !== back.get('state'))
-    return page(
-      '時間が過ぎたか、別のブラウザで始めたログインです。はじめからやり直してください。',
-      400,
-    )
-
-  const code = back.get('code')
-  if (!code) return page('ログインをやめました。', 400)
-
-  const userId = await askWhoLoggedIn(github(request, env), code, started.get('verifier') ?? '')
-  if (userId !== env.OWNER_GITHUB_ID) return page('このアカウントでは、使えません。', 403)
-
-  return redirect(started.get('backTo') ?? '/', [
-    await ownerCookie(env, new Date()),
-    cookie('login', '', 0),
-  ])
+  return state && state === queryOf(request).get('state') ? ok(started) : fail('startedElsewhere')
 }
+
+// GitHubの画面で、許可されたか
+const readReturned =
+  (request: Request) =>
+  (started: URLSearchParams): Result<Returned, Refusal> => {
+    const code = queryOf(request).get('code')
+    return code
+      ? ok({
+          code,
+          verifier: started.get('verifier') ?? '',
+          backTo: started.get('backTo') ?? '/',
+        })
+      : fail('cancelled')
+  }
+
+// ログインしたのは本人か。本人なら、次に開くページを返す
+const checkOwner =
+  (request: Request, env: Env) =>
+  async (returned: Returned): Promise<Result<string, Refusal>> =>
+    (await askWhoLoggedIn(github(request, env), returned.code, returned.verifier)) ===
+    env.OWNER_GITHUB_ID
+      ? ok(returned.backTo)
+      : fail('notOwner')
+
+// 本人だということをブラウザに覚えさせて、開こうとしていたページへ戻す
+const welcome = async (env: Env, backTo: string) =>
+  redirect(backTo, [await ownerCookie(env, new Date()), cookie('login', '', 0)])
+
+const refuse = (refusal: Refusal) => page(REFUSALS[refusal].text, REFUSALS[refusal].status)
+
+// GitHubから戻ってきた人が、本人かを確かめる
+export const callback = (request: Request, env: Env) =>
+  Promise.resolve(findStarted(request))
+    .then(ifOk(readReturned(request)))
+    .then(ifOk(checkOwner(request, env)))
+    .then((result) => (result.ok ? welcome(env, result.value) : refuse(result.reason)))
