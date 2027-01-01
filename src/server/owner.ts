@@ -1,6 +1,10 @@
+import { andThen } from '../option'
 import { cookie, readCookie } from './cookie'
 
 type Env = Cloudflare.Env
+
+// 本人がログインしたという印。期限と、それを書き換えられないようにする署名
+type OwnerProof = { expiresAt: number; signature: Uint8Array<ArrayBuffer> }
 
 const TEN_MINUTES = 10 * 60
 
@@ -29,13 +33,22 @@ export const ownerCookie = async (env: Env, now: Date) => {
   return cookie('owner', `${expiresAt}.${new Uint8Array(signature).toHex()}`, TEN_MINUTES)
 }
 
-export const isOwner = async (request: Request, env: Env, now: Date) => {
-  const found = /^(\d+)\.([0-9a-f]{64})$/.exec(readCookie(request, 'owner') ?? '')
-  if (!found?.[1] || !found[2] || Number(found[1]) <= now.getTime()) return false
-  return crypto.subtle.verify(
+// cookieに入れた印を読み解く。形が違えば null
+const readProof = (request: Request) =>
+  andThen(([, expiresAt = '', signature = '']: RegExpExecArray): OwnerProof => ({
+    expiresAt: Number(expiresAt),
+    signature: Uint8Array.fromHex(signature),
+  }))(/^(\d+)\.([0-9a-f]{64})$/.exec(readCookie(request, 'owner') ?? ''))
+
+const isSigned = async (env: Env, proof: OwnerProof) =>
+  crypto.subtle.verify(
     'HMAC',
     await signingKey(env),
-    Uint8Array.fromHex(found[2]),
-    statement(env, Number(found[1])),
+    proof.signature,
+    statement(env, proof.expiresAt),
   )
+
+export const isOwner = async (request: Request, env: Env, now: Date) => {
+  const proof = readProof(request)
+  return proof !== null && proof.expiresAt > now.getTime() && isSigned(env, proof)
 }
