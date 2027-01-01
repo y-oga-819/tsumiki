@@ -98,7 +98,7 @@ div.cover { display: grid; place-content: center; font-size: .75rem; line-height
   font: 700 14px/20px system-ui;
   text-align: center;
 }
-.check[name='reopen']::before { content: '✓'; color: var(--card); background: var(--quiet); }
+.check:is([name='reopen'], [name='uncheck'])::before { content: '✓'; color: var(--card); background: var(--quiet); }
 .tasks > li:has([name='reopen']) h2 { color: var(--quiet); }
 .finished-today > h2 { font-size: .8125rem; color: var(--quiet); margin: 1.5rem 0 .5rem .25rem; }
 /* 登録してからの日数。右の端に、ほかと同じ色で小さく出す */
@@ -129,6 +129,14 @@ article h2 { font-size: 1.25rem; line-height: 1.5; margin: 2.5rem 0 .5rem; }
 .entry h3 { font-size: 1.0625rem; }
 article :is(ul, ol) { padding-left: 1.5rem; }
 article li { margin: .25rem 0; }
+/* 本文のチェック欄。タスクを終わらせる丸と見分けられるように、四角にする。押せる広さは44px */
+.check[role='checkbox'] { position: absolute; left: -1.5rem; top: 0; scroll-margin-top: 40vh; }
+.check[role='checkbox']::before { border-radius: 6px; }
+li:has(> .check, > p:first-child > .check) { position: relative; list-style: none; box-sizing: border-box; min-height: 44px; margin: 0; padding: 7px 0 7px calc(44px - 1.5rem); }
+/* 番号は消さずに残し、その右にチェック欄を置く */
+ol > li:has(> .check, > p:first-child > .check) { list-style: decimal; padding-left: 44px; }
+ol > li > .check, ol > li > p:first-child > .check { left: 0; }
+li > p:first-child:has(> .check) { margin-top: 0; }
 /* しまった画像。横幅に合わせて縮め、押すと元の大きさで開く */
 article img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border-radius: 8px; }
 blockquote { margin: 1rem 0; padding: 0 1rem; color: var(--quiet); }

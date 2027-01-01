@@ -1,5 +1,6 @@
 import { toArticleId } from '../domain/article-id'
 import { toBookId } from '../domain/book-id'
+import { fingerprintOf } from '../domain/check'
 import { dayInJapan, toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
@@ -20,7 +21,8 @@ import { taskList } from '../view/task-list'
 import { taskPage } from '../view/task-page'
 import { ALL, findArticle, listArticles } from './articles'
 import { findBook, listBooks } from './books'
-import { checkTask } from './check-task'
+import { checkBody } from './check-body'
+import { checkTask, onlyFromTsumiki } from './check-task'
 import { findDigest, listDigests } from './digests'
 import { findImage } from './images'
 import { findJournalEntry, listJournal } from './journal'
@@ -194,13 +196,15 @@ const readTasks = (chosen: keyof typeof TASKS_TO_READ): OpenPage =>
     }))
   })
 
-// 一覧のチェックのボタンは、開いているのと同じURLへ、POST で届く
-const tasksOf = (chosen: keyof typeof TASKS_TO_READ): OpenPage => {
-  // どちらも、呼び出しのたびに作り直さないように、先に作って名前を付けて持つ
-  const read = readTasks(chosen)
-  const check = onlyForOwner(checkTask)
+// チェックのボタンは、開いているのと同じURLへ、POST で届く
+const readOrCheck = (read: OpenPage, respond: OpenPage): OpenPage => {
+  // 呼び出しのたびに作り直さないように、先に作って名前を付けて持つ
+  const check = onlyForOwner(onlyFromTsumiki(respond))
   return (request, env) => (request.method === 'POST' ? check(request, env) : read(request, env))
 }
+
+const tasksOf = (chosen: keyof typeof TASKS_TO_READ): OpenPage =>
+  readOrCheck(readTasks(chosen), checkTask)
 
 export const tasks = tasksOf('すべて')
 
@@ -208,12 +212,19 @@ export const tasksOnMac = tasksOf('Macが要る')
 
 export const finishedTasks = tasksOf('終わった')
 
-export const task = pageForOwner((request, env) =>
+const readTask = pageForOwner((request, env) =>
   toTaskId(lastPart(request))
     .asyncAndThen((id) => findTask(env.DB, id))
-    .map((found) => ({ body: taskPage(found), status: 200 }))
+    .asyncMap((found) =>
+      fingerprintOf(found.body ?? '').then((fingerprint) => ({
+        body: taskPage(found, fingerprint),
+        status: 200,
+      })),
+    )
     .unwrapOrElse(() => ({ body: html`<p>このタスクはありません。</p>`, status: 404 })),
 )
+
+export const task = readOrCheck(readTask, checkBody)
 
 // 文章の中に出す画像
 export const image = onlyForOwner((request, env) =>
