@@ -15,6 +15,7 @@ import { dayInJapan } from '../domain/day'
 import { option } from '../option'
 import { answer, refuse } from './answer'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
+import { registerDigestTools } from './digest-tools'
 import { registerJournalTools } from './journal-tools'
 
 // 記事を入れるときに、Claudeが渡す文章
@@ -211,6 +212,7 @@ const createConnector = (site: string) => {
   )
 
   registerJournalTools(connector, site)
+  registerDigestTools(connector, site)
 
   return connector
 }

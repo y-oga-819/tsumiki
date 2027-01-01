@@ -1,0 +1,80 @@
+import { expect, test } from 'vitest'
+import { newDigestId } from '../../src/domain/digest-id'
+import { callFromClaude, connectAsOwner } from './claude'
+
+const digest = {
+  title: '作り物の題名',
+  genre: '開発',
+  summary: '作り物の概要',
+  body: '作り物の本文',
+  claudePage: 'https://claude.ai/artifact/made-up',
+}
+
+// Claudeとしてつなぎ、ツールを1つ呼んで、返事の文字を受け取る
+const call = (name: string, asked: object) =>
+  connectAsOwner()
+    .then((tokens) => callFromClaude(tokens.access_token, 'tools/call', { name, arguments: asked }))
+    .then((response) => response.text())
+
+// 返事の中から、画面で開くURLの最後にある識別子を取り出す
+const idIn = (text: string) => /tsumiki\.example\/digests\/([\da-f-]+)/.exec(text)?.[1]
+
+test('Claudeからまとめを足すと、本文まで読める', async () => {
+  // Arrange
+  const id = idIn(await call('add_digest', digest))
+
+  // Act
+  const text = await call('read_digest', { id })
+
+  // Assert
+  expect(text).toContain('作り物の本文')
+})
+
+test('足したまとめは、一覧に概要まで出る', async () => {
+  // Arrange
+  await call('add_digest', { ...digest, title: '一覧に出すまとめ', claudePage: null })
+
+  // Act
+  const text = await call('list_digests', {})
+
+  // Assert
+  expect(text).toContain('一覧に出すまとめ')
+  expect(text).toContain('作り物の概要')
+  expect(text).not.toContain('作り物の本文')
+})
+
+test('同じClaudeのページのまとめをもう1度足すと、足さずに、前のまとめを返す', async () => {
+  // Arrange
+  const claudePage = 'https://claude.ai/artifact/twice'
+  await call('add_digest', { ...digest, title: '1度目', claudePage })
+
+  // Act
+  const text = await call('add_digest', { ...digest, title: '2度目', claudePage })
+
+  // Assert
+  expect(text).toContain(String.raw`\"added\":false`)
+  expect(text).toContain('1度目')
+})
+
+test('ない識別子を読むと、ないと答える', async () => {
+  // Arrange
+  const id = newDigestId()
+
+  // Act
+  const text = await call('read_digest', { id })
+
+  // Assert
+  expect(text).toContain(`${id} のまとめはありません`)
+})
+
+test.each([
+  ['空の本文', { body: ' ' }],
+  ['決めていないジャンル', { genre: '趣味' }],
+  ['claude.aiではないページ', { claudePage: 'https://example.com/artifact/made-up' }],
+])('%sは、足さずに断る', async (_, broken) => {
+  // Act
+  const text = await call('add_digest', { ...digest, ...broken })
+
+  // Assert
+  expect(text).toContain('"isError":true')
+})

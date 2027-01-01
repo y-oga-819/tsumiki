@@ -17,3 +17,15 @@ export type Digest = {
   // 最後に直した日時。直していなければ createdAt と同じ
   updatedAt: string
 }
+
+// 新しいまとめは、まだ1度も直していないので、作った日時と直した日時が同じになる
+export const createDigest = (
+  id: DigestId,
+  now: Date,
+  written: Omit<Digest, 'id' | 'createdAt' | 'updatedAt'>,
+): Digest => ({
+  id,
+  ...written,
+  createdAt: now.toISOString(),
+  updatedAt: now.toISOString(),
+})
