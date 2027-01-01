@@ -17,9 +17,10 @@
 | `src/html.ts` | HTMLを作る関数。埋め込んだ文字は、タグとして働かない形になる |
 | `src/view/` | 画面のHTMLとスタイル。渡された記事を並べるだけで、データベースは知らない |
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`authorize.ts` がClaudeとつなぐ画面、`screens.ts` が本人の読む画面、`connector.ts` がClaudeから呼ぶツール(日記と週報の分は `journal-tools.ts`、まとめの分は `digest-tools.ts`、本の分は `book-tools.ts`、画像の分は `image-tools.ts`)。Claudeとのつなぎ方は `docs/connect.md` |
+| `public/` | アイコン。ここに置いたファイルは、ログインしていない人にも、そのまま返る。記事や本の画像は置かない |
 | `migrations/` | 表の変更。番号の順に足していき、`main` に入ったものは書き換えない。前のサーバーがそのまま動く形にする |
 | `lint/` | Oxlintに足した、このリポジトリだけの決まり。どれを使うかは `.oxlintrc.json` に書く |
-| `tests/` | テスト。`src/` と同じ並びにする |
+| `tests/` | テスト。`src/` と同じ並びにする。`tests/site/` だけは、サーバーの外側の `public/` も含めて、本番と同じ設定で動かして確かめる |
 | `scripts/` | 写真を撮る部品 `shoot.mjs` |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
 

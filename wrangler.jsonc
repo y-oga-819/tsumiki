@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tsumiki",
   "main": "src/server/index.ts",
+  // public/ のファイルは、サーバーを通さずにCloudflareが返すので、ログインしていなくても読める
+  "assets": { "directory": "./public" },
   "compatibility_date": "2026-12-01",
   // Claudeの名乗りを確かめに行くとき、公開のアドレスだけを読む
   "compatibility_flags": ["global_fetch_strictly_public"],
