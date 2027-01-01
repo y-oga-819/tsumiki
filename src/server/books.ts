@@ -1,5 +1,6 @@
 import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
 import type { BookId } from '../domain/book-id'
+import type { ImageId } from '../domain/image-id'
 import { AsyncOption, none, optionOf, some } from '../option'
 import { appendThoughts } from './append-thoughts'
 import { ALL } from './articles'
@@ -216,6 +217,20 @@ export const changeBookState = (
         `UPDATE books SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${LIST_COLUMNS}`,
       )
       .bind(id, state)
+      .first<BookListItem>()
+      .then(optionOf),
+  )
+
+// 本に書影を付ける。前の書影があれば、置き換わる。本がなければ none
+export const setBookCover = (
+  db: D1Database,
+  id: BookId,
+  cover: ImageId,
+): AsyncOption<BookListItem> =>
+  AsyncOption.from(
+    db
+      .prepare(`UPDATE books SET cover = ?2 WHERE id = ?1 RETURNING ${LIST_COLUMNS}`)
+      .bind(id, cover)
       .first<BookListItem>()
       .then(optionOf),
   )

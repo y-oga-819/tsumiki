@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { type Day, GENRES, RATINGS } from '../domain/article'
 import { type Book, BOOK_FORMATS, BOOK_STATES, createBook, createChapter } from '../domain/book'
 import { newBookId, toBookId } from '../domain/book-id'
+import { imageIdIn } from '../domain/image-id'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
 import {
@@ -14,6 +15,7 @@ import {
   findBook,
   listBooks,
   rateBook,
+  setBookCover,
 } from './books'
 
 export const TEXT = z.string().trim().min(1)
@@ -89,7 +91,7 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
     {
       title: '本を足す',
       description:
-        '本を1冊、目次の章ごと足す。先に list_books で、同じ本がないかを見る。題名、概要、紹介のURL、目次は、本を紹介しているページで調べる。買った所、買った日、紙か電子か、状態は、会話に出ていなければ、本人に1回でまとめて聞き、答えがないものは空のままにして足す。題名が同じ本がもうあれば足さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
+        '本を1冊、目次の章ごと足す。先に list_books で、同じ本がないかを見る。題名、概要、紹介のURL、目次は、本を紹介しているページで調べる。買った所、買った日、紙か電子か、状態は、会話に出ていなければ、本人に1回でまとめて聞き、答えがないものは空のままにして足す。書影は、足したあとに set_book_cover で付ける。題名が同じ本がもうあれば足さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
       inputSchema: z.object({
         ...WRITTEN,
         state: UNFINISHED.default('あとで読む').describe(
@@ -194,6 +196,37 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
             `${asked.id} の、まだ読み終えていない本はありません。読んだ本は、ほかの状態に戻せません`,
           ),
         ),
+  )
+
+  connector.registerTool(
+    'set_book_cover',
+    {
+      title: '本に書影を付ける',
+      description:
+        '本に、書影(表紙の画像)を付ける。先に prepare_image_uploads で画像を送り、送り終えてから、そのときの image を cover に渡す。画像は表紙だけに切り抜き、幅400px前後のJPEGに縮めて送る。表紙は、本を紹介しているページか、本人の本から取る。機械での取得や利用を断っているサイトからは取らず、見つからなければ付けない。前の書影があれば、置き換わる。',
+      inputSchema: z.object({
+        id: BOOK_ID,
+        cover: z
+          .string()
+          .describe('prepare_image_uploads が返した image。例: /images/ のあとに識別子'),
+      }),
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      toBookId(asked.id)
+        .okOr('本がない')
+        .andThen((id) =>
+          imageIdIn(asked.cover)
+            .okOr('画像のURLではない')
+            .map((cover) => ({ id, cover })),
+        )
+        .asyncAndThen((known) => setBookCover(env.DB, known.id, known.cover).okOr('本がない'))
+        .match({
+          ok: (book) => answer(withPage(site)(book)),
+          本がない: () => refuse(`${asked.id} の本はありません`),
+          画像のURLではない: () =>
+            refuse('cover には、prepare_image_uploads が返した image を、そのまま渡してください'),
+        }),
   )
 
   connector.registerTool(
