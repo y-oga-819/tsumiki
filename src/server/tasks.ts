@@ -1,3 +1,4 @@
+import { type CheckPress, pressCheck } from '../domain/check'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import type { Edit, OverwriteOnly } from '../domain/edit'
 import type { Task } from '../domain/task'
@@ -228,5 +229,22 @@ export const editTaskBody = (
           // ほかの作業が先に直していたら、もう1度読む所からやり直す
           // 外側につなぐと、直す所がないときまで、やり直してしまう
           .orElse(() => editTaskBody(db, id, change)),
+      ),
+    )
+
+// 本文のチェック欄を1つだけ、付けるか外す
+export const checkTaskBody = (
+  db: D1Database,
+  id: TaskId,
+  press: CheckPress,
+): AsyncResult<Pick<Task, 'id' | 'title'>, 'タスクがない' | '本文が変わっていた'> =>
+  findTask(db, id)
+    .okOr('タスクがない')
+    .asyncAndThen((found) =>
+      pressCheck(found.body ?? '', press).asyncAndThen((body) =>
+        saveBody(db, found, body, { how: '更新しない' })
+          // ほかのチェックが同時に付いていたら、もう1度読む所からやり直す。文章が変わっていたら、次は止まる
+          // 外側につなぐと、文章が変わっていたときまで、やり直し続けてしまう
+          .orElse(() => checkTaskBody(db, id, press)),
       ),
     )

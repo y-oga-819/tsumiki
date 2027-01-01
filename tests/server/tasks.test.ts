@@ -1,9 +1,17 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { fingerprintOf } from '../../src/domain/check'
 import type { Task } from '../../src/domain/task'
 import { newTaskId } from '../../src/domain/task-id'
 import { none, some } from '../../src/option'
-import { addTask, findTask, listTasks, reopenTask } from '../../src/server/tasks'
+import {
+  addTask,
+  checkTaskBody,
+  editTaskBody,
+  findTask,
+  listTasks,
+  reopenTask,
+} from '../../src/server/tasks'
 
 const madeUpTask = (title: string, changed: Partial<Task> = {}): Task => ({
   id: newTaskId(),
@@ -96,4 +104,46 @@ test('同じ題名のタスクがもう残っていれば、戻さない', async
 
   // Assert
   expect(reopened).toEqual(none)
+})
+
+test('本文のチェック欄を2つ同時に押しても、どちらのチェックも残る', async () => {
+  // Arrange
+  const body = '- [ ] 写す\n- [ ] 数える'
+  const task = madeUpTask('同時に押すタスク', { body })
+  await addTask(env.DB, task)
+  const fingerprint = await fingerprintOf(body)
+
+  // Act
+  await Promise.all(
+    [0, 1].map((line) => checkTaskBody(env.DB, task.id, { line, checked: true, fingerprint })),
+  )
+
+  // Assert
+  expect(await findTask(env.DB, task.id)).toMatchObject({
+    value: { body: '- [x] 写す\n- [x] 数える' },
+  })
+})
+
+test('チェックと同時に、会話から手順を書き足しても、手順は消えない', async () => {
+  // Arrange
+  const body = '- [ ] 写す'
+  const task = madeUpTask('書き足しながら押すタスク', { body })
+  await addTask(env.DB, task)
+  const fingerprint = await fingerprintOf(body)
+
+  // Act
+  await Promise.all([
+    checkTaskBody(env.DB, task.id, { line: 0, checked: true, fingerprint }),
+    editTaskBody(env.DB, task.id, {
+      before: '写す',
+      after: '写す\n- [ ] 数える',
+      memo: { how: '更新しない' },
+    }),
+  ])
+
+  // Assert
+  // どちらが先に書いたかで、チェックが付くか、断られるかは変わる
+  expect(await findTask(env.DB, task.id)).toMatchObject({
+    value: { body: expect.stringMatching(/^- \[[ x]\] 写す\n- \[ \] 数える$/) },
+  })
 })
