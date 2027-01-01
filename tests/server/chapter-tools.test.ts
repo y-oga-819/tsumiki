@@ -55,6 +55,17 @@ test.each([
   expect(text).toContain('read_book で、章の番号と題名を確かめてください')
 })
 
+test('要約を書くと、書いたあとの章を返す', async () => {
+  // Arrange
+  const asked = { id: await addBook(), chapter: FIRST }
+
+  // Act
+  const text = await call('write_chapter_summary', { ...asked, summary: '作り物の要約' })
+
+  // Assert
+  expect(text).toContain(String.raw`\"title\":\"第1章\",\"summary\":\"作り物の要約\"`)
+})
+
 test('空の感想は、書かずに断る', async () => {
   // Arrange
   const asked = { id: await addBook(), chapter: FIRST, ...thoughts, thoughts: ' ' }

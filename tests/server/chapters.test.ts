@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { createBook, type NewBook } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
 import { addBook, findBook } from '../../src/server/books'
-import { addChapterThoughts } from '../../src/server/chapters'
+import { addChapterThoughts, writeChapterSummary } from '../../src/server/chapters'
 
 // 「第1章」が目次の2番目にあり、「まとめ」が2つある本
 const addBookWith = (state: NewBook['state'] = 'あとで読む') =>
@@ -161,4 +161,41 @@ test('読んだ本の章に感想を足しても、「読んだ」と全体の�
 
   // Assert
   expect((await findBook(env.DB, book.id))?.reading).toEqual(reading)
+})
+
+test('要約を書くと、その章の前の要約だけが置き換わり、感想と本の状態は変わらない', async () => {
+  // Arrange
+  const added = await addBookWith()
+  await addChapterThoughts(env.DB, added.id, { ...notes, chapter: FIRST })
+  const before = await findBook(env.DB, added.id)
+
+  // Act
+  const written = await writeChapterSummary(env.DB, added.id, {
+    chapter: FIRST,
+    summary: '新しい要約',
+  })
+
+  // Assert
+  expect(written).toEqual({ id: added.id, chapter: { ...FIRST, summary: '新しい要約' } })
+  expect(await findBook(env.DB, added.id)).toEqual({
+    ...before,
+    chapters: before?.chapters.map((chapter, index) =>
+      index === 1 ? { ...chapter, summary: '新しい要約' } : chapter,
+    ),
+  })
+})
+
+test('番号と題名が違う章を指していれば、要約も書かない', async () => {
+  // Arrange
+  const book = await addBookWith()
+
+  // Act
+  const written = await writeChapterSummary(env.DB, book.id, {
+    chapter: { ...FIRST, position: 1 },
+    summary: '新しい要約',
+  })
+
+  // Assert
+  expect(written).toBeNull()
+  expect(await findBook(env.DB, book.id)).toEqual(book)
 })
