@@ -21,10 +21,10 @@ const idIn = (text: string) => /tsumiki\.example\/digests\/([\da-f-]+)/.exec(tex
 
 test('Claudeからまとめを足すと、本文まで読める', async () => {
   // Arrange
-  const id = idIn(await call('add_digest', digest))
+  const digestId = idIn(await call('add_digest', digest))
 
   // Act
-  const text = await call('read_digest', { id })
+  const text = await call('read_digest', { id: digestId })
 
   // Assert
   expect(text).toContain('作り物の本文')
@@ -58,13 +58,13 @@ test('同じClaudeのページのまとめをもう1度足すと、足さずに�
 
 test('ない識別子を読むと、ないと答える', async () => {
   // Arrange
-  const id = newDigestId()
+  const digestId = newDigestId()
 
   // Act
-  const text = await call('read_digest', { id })
+  const text = await call('read_digest', { id: digestId })
 
   // Assert
-  expect(text).toContain(`${id} のまとめはありません`)
+  expect(text).toContain(`${digestId} のまとめはありません`)
 })
 
 test.each([
