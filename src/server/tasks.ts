@@ -1,4 +1,5 @@
 import type { Task } from '../domain/task'
+import type { TaskId } from '../domain/task-id'
 import { AsyncOption, none, optionOf, some } from '../option'
 
 // 列の名前を、Taskの項目と同じにして読む
@@ -74,3 +75,15 @@ export const listTasks = (
       tasks: found.results.slice(0, limit).map(toTask),
       hasMore: found.results.length > limit,
     }))
+
+// タスクを終わらせる。もう終わっていれば、前に終わらせた日時を変えない。タスクがなければ none
+export const finishTask = (db: D1Database, id: TaskId, finishedAt: string): AsyncOption<Task> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE tasks SET finished_at = coalesce(finished_at, ?2) WHERE id = ?1 RETURNING ${COLUMNS}`,
+      )
+      .bind(id, finishedAt)
+      .first<TaskRow>()
+      .then(optionOf),
+  ).map(toTask)

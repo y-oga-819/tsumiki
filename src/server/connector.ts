@@ -27,6 +27,7 @@ import { registerChapterTools } from './chapter-tools'
 import { registerDigestTools } from './digest-tools'
 import { registerImageTools } from './image-tools'
 import { registerJournalTools } from './journal-tools'
+import { registerTaskTools } from './task-tools'
 import { manyPlacesIn, noPlaceIn, TEXT_CHANGE } from './text-change'
 
 // 記事を入れるときに、Claudeが渡す文章
@@ -249,6 +250,7 @@ const createConnector = (site: string): McpServer => {
   registerBookTools(connector, site)
   registerChapterTools(connector, site)
   registerImageTools(connector, site)
+  registerTaskTools(connector)
 
   return connector
 }
