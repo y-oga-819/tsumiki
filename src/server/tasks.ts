@@ -160,16 +160,20 @@ export const editTask = (
     .okOr('タスクがない')
     .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))
 
-// 本文を書く。読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
+// 本文とメモを書く。読んでから書くまでの間に、ほかの作業がどちらかを直していたら、書かずに止まる
 const saveBody = (
   db: D1Database,
   before: Task,
   body: string,
+  memo: string | null,
 ): AsyncResult<Pick<Task, 'id' | 'title'>, '先に直されていた'> =>
   AsyncResult.from(
     db
-      .prepare('UPDATE tasks SET body = ?3 WHERE id = ?1 AND body = ?2')
-      .bind(before.id, before.body, body)
+      .prepare(
+        // memo は NULL のことがあり、= では NULL どうしが等しくならないので、IS で比べる
+        'UPDATE tasks SET body = ?4, memo = ?5 WHERE id = ?1 AND body = ?2 AND memo IS ?3',
+      )
+      .bind(before.id, before.body, before.memo, body, memo)
       .run()
       .then((updated) =>
         updated.meta.changes === 0
@@ -178,17 +182,21 @@ const saveBody = (
       ),
   )
 
-// 本文を1か所だけ直す。本文がないときは、直す所がない
+// 本文の直す所。本文に合わせてメモも変えるときだけ、メモの全体も渡す
+export type TaskBodyChange = TextChange & Partial<Pick<Task, 'memo'>>
+
+// 本文を1か所だけ直す。本文がないときは、直す所がない。メモは、渡さなければ変わらない
 export const editTaskBody = (
   db: D1Database,
   id: TaskId,
-  change: TextChange,
+  change: TaskBodyChange,
 ): AsyncResult<Pick<Task, 'id' | 'title'>, 'タスクがない' | TextChangeRefusal> =>
   findTask(db, id)
     .okOr('タスクがない')
     .asyncAndThen((found) =>
       changeText(found.body ?? '', change).asyncAndThen((body) =>
-        saveBody(db, found, body)
+        // null は「メモを消す」なので、?? ではなく、渡されたかどうかで分ける
+        saveBody(db, found, body, change.memo === undefined ? found.memo : change.memo)
           // ほかの作業が先に直していたら、もう1度読む所からやり直す
           // 外側につなぐと、直す所がないときまで、やり直してしまう
           .orElse(() => editTaskBody(db, id, change)),
