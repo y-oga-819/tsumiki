@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import { type Day, GENRES, RATINGS } from '../domain/article'
-import { type Book, BOOK_FORMATS, BOOK_STATES } from '../domain/book'
+import { type Book, BOOK_FORMATS, BOOK_STATES, createBook } from '../domain/book'
 import { newBookId, toBookId } from '../domain/book-id'
 import { Option } from '../option'
 import { answer, refuse } from './answer'
@@ -33,13 +33,17 @@ const WRITTEN = {
   contentsFrom: TEXT.nullable().describe('目次の出典。Markdownで書ける'),
 }
 
-const CHAPTER = z.object({
+const NEW_CHAPTER = {
   title: TEXT.describe('章の題名。「第1章」も含める'),
   summary: TEXT.nullable()
     .default(null)
     .describe(
       '章の要約。Markdownで書く。画像は、prepare_image_uploads で送ってから ![説明](/images/識別子) と書く',
     ),
+}
+
+const CHAPTER = z.object({
+  ...NEW_CHAPTER,
   thoughts: AS_WRITTEN.nullable()
     .default(null)
     .describe('章を読んだ本人の感想。一字も変えずに渡す'),
@@ -47,9 +51,11 @@ const CHAPTER = z.object({
   pages: TEXT.nullable().default(null).describe('読んだページ。例: 39〜48'),
 })
 
+const UNFINISHED = z.enum(BOOK_STATES).exclude(['読んだ'])
+
 // 本全体の感想や評価を持てるのは、読んだ本だけ
 const READING = z.discriminatedUnion('state', [
-  z.object({ state: z.enum(BOOK_STATES).exclude(['読んだ']) }),
+  z.object({ state: UNFINISHED }),
   z.object({
     state: z.literal('読んだ'),
     thoughts: AS_WRITTEN.nullable().describe('本全体の感想。本人の言葉を、一字も変えずに渡す'),
@@ -67,11 +73,32 @@ const withPage =
 export const registerBookTools = (connector: McpServer, site: string) => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
+    'add_book',
+    {
+      title: '本を足す',
+      description:
+        '本を1冊、目次の章ごと足す。先に list_books で、同じ本がないかを見る。題名、概要、紹介のURL、目次は、本を紹介しているページで調べる。買った所、買った日、紙か電子か、状態は、会話に出ていなければ、本人に1回でまとめて聞き、答えがないものは空のままにして足す。題名が同じ本がもうあれば足さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
+      inputSchema: z.object({
+        ...WRITTEN,
+        state: UNFINISHED.default('あとで読む').describe('本の状態'),
+        chapters: z
+          .array(z.object(NEW_CHAPTER))
+          .describe('目次の順。「はじめに」や付録も入れる。目次が分からなければ空にする'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      addBook(env.DB, createBook(newBookId(), new Date(), written)).then((result) =>
+        answer({ ...result, book: withPage(site)(result.book) }),
+      ),
+  )
+
+  connector.registerTool(
     'import_book',
     {
       title: 'Notionの本を移す',
       description:
-        'Notionにある本を1冊、足した日、感想、評価を変えずに、章ごと移す。引っ越しだけに使う。題名が同じ本がもうあれば移さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
+        'Notionにある本を1冊、足した日、感想、評価を変えずに、章ごと移す。引っ越しだけに使い、新しい本は add_book で足す。題名が同じ本がもうあれば移さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
       inputSchema: z.object({
         ...WRITTEN,
         addedAt: z.iso
@@ -115,7 +142,7 @@ export const registerBookTools = (connector: McpServer, site: string) => {
       title: '本を1冊読む',
       description: '本を1冊、ガイド、章ごとの要約と感想、全体の感想、評価も含めて全部読む。',
       inputSchema: z.object({
-        id: z.uuid().describe('list_books や import_book が返した id'),
+        id: z.uuid().describe('list_books や add_book が返した id'),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

@@ -40,6 +40,9 @@ export type Chapter = {
   pages: string | null
 }
 
+// 足すときに渡す章。感想や読み終えた日は、読んでから書く
+export type NewChapter = Pick<Chapter, 'title' | 'summary'>
+
 export type BookReading = UnfinishedBook | FinishedBook
 
 export type UnfinishedBook = { state: Exclude<(typeof BOOK_STATES)[number], '読んだ'> }
@@ -52,3 +55,31 @@ export type FinishedBook = {
   rating: Finished['rating']
   readOn: Day | null
 }
+
+// 足すときに渡す本。まだ読み終えていないので、感想や評価は持たない
+export type NewBook = Omit<Book, 'id' | 'addedAt' | 'reading' | 'chapters'> &
+  UnfinishedBook & { chapters: readonly NewChapter[] }
+
+export const createChapter = (written: NewChapter): Chapter => ({
+  title: written.title,
+  summary: written.summary,
+  thoughts: null,
+  readOn: null,
+  pages: null,
+})
+
+export const createBook = (id: BookId, now: Date, written: NewBook): Book => ({
+  id,
+  title: written.title,
+  genre: written.genre,
+  summary: written.summary,
+  url: written.url,
+  guide: written.guide,
+  boughtAt: written.boughtAt,
+  boughtOn: written.boughtOn,
+  format: written.format,
+  contentsFrom: written.contentsFrom,
+  addedAt: now.toISOString(),
+  reading: { state: written.state },
+  chapters: written.chapters.map(createChapter),
+})
