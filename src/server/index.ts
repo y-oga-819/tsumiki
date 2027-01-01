@@ -2,7 +2,7 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { authorize } from './authorize'
 import { connector } from './connector'
 import { callback } from './login'
-import { home } from './screens'
+import { finished, readLater } from './screens'
 
 const DAY = 24 * 60 * 60
 
@@ -11,7 +11,9 @@ const open = {
   fetch(request, env) {
     switch (new URL(request.url).pathname) {
       case '/':
-        return home(request, env)
+        return readLater(request, env)
+      case '/finished':
+        return finished(request, env)
       case '/health':
         return new Response('tsumikiは動いています')
       case '/authorize':

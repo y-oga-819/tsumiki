@@ -15,6 +15,7 @@
 | `src/option.ts` | 値がないかもしれないものをつなぐ関数 |
 | `src/result.ts` | うまくいかない理由があるものをつなぐ関数 |
 | `src/html.ts` | HTMLを作る関数。埋め込んだ文字は、タグとして働かない形になる |
+| `src/view/` | 画面のHTMLとスタイル。渡された記事を並べるだけで、データベースは知らない |
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`authorize.ts` がClaudeとつなぐ画面、`screens.ts` が本人の読む画面、`connector.ts` がClaudeから呼ぶツール。Claudeとのつなぎ方は `docs/connect.md` |
 | `migrations/` | 表の変更。番号の順に足していき、`main` に入ったものは書き換えない。前のサーバーがそのまま動く形にする |
 | `tests/` | テスト。`src/` と同じ並びにする |

@@ -1,5 +1,7 @@
 import { env, exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { createArticle } from '../../src/domain/article'
+import { addArticle } from '../../src/server/articles'
 import { isOwner, ownerCookie } from '../../src/server/owner'
 import { comeBackFromGitHub, openBrowser, standInForOthers } from './claude'
 
@@ -25,7 +27,7 @@ test('本人がGitHubでログインすると、開こうとしていた画面�
   // Assert
   expect(back.headers.get('location')).toBe('/?from=home')
   expect(response.status).toBe(200)
-  expect(await response.text()).toContain('ログインしています')
+  expect(await response.text()).toContain('あとで読む')
 })
 
 test('本人ではない人がGitHubでログインしても、画面は開かない', async () => {
@@ -55,4 +57,30 @@ test('画面を開くと、そこから90日使えるように、ログインが
     headers: { cookie: response.headers.get('set-cookie') ?? '' },
   })
   expect(await isOwner(renewed, env, new Date(Date.now() + 89 * DAY))).toBe(true)
+})
+
+test.each([
+  ['/', true],
+  ['/finished', false],
+])('あとで読む記事があるとき、%s に出るかは %s', async (path, expected) => {
+  // Arrange
+  await addArticle(
+    env.DB,
+    createArticle(crypto.randomUUID(), new Date(), {
+      url: 'https://example.com/posts/on-screen',
+      title: '画面に出す記事',
+      genre: null,
+      foundBy: '自分',
+      summary: '作り物の概要',
+      guide: '作り物のガイド',
+    }),
+  )
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example${path}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect((await response.text()).includes('画面に出す記事')).toBe(expected)
 })
