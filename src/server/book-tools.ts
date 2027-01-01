@@ -7,7 +7,15 @@ import { newBookId, toBookId } from '../domain/book-id'
 import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
-import { addBook, addBookThoughts, addChapters, findBook, listBooks, rateBook } from './books'
+import {
+  addBook,
+  addBookThoughts,
+  addChapters,
+  changeBookState,
+  findBook,
+  listBooks,
+  rateBook,
+} from './books'
 
 export const TEXT = z.string().trim().min(1)
 
@@ -163,6 +171,27 @@ export const registerBookTools = (connector: McpServer, site: string) => {
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の、読み終えた本はありません`)).value,
+  )
+
+  connector.registerTool(
+    'change_book_state',
+    {
+      title: '本の状態を変える',
+      description:
+        'まだ読み終えていない本を、「あとで読む」「読んでいる」「見送り」のどれかにする。本人が、読み始めた、読むのをやめた、と言ったときに使う。章の感想を書くと、自動で「読んでいる」になるので、そのときは呼ばなくてよい。「読んだ」にするのは add_book_thoughts。読んだ本は、感想と評価を残すために、ほかの状態に戻せない。',
+      inputSchema: z.object({ id: BOOK_ID, state: UNFINISHED.describe('変えたあとの状態') }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      Option.chain(toBookId(asked.id))
+        .andThen((id) => changeBookState(env.DB, id, asked.state))
+        .andThen(withPage(site))
+        .andThen(answer)
+        .orElse(() =>
+          refuse(
+            `${asked.id} の、まだ読み終えていない本はありません。読んだ本は、ほかの状態に戻せません`,
+          ),
+        ).value,
   )
 
   connector.registerTool(

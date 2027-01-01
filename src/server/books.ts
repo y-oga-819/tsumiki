@@ -184,6 +184,16 @@ export const rateBook = (db: D1Database, id: BookId, rating: NonNullable<Finishe
     .bind(id, rating)
     .first<BookListItem>()
 
+// まだ読み終えていない本の状態を変える。本がないか、もう読んだ本なら null
+// 読んだ本を戻すと、感想、評価、読了日を持てなくなって消えるので、戻さない
+export const changeBookState = (db: D1Database, id: BookId, state: UnfinishedBook['state']) =>
+  db
+    .prepare(
+      `UPDATE books SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${LIST_COLUMNS}`,
+    )
+    .bind(id, state)
+    .first<BookListItem>()
+
 // 足したのが新しい順に読む。同時に足した本は、買ったのが新しい順に並べる
 export const listBooks = (
   db: D1Database,

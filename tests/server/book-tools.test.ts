@@ -151,6 +151,28 @@ test('読み終えていない本に評価を付けると、断る', async () =>
   expect(text).toContain(`${bookId} の、読み終えた本はありません`)
 })
 
+test('読むのをやめた本を、「見送り」にできる', async () => {
+  // Arrange
+  const bookId = idIn(await call('add_book', { ...newBook, title: '見送る本' }))
+
+  // Act
+  const text = await call('change_book_state', { id: bookId, state: '見送り' })
+
+  // Assert
+  expect(text).toContain(String.raw`\"state\":\"見送り\"`)
+})
+
+test('読んだ本を「あとで読む」に戻そうとすると、断る', async () => {
+  // Arrange
+  const bookId = idIn(await call('import_book', { ...book, title: '戻せない本' }))
+
+  // Act
+  const text = await call('change_book_state', { id: bookId, state: 'あとで読む' })
+
+  // Assert
+  expect(text).toContain('読んだ本は、ほかの状態に戻せません')
+})
+
 test('Notionから移した本は、足した日も、章と全体の感想も、元のまま入る', async () => {
   // Arrange
   const bookId = toBookId(idIn(await call('import_book', book)))

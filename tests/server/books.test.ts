@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import type { Book, Chapter } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
-import { addBook, addChapters, findBook } from '../../src/server/books'
+import { addBook, addChapters, changeBookState, findBook } from '../../src/server/books'
 
 const chapter = (changes: Partial<Chapter>): Chapter => ({
   title: '作り物の章',
@@ -132,6 +132,42 @@ test('ない本に章を足すと、null になる', async () => {
 
   // Assert
   expect(result).toBeNull()
+})
+
+test.each(['あとで読む', '読んでいる', '見送り'] as const)(
+  'まだ読み終えていない本は、「%s」に変えられる',
+  async (state) => {
+    // Arrange
+    const unread = book({ chapters: [chapter({ thoughts: '章の感想' })] })
+    await addBook(env.DB, unread)
+
+    // Act
+    const changed = await changeBookState(env.DB, unread.id, state)
+
+    // Assert
+    expect(changed).toMatchObject({ id: unread.id, state })
+    expect(await findBook(env.DB, unread.id)).toEqual({ ...unread, reading: { state } })
+  },
+)
+
+test('読んだ本の状態は変えず、感想と評価を残す', async () => {
+  // Arrange
+  const finished = book({
+    reading: {
+      state: '読んだ',
+      thoughts: '全体の感想',
+      rating: '人に勧めたい',
+      readOn: '2026-12-30',
+    },
+  })
+  await addBook(env.DB, finished)
+
+  // Act
+  const changed = await changeBookState(env.DB, finished.id, 'あとで読む')
+
+  // Assert
+  expect(changed).toBeNull()
+  expect(await findBook(env.DB, finished.id)).toEqual(finished)
 })
 
 test('ない識別子を読むと、null になる', async () => {
