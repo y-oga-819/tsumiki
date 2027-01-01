@@ -10,6 +10,7 @@ type Item = Pick<Article, 'id' | 'title' | 'url' | 'genre' | 'summary' | 'addedA
 
 const card = (item: Item): Card => ({
   path: `/articles/${item.id}`,
+  cover: null,
   title: item.title,
   summary: item.summary,
   details: html`${label('genre', item.genre)}

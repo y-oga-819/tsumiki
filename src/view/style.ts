@@ -64,6 +64,9 @@ body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 /* 長い題名と概要は、2行で切る */
 .cards :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .cards .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
+/* 書影。カードの左の空けた所に置く。縦横の比が違う本は、端を切って大きさをそろえる */
+.cards li:has(.cover) { padding-left: 4.75rem; min-height: 78px; }
+.cover { position: absolute; left: .625rem; top: .625rem; width: 56px; height: 78px; object-fit: cover; border-radius: 4px; background: var(--chosen); }
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rating { margin-left: auto; font-weight: 600; color: var(--text); }
 :is(.genre, .kind) { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }

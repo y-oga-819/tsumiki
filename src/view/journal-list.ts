@@ -9,6 +9,7 @@ type Item = Pick<JournalEntry, 'kind' | 'day' | 'title' | 'headline'>
 
 const card = (item: Item): Card => ({
   path: journalPath(item),
+  cover: null,
   title: item.title,
   summary: item.headline,
   details: html`${label('kind', item.kind)} <span>${shortDate(item.day)}</span>`,
