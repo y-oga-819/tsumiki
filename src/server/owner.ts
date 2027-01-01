@@ -23,14 +23,14 @@ const signingKey = (env: Env) =>
 const statement = (env: Env, expiresAt: number) => encode(`${env.OWNER_GITHUB_ID}:${expiresAt}`)
 
 // 本人がログインしたことを、ブラウザに覚えさせる。サーバーには何も書かない
-export const ownerCookie = async (env: Env, now: Date) => {
+export const ownerCookie = (env: Env, now: Date) => {
+  // 署名する文とcookieの両方に入れるので、つながずに名前を付けて持つ
   const expiresAt = now.getTime() + TEN_MINUTES * 1000
-  const signature = await crypto.subtle.sign(
-    'HMAC',
-    await signingKey(env),
-    statement(env, expiresAt),
-  )
-  return cookie('owner', `${expiresAt}.${new Uint8Array(signature).toHex()}`, TEN_MINUTES)
+  return signingKey(env)
+    .then((key) => crypto.subtle.sign('HMAC', key, statement(env, expiresAt)))
+    .then((signature) =>
+      cookie('owner', `${expiresAt}.${new Uint8Array(signature).toHex()}`, TEN_MINUTES),
+    )
 }
 
 // cookieに入れたセッションを読み解く。形が違えば null
@@ -45,15 +45,12 @@ const notExpired = (now: Date) => (session: Session) =>
   session.expiresAt > now.getTime() ? session : null
 
 // tsumikiが付けた署名でなければ null
-const signedBy = (env: Env) => async (session: Session) =>
-  (await crypto.subtle.verify(
-    'HMAC',
-    await signingKey(env),
-    session.signature,
-    statement(env, session.expiresAt),
-  ))
-    ? session
-    : null
+const signedBy = (env: Env) => (session: Session) =>
+  signingKey(env)
+    .then((key) =>
+      crypto.subtle.verify('HMAC', key, session.signature, statement(env, session.expiresAt)),
+    )
+    .then((valid) => (valid ? session : null))
 
 // 読めたか、期限の内か、署名が合うかを、順に確かめる。1つでも外れたら、あとは確かめない
 export const isOwner = (request: Request, env: Env, now: Date) =>
