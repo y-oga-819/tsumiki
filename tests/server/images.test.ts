@@ -7,10 +7,10 @@ import { ownerCookie } from '../../src/server/owner'
 const MADE_UP = new Uint8Array([1, 2, 3])
 
 // 作り物の画像を1枚しまう
-const saved = async () => {
+const saved = () => {
+  // しまうときと、返すときの両方に使うので、名前を付けて持つ
   const id = newImageId()
-  await saveImage(env.IMAGES, id, 'image/png', MADE_UP.buffer)
-  return id
+  return saveImage(env.IMAGES, id, 'image/png', MADE_UP.buffer).then(() => id)
 }
 
 const open = (id: ImageId, cookie: string) =>

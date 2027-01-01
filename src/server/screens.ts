@@ -50,16 +50,16 @@ const show = (env: Env) => (screen: Screen) =>
     ),
   )
 
-// 本人だけに返す。ほかの人は、先にGitHubのログインへ送る
-const onlyForOwner =
+// 渡した関数の返事を、本人だけに、そのまま返す。ほかの人は、先にGitHubのログインへ送る
+const responseForOwner =
   (respond: (request: Request, env: Env) => Promise<Response>) => (request: Request, env: Env) =>
     isOwner(request, env, new Date()).then((owner) =>
       owner ? respond(request, env) : sendToGitHub(request, env),
     )
 
-// 本人だけが開ける画面にする
+// 渡した関数が作ったHTMLを、ページの形にして、本人だけに見せる。開くたびに、ログインの期限も延ばす
 const forOwner = (open: (request: Request, env: Env) => Promise<Screen>) =>
-  onlyForOwner((request, env) => open(request, env).then(show(env)))
+  responseForOwner((request, env) => open(request, env).then(show(env)))
 
 // 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る。日記は、およそ3か月分になる
 const LIMIT = 100
@@ -127,7 +127,7 @@ export const digest = forOwner(
 )
 
 // 文章の中に出す画像
-export const image = onlyForOwner(
+export const image = responseForOwner(
   (request, env) =>
     option(toImageId(lastPart(request)))
       .andThen((id) => findImage(env.IMAGES, id))
