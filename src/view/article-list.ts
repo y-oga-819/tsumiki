@@ -1,8 +1,10 @@
 import type { Article, Finished } from '../domain/article'
 import { html } from '../html'
+import { japaneseDate } from './date'
+import { inOneLine } from './facts'
 
 // 一覧に出す分だけの記事
-type Item = Pick<Article, 'title' | 'url' | 'genre' | 'summary' | 'addedAt'> & {
+type Item = Pick<Article, 'id' | 'title' | 'url' | 'genre' | 'summary' | 'addedAt'> & {
   rating: Finished['rating']
 }
 
@@ -13,26 +15,17 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['state']
 
-const japaneseDate = new Intl.DateTimeFormat('ja-JP', {
-  timeZone: 'Asia/Tokyo',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-})
-
 const details = (item: Item) =>
-  [
+  inOneLine([
     item.rating,
     new URL(item.url).host,
     item.genre,
-    `${japaneseDate.format(new Date(item.addedAt))}に追加`,
-  ]
-    .filter((detail) => detail !== null)
-    .join('、')
+    `${japaneseDate(item.addedAt)}に追加`,
+  ])
 
 const row = (item: Item) =>
   html`<li>
-    <h2>${item.title}</h2>
+    <h2><a href="/articles/${item.id}">${item.title}</a></h2>
     <p>${item.summary}</p>
     <p class="details">${details(item)}</p>
   </li>`

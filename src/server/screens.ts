@@ -1,31 +1,47 @@
-import type { Html } from '../html'
+import { html, type Html } from '../html'
 import { articleList } from '../view/article-list'
-import { ALL, listArticles } from './articles'
+import { articlePage } from '../view/article-page'
+import { ALL, findArticle, listArticles } from './articles'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
 
 type Env = Cloudflare.Env
 
+// 記事の文章には、ほかのサイトから来た文字が混ざる。タグが紛れ込んでも、
+// スクリプトを動かせず、ほかのサイトから何も読み込めないように、ブラウザに止めさせる
+const ONLY_TEXT = [
+  "default-src 'none'",
+  "style-src 'unsafe-inline'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
+type Screen = { body: Html; status: number }
+
 // 開くたびにセッションの期限を延ばすので、使い続けている間は、ログインが切れない
-const show = (env: Env) => (body: Html) =>
+const show = (env: Env) => (screen: Screen) =>
   ownerCookie(env, new Date()).then((session) =>
     page(
-      body,
-      200,
+      screen.body,
+      screen.status,
       new Headers({
         'set-cookie': session,
+        'content-security-policy': ONLY_TEXT,
         // ブラウザに中身を残さない
         'cache-control': 'no-store',
+        // 元の記事へ進むとき、どこから来たかを伝えない
+        'referrer-policy': 'no-referrer',
       }),
     ),
   )
 
 // 本人だけが開ける画面にする。ほかの人は、先にGitHubのログインへ送る
 const forOwner =
-  (body: (request: Request, env: Env) => Promise<Html>) => (request: Request, env: Env) =>
+  (open: (request: Request, env: Env) => Promise<Screen>) => (request: Request, env: Env) =>
     isOwner(request, env, new Date()).then((owner) =>
-      owner ? body(request, env).then(show(env)) : sendToGitHub(request, env),
+      owner ? open(request, env).then(show(env)) : sendToGitHub(request, env),
     )
 
 // 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る
@@ -33,11 +49,21 @@ const LIMIT = 100
 
 const list = (state: 'あとで読む' | '読んだ') =>
   forOwner((_, env) =>
-    listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) =>
-      articleList(state, found),
-    ),
+    listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) => ({
+      body: articleList(state, found),
+      status: 200,
+    })),
   )
 
 export const readLater = list('あとで読む')
 
 export const finished = list('読んだ')
+
+const idIn = (request: Request) => new URL(request.url).pathname.replace('/articles/', '')
+
+export const article = forOwner(
+  (request, env) =>
+    findArticle(env.DB, idIn(request))
+      .andThen((found) => ({ body: articlePage(found), status: 200 }))
+      .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
+)

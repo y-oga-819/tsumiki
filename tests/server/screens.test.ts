@@ -84,3 +84,40 @@ test.each([
   // Assert
   expect((await response.text()).includes('画面に出す記事')).toBe(expected)
 })
+
+test('一覧の記事を開くと、ガイドを読める', async () => {
+  // Arrange
+  const article = createArticle(crypto.randomUUID(), new Date(), {
+    url: 'https://example.com/posts/to-open',
+    title: '開く記事',
+    genre: null,
+    foundBy: '自分',
+    summary: '作り物の概要',
+    guide: '開いて読むガイド',
+  })
+  await addArticle(env.DB, article)
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/articles/${article.id}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect(response.status).toBe(200)
+  expect(await response.text()).toContain('開いて読むガイド')
+  expect(response.headers.get('content-security-policy')).toContain("default-src 'none'")
+})
+
+test.each([
+  ['本人には、ないと答える', true, 404],
+  ['ほかの人には、あるかどうかを教えず、ログインへ送る', false, 302],
+])('ない記事を開くと、%s', async (_, asOwner, expected) => {
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/articles/no-such-id', {
+    headers: asOwner ? { cookie: await ownerCookie(env, new Date()) } : {},
+    redirect: 'manual',
+  })
+
+  // Assert
+  expect(response.status).toBe(expected)
+})
