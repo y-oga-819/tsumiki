@@ -1,0 +1,147 @@
+import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
+import type { BookId } from '../domain/book-id'
+import { option } from '../option'
+import { ALL } from './articles'
+
+// 一覧で見せる本。長いガイド、感想、章は入れない
+export type BookListItem = Pick<
+  Book,
+  'id' | 'title' | 'genre' | 'summary' | 'boughtAt' | 'boughtOn' | 'format' | 'addedAt'
+> & {
+  state: BookReading['state']
+  rating: FinishedBook['rating']
+  readOn: FinishedBook['readOn']
+}
+
+// 列の名前を、Bookの項目と同じにして読む
+const LIST_COLUMNS = `
+  id, title, genre, summary, bought_at AS boughtAt, bought_on AS boughtOn, format,
+  added_at AS addedAt, state, rating, read_on AS readOn`
+
+// booksの表の1行。感想や評価の列に値があるのは、読んだ本だけ
+type BookRow = Omit<Book, 'reading' | 'chapters'> & (UnfinishedBook | FinishedBook)
+
+const toBookReading = (row: BookRow): BookReading =>
+  row.state === '読んだ'
+    ? { state: row.state, thoughts: row.thoughts, rating: row.rating, readOn: row.readOn }
+    : { state: row.state }
+
+const toBook = (row: BookRow, chapters: readonly Chapter[]): Book => ({
+  id: row.id,
+  title: row.title,
+  genre: row.genre,
+  summary: row.summary,
+  url: row.url,
+  guide: row.guide,
+  boughtAt: row.boughtAt,
+  boughtOn: row.boughtOn,
+  format: row.format,
+  contentsFrom: row.contentsFrom,
+  addedAt: row.addedAt,
+  reading: toBookReading(row),
+  chapters,
+})
+
+// 読んだ本だけが持つ列。ほかの本では null にする
+const finishedColumns = (reading: BookReading) =>
+  reading.state === '読んだ'
+    ? [reading.thoughts, reading.rating, reading.readOn]
+    : [null, null, null]
+
+export type AddBookResult = { added: boolean; book: Book }
+
+// 本と章を、まとめて足す。題名が同じ本がもうあれば、どちらも足さずに null
+const insertBook = (db: D1Database, book: Book): Promise<AddBookResult | null> =>
+  db
+    // batch は、途中で失敗したら全部をなかったことにする。本だけが入って章がない、とはならない
+    .batch([
+      db
+        .prepare(
+          `INSERT INTO books (id, title, genre, summary, url, guide, bought_at, bought_on, format,
+             contents_from, added_at, state, thoughts, rating, read_on)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT (title) DO NOTHING`,
+        )
+        .bind(
+          book.id,
+          book.title,
+          book.genre,
+          book.summary,
+          book.url,
+          book.guide,
+          book.boughtAt,
+          book.boughtOn,
+          book.format,
+          book.contentsFrom,
+          book.addedAt,
+          book.reading.state,
+          ...finishedColumns(book.reading),
+        ),
+      db
+        .prepare(
+          // json_each は、並びの1つずつを1行にする。key は0から始まる番号
+          `INSERT INTO chapters (book_id, position, title, summary, thoughts, read_on, pages)
+           SELECT ?1, key + 1, value ->> 'title', value ->> 'summary', value ->> 'thoughts',
+             value ->> 'readOn', value ->> 'pages'
+           FROM json_each(?2)
+           WHERE EXISTS (SELECT 1 FROM books WHERE id = ?1)`,
+        )
+        .bind(book.id, JSON.stringify(book.chapters)),
+    ])
+    .then(([inserted]) => (inserted?.meta.changes ? { added: true, book } : null))
+
+const readChapters = (db: D1Database, id: BookId) =>
+  db
+    .prepare(
+      `SELECT title, summary, thoughts, read_on AS readOn, pages
+       FROM chapters WHERE book_id = ? ORDER BY position`,
+    )
+    .bind(id)
+    .all<Chapter>()
+    .then((found) => found.results)
+
+const findBookBy = (db: D1Database, column: 'id' | 'title', value: string) =>
+  option(
+    db
+      .prepare(
+        `SELECT ${LIST_COLUMNS}, url, guide, contents_from AS contentsFrom, thoughts
+         FROM books WHERE ${column} = ?`,
+      )
+      .bind(value)
+      .first<BookRow>(),
+  ).andThen((row) => readChapters(db, row.id).then((chapters) => toBook(row, chapters))).value
+
+export const findBook = (db: D1Database, id: BookId) => findBookBy(db, 'id', id)
+
+// 本を足す。もうあれば、書き換えずに前の1冊を返す。その間に前の1冊が消えていたら、もう1度足す
+export const addBook = (db: D1Database, book: Book): Promise<AddBookResult> =>
+  option(insertBook(db, book))
+    .orElse(
+      () =>
+        option(findBookBy(db, 'title', book.title)).andThen((before) => ({
+          added: false,
+          book: before,
+        })).value,
+    )
+    .orElse(() => addBook(db, book)).value
+
+// 足したのが新しい順に読む。同時に足した本は、買ったのが新しい順に並べる
+export const listBooks = (
+  db: D1Database,
+  state: BookReading['state'] | typeof ALL,
+  limit: number,
+) =>
+  db
+    .prepare(
+      `SELECT ${LIST_COLUMNS} FROM books
+       WHERE ?1 = '${ALL}' OR state = ?1
+       ORDER BY added_at DESC, bought_on DESC, title
+       LIMIT ?2`,
+    )
+    // 続きがあるかを知るために、1冊多く読む
+    .bind(state, limit + 1)
+    .all<BookListItem>()
+    .then((found) => ({
+      books: found.results.slice(0, limit),
+      hasMore: found.results.length > limit,
+    }))
