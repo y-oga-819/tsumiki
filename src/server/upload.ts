@@ -1,4 +1,4 @@
-import { type ImageId, toImageId } from '../domain/image-id'
+import { type ImageId, imagePath, toImageId } from '../domain/image-id'
 import { type ImageType, imageTypeOf } from '../domain/image-type'
 import { AsyncResult, fail, ok, type Result } from '../result'
 import { saveImage } from './images'
@@ -88,7 +88,7 @@ export const receiveUpload = (request: Request, env: Env): Promise<Response> =>
     .asyncAndThen(signedBy(env))
     .asyncAndThen(receiveBody(request, env))
     .match({
-      ok: (id) => new Response(`/images/${id}`, { status: 201 }),
+      ok: (id) => new Response(imagePath(id), { status: 201 }),
       notPut: () => refuse(405, '画像は、PUTで送ってください。'),
       notPermitted: () => refuse(403, 'このURLでは送れません。新しいURLを作ってください。'),
       tooLarge: () => refuse(413, '画像は、10MBまでです。'),

@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { newImageId } from '../domain/image-id'
+import { imagePath, newImageId } from '../domain/image-id'
 import { answer } from './answer'
 import { uploadUrl } from './upload'
 
@@ -11,7 +11,7 @@ const prepareOne = (site: string, now: Date): Promise<{ uploadUrl: string; image
   const imageId = newImageId()
   return uploadUrl(env, site, imageId, now).then((url) => ({
     uploadUrl: url,
-    image: `/images/${imageId}`,
+    image: imagePath(imageId),
   }))
 }
 
