@@ -1,4 +1,6 @@
-import { html, type Html } from '../html'
+import type { Html } from '../html'
+import { articleList } from '../view/article-list'
+import { ALL, listArticles } from './articles'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
@@ -26,8 +28,16 @@ const forOwner =
       owner ? body(request, env).then(show(env)) : sendToGitHub(request, env),
     )
 
-export const home = forOwner(
-  async () =>
-    html`<h1>tsumiki</h1>
-      <p>ログインしています。</p>`,
-)
+// 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る
+const LIMIT = 100
+
+const list = (state: 'あとで読む' | '読んだ') =>
+  forOwner((_, env) =>
+    listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) =>
+      articleList(state, found),
+    ),
+  )
+
+export const readLater = list('あとで読む')
+
+export const finished = list('読んだ')
