@@ -311,3 +311,21 @@ test.each([
   // Assert
   expect(response.status).toBe(expected)
 })
+
+test.each([
+  ['/books', true],
+  ['/books/reading', true],
+  ['/books/later', false],
+  ['/books/finished', false],
+])('読んでいる本があるとき、%s に出るかは %s', async (path, expected) => {
+  // Arrange
+  await addBook(env.DB, madeUpBook(newBookId(), '一覧に並ぶ本'))
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example${path}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect((await response.text()).includes('一覧に並ぶ本')).toBe(expected)
+})
