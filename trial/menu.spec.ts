@@ -38,7 +38,7 @@ for (const hash of ['', '#a', '#b', '#c'])
           wide: document.documentElement.scrollWidth - innerWidth,
           small: all.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.className),
           tiny: all
-            .filter((e) => e.matches('button'))
+            .filter((e) => e.matches('button:not(.card)'))
             .filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
             .map((e) => e.textContent),
           cut: all
@@ -123,11 +123,6 @@ test('横に動かして離しても、記事は開かない。押せば開く',
   await drag(page, '小さなアプリ', 200, 40)
   await expect(page.locator('#toast')).toBeHidden()
   expect(await shift(page, '小さなアプリ')).toBe(0)
-  await page.evaluate(() => {
-    for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'mousedown', 'click'])
-      addEventListener(k, (e) => console.log(k, (e.target as Element).className), true)
-  })
-  page.on('console', (m) => console.log('EV', m.text()))
   await row(page, '小さなアプリ').tap()
   await expect(page.locator('#toast')).toContainText('見本なので')
 })

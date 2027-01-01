@@ -87,6 +87,7 @@ ol.asks{margin:0;padding-left:1.5rem}ol.asks li{margin:.375rem 0}
 .details .end{margin-left:auto}
 .tag{padding:0 .375rem;border-radius:5px;font-weight:600}
 .row h3{font-size:1rem;line-height:1.4;margin-top:.25rem}
+.card{text-align:left}.card::after{content:'';position:absolute;inset:0;border-radius:12px} /* カードのどこを押しても開く。今のtsumikiと同じ */
 .sum{font-size:.875rem;line-height:1.5;color:var(--quiet);margin-top:.125rem}
 .clip h3,.clip .sum{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .check{flex:none;width:44px;min-height:44px}
@@ -301,7 +302,7 @@ const row=(x,swipe)=>{
     :x.kind==='note'?`${tag(x.k)}<span>${x.day}</span>`
     :x.kind==='book'?`${tag(x.genre)}<span class="end">${x.end}</span>`
     :`${tag(x.genre)}<span>${x.site}</span><span>${x.day}</span>${x.end?`<b class="end" style="color:var(--text)">${x.end}</b>`:''}`
-  const body=`<div><p class="details">${det}</p><h3>${x.title}</h3>${x.sum?`<p class="sum">${x.sum}</p>`:''}</div>`
+  const body=`<div><p class="details">${det}</p><h3>${x.kind==='task'?x.title:`<button class="card" data-open>${x.title}</button>`}</h3>${x.sum?`<p class="sum">${x.sum}</p>`:''}</div>`
   return`<li class="row ${x.kind==='task'?'task':'clip'}${x.kind==='book'?' booked':''}" data-id="${x.id}"${swipe?' data-swipe':''}>${acts}<div class="front">${
     x.kind==='task'?`<button class="check${x.fin?' on':''}" data-check aria-label="「${x.title}」を${x.fin?'残りに戻す':'終わらせる'}"></button>`:x.kind==='book'?cover(x):''}${body}</div></li>`}
 const cover=b=>`<span class="cover" style="background:${C[b.c]}">${b.title}</span>`
@@ -325,7 +326,7 @@ const draw=()=>{
   $('mock').innerHTML=top+mid
   const label=plan==='c'&&PANEL.find(g=>g[1].includes(v))
   $('over').innerHTML=plan==='c'
-    ?(open?`<div class="shade" data-close></div><nav class="panel"><div>${h(PANEL,([n,ks])=>`<b>${n}</b>${h(ks,k=>`<button data-place="${k}"${k===v?' aria-current="page"':''}>${V[k].n}</button>`)}`)}</div></nav>`:'')
+    ?(open?`<button class="shade" data-close aria-label="閉じる"></button><nav class="panel"><div>${h(PANEL,([n,ks])=>`<b>${n}</b>${h(ks,k=>`<button data-place="${k}"${k===v?' aria-current="page"':''}>${V[k].n}</button>`)}`)}</div></nav>`:'')
       +`<div class="bar"><div><button class="place" data-place-open aria-expanded="${open}">${label[0]}: ${view.n} ${icon('up')}</button></div></div>`
     :`<nav class="bar"><div>${h(TABS[plan].map((t,i)=>[t,i]),([t,i])=>`<button class="tab" data-tab="${i}"${i===tab?' aria-current="page"':''}><span>${icon(t.i)}</span>${t.n}</button>`)}</div></nav>`}
 V.unread=null
@@ -389,12 +390,10 @@ addEventListener('scroll',()=>{if(!g?.on)shut()},{passive:true})
 // ---- 押したとき
 addEventListener('click',e=>{
   if(swallow){swallow=false;e.preventDefault();e.stopPropagation();return}
-  const b=e.target.closest?.('button,.shade,.row');if(!b)return
+  const b=e.target.closest?.('button');if(!b)return
   const d=b.dataset
   if('act'in d){const li=b.closest('.row');opened=null;act(li,d.act);return}
   if('check'in d){act(b.closest('.row'),'r');return}
-  if(b.classList.contains('row')){if(opened){shut();return}
-    if(!b.classList.contains('task'))say('見本なので、ここで止まります');return}
   if(d.plan){plan=d.plan;sub=null;tab=0;open=false;mock?(history.replaceState(null,'','#'+plan),show()):draw();return}
   if(d.flick){flick=+d.flick;opened=null;mock?(draw(),say(FL[flick].t)):flicks();return}
   if(b.id==='go'){sub=null;tab=0;location.hash=plan;return}
@@ -407,7 +406,7 @@ addEventListener('click',e=>{
   if('close'in d){open=false;draw();return}
   if(d.place){placeC=d.place;open=false;show();return}
   if('reset'in d){D=fresh();draw();return}
-  if(d.open)say('見本なので、ここで止まります')},true)
+  if('open'in d)say('見本なので、ここで止まります')},true)
 
 const route=()=>{const k=location.hash.slice(1);mock=['a','b','c'].includes(k);if(mock)plan=k;$('toast').hidden=true;opened=null;show()}
 addEventListener('hashchange',route)
