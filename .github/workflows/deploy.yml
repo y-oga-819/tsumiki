@@ -44,4 +44,4 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: 出したものが動いているかを見る
         # 最初に出したときは、アドレスが使えるまで少しかかる
-        run: curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors https://tsumiki.toylabo.workers.dev/ | grep 'tsumikiは動いています'
+        run: curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors https://tsumiki.toylabo.workers.dev/health | grep 'tsumikiは動いています'

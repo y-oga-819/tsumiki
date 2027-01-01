@@ -5,8 +5,8 @@ import { isOwner, ownerCookie } from '../../src/server/owner'
 const loggedInAt = new Date('2026-12-31T00:00:00.000Z')
 
 test.each([
-  ['9分後', true, '2026-12-31T00:09:00.000Z'],
-  ['10分後', false, '2026-12-31T00:10:00.000Z'],
+  ['89日後', true, '2027-03-30T00:00:00.000Z'],
+  ['90日後', false, '2027-03-31T00:00:00.000Z'],
 ])('ログインして%sに、本人とみなすかは %s', async (_, expected, now) => {
   // Arrange
   const request = new Request('https://tsumiki.example/', {

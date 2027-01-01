@@ -33,3 +33,9 @@ GitHubのログインを使うために、GitHubに「tsumiki」というアプ�
 4. GitHubの画面が開くので、ログインして許可する。「tsumikiを、Claudeにつなぎますか？」と聞かれたら「つなぐ」を押す。
 
 使い続けている間は、つなぎ直さなくてかまいません。90日使わないと切れます。
+
+## 画面を開く
+
+iPhoneのSafariで https://tsumiki.toylabo.workers.dev を開き、GitHubでログインします。「最初の1回だけすること」で登録したアプリを、そのまま使います。
+
+ログインは90日もちます。開くたびに、そこから90日に延びます。iPhoneをなくしたときは、GitHubのアプリの画面で「Generate a new client secret」を押し、Cloudflareの `GITHUB_CLIENT_SECRET` を入れ替えます。前のログインは、全部使えなくなります。Claudeとのつながりは、切れません。

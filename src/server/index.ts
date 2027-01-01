@@ -2,14 +2,17 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { authorize } from './authorize'
 import { connector } from './connector'
 import { callback } from './login'
+import { home } from './screens'
 
 const DAY = 24 * 60 * 60
 
-// ログインしていなくても開けるページ
+// ログインしていない人の呼び出しも届く。記事や感想を返すのは、screens.ts の画面だけにする
 const open = {
   fetch(request, env) {
     switch (new URL(request.url).pathname) {
       case '/':
+        return home(request, env)
+      case '/health':
         return new Response('tsumikiは動いています')
       case '/authorize':
         return authorize(request, env)
