@@ -63,7 +63,7 @@ export const readLater = list('あとで読む')
 
 export const finished = list('読んだ')
 
-// 場所の最後の部分。記事なら識別子、日記なら日付
+// URLの最後の部分。例: /articles/<識別子> なら識別子、/journal/daily/2027-01-01 なら日付
 const lastPart = (request: Request) => new URL(request.url).pathname.split('/').at(-1) ?? ''
 
 export const article = forOwner(

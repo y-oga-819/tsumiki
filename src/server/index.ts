@@ -6,7 +6,7 @@ import { article, diary, finished, readLater, weeklyReview } from './screens'
 
 const DAY = 24 * 60 * 60
 
-// 場所の続きで、どの1本を読むかが決まる画面
+// URLの後ろの部分で、どの1本を読むかが決まる画面。例: /journal/daily/2027-01-01
 const PAGES = [
   { start: '/articles/', open: article },
   { start: '/journal/daily/', open: diary },
