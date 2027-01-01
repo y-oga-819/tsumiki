@@ -19,6 +19,7 @@
 | `src/server/` | サーバー。`index.ts` が入り口、`login.ts` がGitHubのログイン、`authorize.ts` がClaudeとつなぐ画面、`screens.ts` が本人の読む画面、`connector.ts` がClaudeから呼ぶツール。Claudeとのつなぎ方は `docs/connect.md` |
 | `migrations/` | 表の変更。番号の順に足していき、`main` に入ったものは書き換えない。前のサーバーがそのまま動く形にする |
 | `tests/` | テスト。`src/` と同じ並びにする |
+| `scripts/` | 写真を撮る部品 `shoot.mjs` |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
 
 ## 守ること
@@ -49,7 +50,7 @@
 - 名前の変更、整形、依存の更新のような機械的な変更は、別のPRにする。
 - 本体のコードが200行、全部で500行を超えたら、分けられないかを見直す。分けないなら、理由をPRに書く。
 - コミットは意味のある単位に分け、`feat:` `fix:` `test:` `docs:` などを付ける。
-- 見た目が変わるPRには、画面の写真を貼る。貼り方は、図書館アプリ(`y-oga-819/library-reservation`)の `docs/ui-review.md` の「4. 写真の貼り方」と同じにする。`shots/<PRの番号>` に撮る手順をpushすると、CIが撮って貼る仕組みを、最初の画面を作るPRより先に入れ、ここの説明をこのリポジトリの手順に書き換える。
+- 見た目が変わるPRには、直す前と直したあとの写真を貼る。`shots/<PRの番号>` に撮る手順をpushすると、GitHub Actionsが撮って貼る。書き方は `docs/screenshots.md`。
 - マージは本人がする。「LGTM」と書かれても、Claudeはマージしない。
 - PRに付いた本人のコメントには、必ずPRの同じ場所に、「**Claudeより**」で始めて返信する。
 
