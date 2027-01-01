@@ -123,6 +123,11 @@ test('横に動かして離しても、記事は開かない。押せば開く',
   await drag(page, '小さなアプリ', 200, 40)
   await expect(page.locator('#toast')).toBeHidden()
   expect(await shift(page, '小さなアプリ')).toBe(0)
+  await page.evaluate(() => {
+    for (const k of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'mousedown', 'click'])
+      addEventListener(k, (e) => console.log(k, (e.target as Element).className), true)
+  })
+  page.on('console', (m) => console.log('EV', m.text()))
   await row(page, '小さなアプリ').tap()
   await expect(page.locator('#toast')).toContainText('見本なので')
 })
@@ -193,4 +198,15 @@ test('指でなぞる: 縦はページが動き、横は行だけが動く @touc
   const shelf = await page.locator('.shelf').boundingBox()
   await swipe(300, (shelf?.y ?? 0) + 40, -150, 0)
   expect(await page.locator('.shelf').evaluate((e) => e.scrollLeft)).toBeGreaterThan(30)
+})
+
+test('開いた行は、もう一度押すと閉じる', async ({ page }) => {
+  await open(page, '#a')
+  await page.locator('.tab').nth(3).tap()
+  await drag(page, 'インク', 120, 60)
+  expect(await shift(page, 'インク')).toBe(92)
+  await row(page, 'インク').locator('h3').tap()
+  await page.waitForTimeout(300)
+  expect(await shift(page, 'インク')).toBe(0)
+  await expect(row(page, 'インク')).toHaveCount(1)
 })

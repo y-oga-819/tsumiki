@@ -23,14 +23,14 @@ h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
 
 /* くらべるページ */
 #compare{max-width:44rem;margin:0 auto;padding:1.25rem .75rem 4rem;display:grid;grid-template-columns:minmax(0,1fr);gap:2.25rem}
-#compare h1{font-size:1.625rem;line-height:1.35}
+#compare h1{font-size:1.625rem;line-height:1.35;word-break:auto-phrase;text-wrap:balance}
 #compare h2{font-size:1.25rem;line-height:1.5;margin-bottom:.5rem}
 #compare section>p{font-size:1rem}
 .small{font-size:.875rem!important;line-height:1.6;color:var(--quiet)}
 .seg{display:flex;gap:4px;background:var(--chosen);border-radius:12px;padding:4px;margin:.75rem 0}
 .seg button{flex:1;min-height:44px;border-radius:9px;color:var(--quiet);font-size:.9375rem;line-height:1.25}
 .seg [aria-pressed=true]{background:var(--card);color:var(--text);font-weight:600}
-.fig{background:var(--card);border-radius:28px;max-width:25rem;height:21.5rem;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+.fig{background:var(--card);border-radius:28px;max-width:25rem;height:17rem;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
 .fig .say{padding:1rem 1.125rem 0;font-size:.875rem;line-height:1.55;color:var(--quiet)}
 .groups{flex:1;display:grid;gap:4px;padding:10px 6px;align-items:end}
 .fig.top .groups{align-items:start}
@@ -141,7 +141,7 @@ ol.asks{margin:0;padding-left:1.5rem}ol.asks li{margin:.375rem 0}
   </section>
 
   <section aria-labelledby="f"><h2 id="f">2. フリック</h2>
-    <p>右は片付ける、左は消す。タスクも記事も同じ向きにします。</p>
+    <p>右は片付ける、左は消す。タスクも記事も同じ向きにします。下の2行を、左右に動かしてみてください。</p>
     <div class="seg" id="flicks"></div>
     <div class="try"><ul class="rows" id="tryrows"></ul>
       <div class="zones" aria-hidden="true"><span class="dead">端</span><span>軽く動かすと<br>ボタンが出る</span><span>半分をこえて離すと<br>そのまま動く</span><span class="dead">端</span></div></div>
@@ -210,6 +210,8 @@ const fresh=()=>{let n=0;const id=a=>a.map(x=>({...x,id:'i'+n++}));return{
     bok('夜の観測','3','あとで読む','開発','動いているサービスの見張り方。'),
     bok('伝わる図','4','あとで読む','仕事','四角と矢印だけで伝える練習帳。'),
     bok('森の地図','5','あとで読む','家族','親子で歩く森の案内。'),
+    bok('机の上の天気','0','あとで読む','学習','雲の名前を、窓から見て覚える。'),
+    bok('積み木の数学','4','あとで読む','学習','手で並べて分かる数の話。'),
     bok('短い会議','1','読んだ','仕事','15分で終わらせる進め方。','勧めたい'),
     bok('はじめての型','2','読んだ','開発','間違いを、動かす前に見つける。','よかった')]),
   x:id([
@@ -247,7 +249,7 @@ const PLANS={
   a:{t:'A',say:'することで4つに分けます。本は書影だけの棚にして、記事のカードと混ぜません。',
     groups:[['読む','read',['later','books']],['読んだ','done',['doneA','x']],['記録','note',['note','dig']],['タスク','task',['task']]],
     good:'読みかけの本と、あとで読む記事が1画面に出て、絞り込みがいらない。これから行き先が増えても、下の4つは変わらない。',
-    bad:'「Xで紹介」と「読んだ本」は、もう1回押す。本の棚の分、最初に見える記事が1枚ほど減る。'},
+    bad:'「Xで紹介」と「読んだ本」は、もう1回押す。本の棚の分、最初に見える記事が2枚ほど減る。'},
   b:{t:'B',say:'今の名前のまま、よく使う4つを下に出し、残りは「その他」に入れます。',
     groups:[['あとで読む','later',['later']],['本','book',['books']],['日記','note',['note']],['タスク','task',['task']],['その他','more',['doneA','dig','x']]],
     good:'名前が変わらないので、覚え直しがいらない。本と記事も混ざらない。',
@@ -372,7 +374,8 @@ addEventListener('pointermove',e=>{
   g.li.querySelector('.front').style.transform=`translateX(${dx}px)`})
 const end=e=>{
   if(!g||e.pointerId!==g.id)return
-  const{li,on,dx}=g;g=null;if(!on)return
+  const{li,on,dx}=g;g=null
+  if(!on){if(opened===li&&!e.target.closest?.('.under')){shut();swallow=true;setTimeout(()=>swallow=false,350)}return}
   swallow=true;setTimeout(()=>swallow=false,350)
   const armed=li.classList.contains('armed');li.classList.remove('drag','armed')
   if(e.type==='pointerup'&&armed){opened=null;act(li,li.dataset.side);return}
