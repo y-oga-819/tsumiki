@@ -111,7 +111,7 @@ test('Claudeではない名乗りでトークンを求めても、KVには何も
   expect(await env.OAUTH_KV.list()).toMatchObject({ keys: before.keys })
 })
 
-test('本人だという印を書き換えると、GitHubのログインからやり直しになる', async () => {
+test('セッションを書き換えると、GitHubのログインからやり直しになる', async () => {
   // Arrange
   const forged = `__Host-owner=${Date.now() + 60_000}.${'0'.repeat(64)}`
 

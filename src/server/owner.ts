@@ -3,14 +3,14 @@ import { cookie, readCookie } from './cookie'
 
 type Env = Cloudflare.Env
 
-// 本人がログインしたという印。期限と、それを書き換えられないようにする署名
-type OwnerProof = { expiresAt: number; signature: Uint8Array<ArrayBuffer> }
+// ログインのセッション。期限と、それを書き換えられないようにする署名
+type Session = { expiresAt: number; signature: Uint8Array<ArrayBuffer> }
 
 const TEN_MINUTES = 10 * 60
 
 const encode = (text: string) => new TextEncoder().encode(text)
 
-// GitHubの鍵を知らないと作れない印。鍵を取り替えると、前の印は全部使えなくなる
+// GitHubの鍵を知らないと作れない署名。鍵を取り替えると、前のセッションは全部使えなくなる
 const signingKey = (env: Env) =>
   crypto.subtle.importKey(
     'raw',
@@ -33,22 +33,31 @@ export const ownerCookie = async (env: Env, now: Date) => {
   return cookie('owner', `${expiresAt}.${new Uint8Array(signature).toHex()}`, TEN_MINUTES)
 }
 
-// cookieに入れた印を読み解く。形が違えば null
-const readProof = (request: Request) =>
-  andThen(([, expiresAt = '', signature = '']: RegExpExecArray): OwnerProof => ({
+// cookieに入れたセッションを読み解く。形が違えば null
+const readSession = (request: Request) =>
+  andThen(([, expiresAt = '', signature = '']: RegExpExecArray): Session => ({
     expiresAt: Number(expiresAt),
     signature: Uint8Array.fromHex(signature),
   }))(/^(\d+)\.([0-9a-f]{64})$/.exec(readCookie(request, 'owner') ?? ''))
 
-const isSigned = async (env: Env, proof: OwnerProof) =>
-  crypto.subtle.verify(
+// 期限が切れていれば null
+const notExpired = (now: Date) => (session: Session) =>
+  session.expiresAt > now.getTime() ? session : null
+
+// tsumikiが付けた署名でなければ null
+const signedBy = (env: Env) => async (session: Session) =>
+  (await crypto.subtle.verify(
     'HMAC',
     await signingKey(env),
-    proof.signature,
-    statement(env, proof.expiresAt),
-  )
+    session.signature,
+    statement(env, session.expiresAt),
+  ))
+    ? session
+    : null
 
-export const isOwner = async (request: Request, env: Env, now: Date) => {
-  const proof = readProof(request)
-  return proof !== null && proof.expiresAt > now.getTime() && isSigned(env, proof)
-}
+// 読めたか、期限の内か、署名が合うかを、順に確かめる。1つでも外れたら、あとは確かめない
+export const isOwner = (request: Request, env: Env, now: Date) =>
+  Promise.resolve(readSession(request))
+    .then(andThen(notExpired(now)))
+    .then(andThen(signedBy(env)))
+    .then((session) => session !== null)
