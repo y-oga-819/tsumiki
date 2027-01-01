@@ -1,0 +1,40 @@
+name: reply
+# PRのコメントへのClaudeの返信を、GitHub Actionsの名前(github-actions)で書く。
+# Approveは本人だけがする。ここにApproveする処理を足さない
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PRの番号
+        required: true
+        type: string
+      comment:
+        description: 返信するコメントの番号。コードの行に付いたコメントだけ。空なら、PRの会話に書く
+        type: string
+      body:
+        required: true
+        type: string
+  # mainに入る前に、workflowがあることをGitHubに知らせるため。ふだん使う形では消す
+  push:
+    branches: [chore/try-bot-pr-2]
+permissions:
+  contents: read
+jobs:
+  reply:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: 返信を書く
+        # 番号は数字だけに限る。本文は、シェルの文に埋め込まず、JSONのまま渡す
+        run: |
+          [[ $PR =~ ^[1-9][0-9]*$ && $COMMENT =~ ^[0-9]*$ ]] || { echo "::error::番号は数字だけにしてください"; exit 1; }
+          path=${COMMENT:+pulls/$PR/comments/$COMMENT/replies}
+          jq '.inputs | {body}' "$GITHUB_EVENT_PATH" |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/${path:-issues/$PR/comments}" --input - --jq .html_url
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          COMMENT: ${{ inputs.comment }}
