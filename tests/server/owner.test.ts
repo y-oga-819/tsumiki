@@ -35,3 +35,17 @@ test.each([
   // Assert
   expect(result).toBe(false)
 })
+
+test('署名は本物でも、期限を書き換えたセッションでは、本人とみなさない', async () => {
+  // Arrange
+  const cookie = await ownerCookie(env, loggedInAt)
+  const request = new Request('https://tsumiki.example/', {
+    headers: { cookie: cookie.replace(/owner=\d+/, 'owner=9999999999999') },
+  })
+
+  // Act
+  const result = await isOwner(request, env, loggedInAt)
+
+  // Assert
+  expect(result).toBe(false)
+})

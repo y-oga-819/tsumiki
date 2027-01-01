@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { none, some } from '../../src/option'
 import { newImageId } from '../../src/domain/image-id'
 import { findImage } from '../../src/server/images'
 import { uploadUrl } from '../../src/server/upload'
@@ -23,9 +24,10 @@ test('Claudeが作ったURLに画像を送ると、中身が変わらずにし�
   // Assert
   expect(response.status).toBe(201)
   expect(await response.text()).toBe(`/images/${imageId}`)
-  const found = await findImage(env.IMAGES, imageId)
-  expect(found?.type).toBe('image/png')
-  expect(new Uint8Array(await new Response(found?.bytes).arrayBuffer())).toEqual(PNG)
+  const found = await findImage(env.IMAGES, imageId).map((image) =>
+    new Response(image.bytes).bytes().then((bytes) => ({ type: image.type, bytes })),
+  )
+  expect(found).toEqual(some({ type: 'image/png', bytes: PNG }))
 })
 
 test('Claudeがツールを呼ぶと、頼んだ枚数の分だけ、送れるURLができる', async () => {
@@ -86,5 +88,5 @@ test.each([
 
   // Assert
   expect(response.status).toBe(status)
-  expect(await findImage(env.IMAGES, imageId)).toBeNull()
+  expect(await findImage(env.IMAGES, imageId)).toEqual(none)
 })

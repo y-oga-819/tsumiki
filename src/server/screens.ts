@@ -6,7 +6,6 @@ import { toImageId } from '../domain/image-id'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
-import { Option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
 import { bookList } from '../view/book-list'
@@ -154,21 +153,20 @@ export const book = pageForOwner((request, env) =>
 )
 
 // 文章の中に出す画像
-export const image = onlyForOwner(
-  (request, env) =>
-    Option.chain(toImageId(lastPart(request)))
-      .andThen((id) => findImage(env.IMAGES, id))
-      .andThen(
-        (found) =>
-          new Response(found.bytes, {
-            headers: {
-              'content-type': found.type,
-              // 中身を見て、ほかの種類のファイルとして開き直させない
-              'x-content-type-options': 'nosniff',
-              // 同じURLの画像は変わらないので、1度読んだら、次からは本人のブラウザの中のものを使う
-              'cache-control': 'private, max-age=31536000, immutable',
-            },
-          }),
-      )
-      .orElse(() => new Response('この画像はありません', { status: 404 })).value,
+export const image = onlyForOwner((request, env) =>
+  toImageId(lastPart(request))
+    .asyncAndThen((id) => findImage(env.IMAGES, id))
+    .map(
+      (found) =>
+        new Response(found.bytes, {
+          headers: {
+            'content-type': found.type,
+            // 中身を見て、ほかの種類のファイルとして開き直させない
+            'x-content-type-options': 'nosniff',
+            // 同じURLの画像は変わらないので、1度読んだら、次からは本人のブラウザの中のものを使う
+            'cache-control': 'private, max-age=31536000, immutable',
+          },
+        }),
+    )
+    .unwrapOrElse(() => new Response('この画像はありません', { status: 404 })),
 )

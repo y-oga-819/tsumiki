@@ -4,7 +4,7 @@ import { html, type Html } from '../html'
 
 // tsumikiにしまった画像のURLか
 const isOurImage = (url: string) =>
-  url.startsWith('/images/') && toImageId(url.slice('/images/'.length)) !== null
+  url.startsWith('/images/') && toImageId(url.slice('/images/'.length)).some
 
 // しまった画像だけを、絵として出す。押すと、画像だけを大きく開ける
 // ほかのサイトの画像は、開いただけで読みに行ってしまうので、リンクにする

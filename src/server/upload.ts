@@ -29,16 +29,15 @@ const onlyPut = (request: Request): Result<Request, 'notPut'> =>
   request.method === 'PUT' ? ok(request) : fail('notPut')
 
 const readPermit = (request: Request): Result<Permit, 'notPermitted'> => {
-  // どちらも2回以上使うので、つながずに名前を付けて持つ
+  // 3回使うので、つながずに名前を付けて持つ
   const url = new URL(request.url)
-  const id = toImageId(url.pathname.split('/').at(-1) ?? '')
-  return id === null
-    ? fail('notPermitted')
-    : ok({
-        id,
-        expiresAt: Number(url.searchParams.get('expires')),
-        signature: url.searchParams.get('signature') ?? '',
-      })
+  return toImageId(url.pathname.split('/').at(-1) ?? '')
+    .okOr('notPermitted')
+    .map((id) => ({
+      id,
+      expiresAt: Number(url.searchParams.get('expires')),
+      signature: url.searchParams.get('signature') ?? '',
+    }))
 }
 
 const notExpired =
@@ -48,9 +47,11 @@ const notExpired =
 
 const signedBy =
   (env: Env) =>
-  (permit: Permit): Promise<Result<Permit, 'notPermitted'>> =>
-    isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
-      valid ? ok(permit) : fail('notPermitted'),
+  (permit: Permit): AsyncResult<Permit, 'notPermitted'> =>
+    AsyncResult.from(
+      isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
+        valid ? ok(permit) : fail('notPermitted'),
+      ),
     )
 
 const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, 'tooLarge'> =>
@@ -58,16 +59,15 @@ const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, 'tooLarge'> =>
 
 type Image = { type: ImageType; bytes: ArrayBuffer }
 
-const readImage = (bytes: ArrayBuffer): Result<Image, 'notImage'> => {
-  // 調べるときと、返すときの両方に使うので、名前を付けて持つ
-  const type = imageTypeOf(bytes)
-  return type === null ? fail('notImage') : ok({ type, bytes })
-}
+const readImage = (bytes: ArrayBuffer): Result<Image, 'notImage'> =>
+  imageTypeOf(bytes)
+    .okOr('notImage')
+    .map((type) => ({ type, bytes }))
 
 const saveAs =
   (env: Env, id: ImageId) =>
-  (image: Image): Promise<Result<ImageId, never>> =>
-    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id))
+  (image: Image): AsyncResult<ImageId, never> =>
+    AsyncResult.from(saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id)))
 
 const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
   AsyncResult.from(request.arrayBuffer().then(notTooLarge))
