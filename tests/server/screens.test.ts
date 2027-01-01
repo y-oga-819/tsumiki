@@ -10,6 +10,8 @@ import { createDigest } from '../../src/domain/digest'
 import { newDigestId } from '../../src/domain/digest-id'
 import { addDigest } from '../../src/server/digests'
 import { addJournalEntry } from '../../src/server/journal'
+import { newTaskId } from '../../src/domain/task-id'
+import { addTask } from '../../src/server/tasks'
 import { isOwner, ownerCookie } from '../../src/server/owner'
 import { comeBackFromGitHub, openBrowser, standInForOthers } from './claude'
 
@@ -329,4 +331,43 @@ test.each([
 
   // Assert
   expect((await response.text()).includes('一覧に並ぶ本')).toBe(expected)
+})
+
+test.each([
+  ['/tasks', ['Macでするタスク', 'iPhoneでするタスク']],
+  ['/tasks/mac', ['Macでするタスク']],
+  ['/tasks/finished', ['終わらせたタスク']],
+])('%s を開くと、%j が並ぶ', async (path, titles) => {
+  // Arrange
+  const task = { memo: null, dueOn: null, needsMac: false, finishedAt: null }
+  await addTask(env.DB, {
+    ...task,
+    id: newTaskId(),
+    title: 'iPhoneでするタスク',
+    addedAt: '2026-12-01T00:00:00.000Z',
+  })
+  await addTask(env.DB, {
+    ...task,
+    id: newTaskId(),
+    title: 'Macでするタスク',
+    needsMac: true,
+    addedAt: '2026-12-02T00:00:00.000Z',
+  })
+  await addTask(env.DB, {
+    ...task,
+    id: newTaskId(),
+    title: '終わらせたタスク',
+    addedAt: '2026-12-03T00:00:00.000Z',
+    finishedAt: '2026-12-31T00:00:00.000Z',
+  })
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example${path}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  // 終わらせたタスクは、同じ題名でも3つ入るので、重なりを除いて見る
+  const shown = [...(await response.text()).matchAll(/<h2>(.+)<\/h2>/g)].map((found) => found[1])
+  expect([...new Set(shown)]).toEqual(titles)
 })

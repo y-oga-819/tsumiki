@@ -19,3 +19,7 @@ export const toDay = (text: string): Option<Day> => {
 
 // 時刻のない日付は、世界標準時の0時として読まれるので、曜日も世界標準時で見る
 export const isSunday = (day: string): boolean => new Date(day).getUTCDay() === 0
+
+// 何日たったか。同じ日なら0。時刻は見ないので、夜に足したタスクも、次の朝には1日になる
+export const daysBetween = (from: Day, to: Day): number =>
+  (Date.parse(to) - Date.parse(from)) / (24 * 60 * 60 * 1000)

@@ -1,6 +1,6 @@
 import { toArticleId } from '../domain/article-id'
 import { toBookId } from '../domain/book-id'
-import { toDay } from '../domain/day'
+import { dayInJapan, toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
 import type { BookReading } from '../domain/book'
@@ -14,6 +14,7 @@ import { digestList } from '../view/digest-list'
 import { digestPage } from '../view/digest-page'
 import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
+import { taskList } from '../view/task-list'
 import { ALL, findArticle, listArticles } from './articles'
 import { findBook, listBooks } from './books'
 import { findDigest, listDigests } from './digests'
@@ -22,6 +23,7 @@ import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
+import { listTasks } from './tasks'
 
 type Env = Cloudflare.Env
 
@@ -157,6 +159,27 @@ export const book = pageForOwner((request, env) =>
     .map((found) => ({ body: bookPage(found), status: 200 }))
     .unwrapOrElse(() => ({ body: html`<p>この本はありません。</p>`, status: 404 })),
 )
+
+// 画面の切り替えの名前と、そこで読むタスク
+const TASKS_TO_READ = {
+  すべて: { state: '残っている', onlyNeedsMac: false },
+  Macが要る: { state: '残っている', onlyNeedsMac: true },
+  終わった: { state: '終わった', onlyNeedsMac: false },
+} as const
+
+const tasksOf = (chosen: keyof typeof TASKS_TO_READ): OpenPage =>
+  pageForOwner((_, env) =>
+    listTasks(env.DB, TASKS_TO_READ[chosen], LIMIT).then((found) => ({
+      body: taskList(chosen, found, dayInJapan(new Date())),
+      status: 200,
+    })),
+  )
+
+export const tasks = tasksOf('すべて')
+
+export const tasksOnMac = tasksOf('Macが要る')
+
+export const finishedTasks = tasksOf('終わった')
 
 // 文章の中に出す画像
 export const image = onlyForOwner((request, env) =>
