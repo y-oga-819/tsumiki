@@ -1,7 +1,7 @@
 import type { Article } from './article'
 import { changeText, type TextChange, type TextChangeRefusal } from './change-text'
 import type { DigestId } from './digest-id'
-import { ok, type Result } from '../result'
+import { Result } from '../result'
 
 // 1つのテーマについて、Claudeが整理した文章
 export type Digest = {
@@ -37,10 +37,7 @@ export const changeBody = (
   digest: Digest,
   change: TextChange,
   now: Date,
-): Result<Digest, TextChangeRefusal> => {
-  const body = changeText(digest.body, change)
-  // Result.chain は待つ処理をつなぐもので、ここは計算だけなので、つながない
-  if (!body.ok) return body
-  if (body.value === digest.body) return ok(digest)
-  return ok({ ...digest, body: body.value, updatedAt: now.toISOString() })
-}
+): Result<Digest, TextChangeRefusal> =>
+  Result.chainSync(changeText(digest.body, change)).map((body) =>
+    body === digest.body ? digest : { ...digest, body, updatedAt: now.toISOString() },
+  ).value
