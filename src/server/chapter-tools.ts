@@ -10,11 +10,13 @@ import { addChapterThoughts } from './chapters'
 // どの章に書くか
 const PLACE = {
   id: BOOK_ID,
-  position: z
-    .int()
-    .min(1)
-    .describe('章の番号。read_book が返す position。「第3章」が4番目のこともある'),
-  title: TEXT.describe('章の題名。read_book が返すものを、そのまま写す'),
+  chapter: z.object({
+    position: z
+      .int()
+      .min(1)
+      .describe('章の番号。read_book が返す position。「第3章」が4番目のこともある'),
+    title: TEXT.describe('章の題名。read_book が返すものを、そのまま写す'),
+  }),
 }
 
 const NO_CHAPTER =

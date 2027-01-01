@@ -36,10 +36,10 @@ test('章の感想を書くと、その章だけに入り、本は「読んで�
   const book = await addBookWith()
 
   // Act
-  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+  const written = await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Assert
-  expect(written).toEqual({ id: book.id, ...FIRST, ...notes })
+  expect(written).toEqual({ id: book.id, chapter: { ...FIRST, ...notes } })
   expect(await findBook(env.DB, book.id)).toEqual({
     ...book,
     reading: { state: '読んでいる' },
@@ -55,10 +55,10 @@ test('感想の空白や改行は、そのまま残す', async () => {
   const thoughts = '  - 1行目\n\n\n2行目。 \n'
 
   // Act
-  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes, thoughts })
+  const written = await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST, thoughts })
 
   // Assert
-  expect(written?.thoughts).toBe(thoughts)
+  expect(written?.chapter.thoughts).toBe(thoughts)
 })
 
 test.each([
@@ -76,13 +76,13 @@ test.each([
 ])('%s', async (_, arrived, expected) => {
   // Arrange
   const book = await addBookWith()
-  await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+  await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Act
-  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...arrived })
+  const written = await addChapterThoughts(env.DB, book.id, { ...arrived, chapter: FIRST })
 
   // Assert
-  expect(written).toEqual({ id: book.id, ...FIRST, ...expected })
+  expect(written).toEqual({ id: book.id, chapter: { ...FIRST, ...expected } })
 })
 
 test('同時に届いた感想は、どちらも残る', async () => {
@@ -92,7 +92,7 @@ test('同時に届いた感想は、どちらも残る', async () => {
   // Act
   await Promise.all(
     ['朝の感想', '夜の感想'].map((thoughts) =>
-      addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes, thoughts }),
+      addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST, thoughts }),
     ),
   )
 
@@ -107,7 +107,7 @@ test('同じ題名の章が2つあっても、番号の合うほうだけに書�
   const book = await addBookWith()
 
   // Act
-  await addChapterThoughts(env.DB, book.id, { ...notes, position: 4, title: 'まとめ' })
+  await addChapterThoughts(env.DB, book.id, { ...notes, chapter: { position: 4, title: 'まとめ' } })
 
   // Assert
   const found = await findBook(env.DB, book.id)
@@ -124,7 +124,10 @@ test('番号と題名が違う章を指していれば、章にも本にも何�
   const book = await addBookWith()
 
   // Act
-  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes, position: 1 })
+  const written = await addChapterThoughts(env.DB, book.id, {
+    ...notes,
+    chapter: { ...FIRST, position: 1 },
+  })
 
   // Assert
   expect(written).toBeNull()
@@ -136,7 +139,7 @@ test('見送った本でも、章の感想を書くと「読んでいる」に�
   const book = await addBookWith('見送り')
 
   // Act
-  await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+  await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Assert
   expect((await findBook(env.DB, book.id))?.reading).toEqual({ state: '読んでいる' })
@@ -154,7 +157,7 @@ test('読んだ本の章に感想を足しても、「読んだ」と全体の�
   await addBook(env.DB, book)
 
   // Act
-  await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+  await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Assert
   expect((await findBook(env.DB, book.id))?.reading).toEqual(reading)

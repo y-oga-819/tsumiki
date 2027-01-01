@@ -1,5 +1,6 @@
-import type { Book, Chapter } from '../domain/book'
+import type { Chapter } from '../domain/book'
 import type { BookId } from '../domain/book-id'
+import { Option } from '../option'
 import { appendThoughts } from './append-thoughts'
 
 // 章を1つに決めるもの。番号だけだと、「はじめに」を数えるかで、となりの章に書くことがある。
@@ -12,34 +13,40 @@ export type ChapterPlace = Pick<Chapter, 'title'> & {
 // 章を読んで残すもの。null の項目は、前のまま変えない
 export type ChapterNotes = Pick<Chapter, 'thoughts' | 'readOn' | 'pages'>
 
-// 書いたあとの章。id は、章ではなく本の識別子
-type WrittenChapter = Pick<Book, 'id'> & ChapterPlace & ChapterNotes
-
 // 章の感想、読み終えた日、ページを書き、本を「読んでいる」にする。読んだ本は「読んだ」のまま変えない
-// 番号と題名の両方が合う章がなければ、何も書かずに null
+// 番号と題名の両方が合う章がなければ、何も書かずに null。返す id は、本の識別子
 export const addChapterThoughts = (
   db: D1Database,
   id: BookId,
-  written: ChapterPlace & ChapterNotes,
-): Promise<WrittenChapter | null> =>
-  db
-    .batch<WrittenChapter>([
-      db
-        .prepare(
-          `UPDATE chapters SET
-             thoughts = ${appendThoughts('?4')},
-             read_on = coalesce(?5, read_on),
-             pages = coalesce(?6, pages)
-           WHERE book_id = ?1 AND position = ?2 AND title = ?3
-           RETURNING book_id AS id, position, title, thoughts, read_on AS readOn, pages`,
-        )
-        .bind(id, written.position, written.title, written.thoughts, written.readOn, written.pages),
-      db
-        .prepare(
-          `UPDATE books SET state = '読んでいる'
-           WHERE id = ?1 AND state IN ('あとで読む', '見送り')
-             AND EXISTS (SELECT 1 FROM chapters WHERE book_id = ?1 AND position = ?2 AND title = ?3)`,
-        )
-        .bind(id, written.position, written.title),
-    ])
-    .then(([updated]) => updated?.results[0] ?? null)
+  written: ChapterNotes & { chapter: ChapterPlace },
+) =>
+  Option.chain(
+    db
+      .batch<ChapterPlace & ChapterNotes>([
+        db
+          .prepare(
+            `UPDATE chapters SET
+               thoughts = ${appendThoughts('?4')},
+               read_on = coalesce(?5, read_on),
+               pages = coalesce(?6, pages)
+             WHERE book_id = ?1 AND position = ?2 AND title = ?3
+             RETURNING position, title, thoughts, read_on AS readOn, pages`,
+          )
+          .bind(
+            id,
+            written.chapter.position,
+            written.chapter.title,
+            written.thoughts,
+            written.readOn,
+            written.pages,
+          ),
+        db
+          .prepare(
+            `UPDATE books SET state = '読んでいる'
+             WHERE id = ?1 AND state IN ('あとで読む', '見送り')
+               AND EXISTS (SELECT 1 FROM chapters WHERE book_id = ?1 AND position = ?2 AND title = ?3)`,
+          )
+          .bind(id, written.chapter.position, written.chapter.title),
+      ])
+      .then(([updated]) => updated?.results[0] ?? null),
+  ).andThen((chapter) => ({ id, chapter })).value

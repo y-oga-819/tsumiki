@@ -23,6 +23,8 @@ const addBook = () =>
     chapters: [{ title: 'はじめに' }, { title: '第1章' }],
   }).then((text) => /tsumiki\.example\/books\/([\da-f-]+)/.exec(text)?.[1] ?? '')
 
+const FIRST = { position: 2, title: '第1章' }
+
 const thoughts = { thoughts: '作り物の感想', readOn: '2027-01-01', pages: null }
 
 test('read_book が返した番号と題名で、章に感想を書ける', async () => {
@@ -31,7 +33,7 @@ test('read_book が返した番号と題名で、章に感想を書ける', asyn
   const read = await call('read_book', { id })
 
   // Act
-  const text = await call('add_chapter_thoughts', { id, position: 2, title: '第1章', ...thoughts })
+  const text = await call('add_chapter_thoughts', { id, chapter: FIRST, ...thoughts })
 
   // Assert
   expect(read).toContain(String.raw`\"position\":2,\"title\":\"第1章\"`)
@@ -40,8 +42,8 @@ test('read_book が返した番号と題名で、章に感想を書ける', asyn
 })
 
 test.each([
-  ['番号と題名が合わない章', { position: 1, title: '第1章' }],
-  ['ない本の章', { id: newBookId(), position: 2, title: '第1章' }],
+  ['番号と題名が合わない章', { chapter: { ...FIRST, position: 1 } }],
+  ['ない本の章', { id: newBookId(), chapter: FIRST }],
 ])('%sには書かず、確かめ方を返す', async (_, wrong) => {
   // Arrange
   const id = await addBook()
@@ -55,7 +57,7 @@ test.each([
 
 test('空の感想は、書かずに断る', async () => {
   // Arrange
-  const asked = { id: await addBook(), position: 2, title: '第1章', ...thoughts, thoughts: ' ' }
+  const asked = { id: await addBook(), chapter: FIRST, ...thoughts, thoughts: ' ' }
 
   // Act
   const text = await call('add_chapter_thoughts', asked)
