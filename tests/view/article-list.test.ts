@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { articleList } from '../../src/view/article-list'
 
 const item = {
+  id: 'aaaaaaaa-0000-4000-8000-000000000000',
   title: '作り物の記事',
   url: 'https://example.com/posts/1',
   genre: '開発',
@@ -16,7 +17,7 @@ test('記事の題名、概要、サイト、ジャンル、日本の日付を�
   const list = articleList('あとで読む', { articles: [item], hasMore: false }).html
 
   // Assert
-  expect(list).toContain('作り物の記事')
+  expect(list).toContain(`<a href="/articles/${item.id}">作り物の記事</a>`)
   expect(list).toContain('作り物の概要')
   expect(list).toContain('example.com、開発、2027年1月2日に追加')
 })

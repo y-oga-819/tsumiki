@@ -2,14 +2,15 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { authorize } from './authorize'
 import { connector } from './connector'
 import { callback } from './login'
-import { finished, readLater } from './screens'
+import { article, finished, readLater } from './screens'
 
 const DAY = 24 * 60 * 60
 
 // ログインしていない人の呼び出しも届く。記事や感想を返すのは、screens.ts の画面だけにする
 const open = {
   fetch(request, env) {
-    switch (new URL(request.url).pathname) {
+    const pathname = new URL(request.url).pathname
+    switch (pathname) {
       case '/':
         return readLater(request, env)
       case '/finished':
@@ -21,7 +22,9 @@ const open = {
       case '/callback':
         return callback(request, env)
       default:
-        return new Response('見つかりません', { status: 404 })
+        return pathname.startsWith('/articles/')
+          ? article(request, env)
+          : new Response('見つかりません', { status: 404 })
     }
   },
 } satisfies ExportedHandler<Cloudflare.Env>
