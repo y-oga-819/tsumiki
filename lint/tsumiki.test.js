@@ -2,8 +2,9 @@ import { describe, it } from 'node:test'
 import { RuleTester } from 'oxlint/plugins-dev'
 import tsumiki from './tsumiki.js'
 
-RuleTester.describe = describe
-RuleTester.it = it
+// node:test の describe と it は Promise を返すが、終わりはテストを動かす側が待つ
+RuleTester.describe = (name, run) => void describe(name, run)
+RuleTester.it = (name, run) => void it(name, run)
 
 const check = (rule, cases) =>
   new RuleTester().run(rule, tsumiki.rules[rule], {
