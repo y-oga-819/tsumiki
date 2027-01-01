@@ -5,7 +5,7 @@
   "options": {
     "typeAware": true
   },
-  // 初めから付いている決まりは使わず、CLAUDE.md に書いた4つだけを止める
+  // 初めから付いている決まりは使わず、CLAUDE.md に書いた5つだけを止める
   "categories": {
     "correctness": "off"
   },
@@ -20,6 +20,12 @@
       "rules": {
         "tsumiki/no-mutation": "error",
         "tsumiki/await-with-reason": "error"
+      }
+    },
+    {
+      "files": ["src/server/**/*.ts"],
+      "rules": {
+        "typescript/explicit-module-boundary-types": "error"
       }
     }
   ]

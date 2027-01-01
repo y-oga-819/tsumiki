@@ -77,10 +77,13 @@ export const BOOK_ID = z.uuid().describe('list_books や add_book が返した i
 // 本に、画面で開くURLを付ける。会話で話すときに、リンクにできる
 export const withPage =
   (site: string) =>
-  <T extends Pick<Book, 'id'>>(book: T) => ({ page: `${site}/books/${book.id}`, ...book })
+  <T extends Pick<Book, 'id'>>(book: T): { page: string } & T => ({
+    page: `${site}/books/${book.id}`,
+    ...book,
+  })
 
 // 本を読み書きするツールを、コネクタに足す
-export const registerBookTools = (connector: McpServer, site: string) => {
+export const registerBookTools = (connector: McpServer, site: string): void => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
     'add_book',

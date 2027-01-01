@@ -23,7 +23,7 @@ const NO_CHAPTER =
   'この番号と題名の章はありません。read_book で、章の番号と題名を確かめてください。章が1つもない本には、先に add_chapters で目次を足してください'
 
 // 本の章に書くツールを、コネクタに足す
-export const registerChapterTools = (connector: McpServer, site: string) => {
+export const registerChapterTools = (connector: McpServer, site: string): void => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
     'add_chapter_thoughts',

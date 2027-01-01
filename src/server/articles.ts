@@ -129,7 +129,11 @@ export type ArticleFilter = {
 }
 
 // 一覧で読む分だけを返す。全部は、1本ずつ findArticle で読む
-export const listArticles = (db: D1Database, filter: ArticleFilter, limit: number) =>
+export const listArticles = (
+  db: D1Database,
+  filter: ArticleFilter,
+  limit: number,
+): Promise<{ articles: ArticleListItem[]; hasMore: boolean }> =>
   db
     .prepare(
       `SELECT id, title, url, genre, found_by AS foundBy, summary, state, rating, added_at AS addedAt
@@ -153,7 +157,7 @@ export const listArticles = (db: D1Database, filter: ArticleFilter, limit: numbe
       hasMore: found.results.length > limit,
     }))
 
-export const findArticle = (db: D1Database, id: ArticleId) =>
+export const findArticle = (db: D1Database, id: ArticleId): Option<Article | null> =>
   Option.chain(
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
   ).andThen(toArticle)
@@ -189,7 +193,12 @@ export const editGuide = (
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 
 // 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ null
-export const addThoughts = (db: D1Database, id: ArticleId, written: NewThoughts, today: Day) =>
+export const addThoughts = (
+  db: D1Database,
+  id: ArticleId,
+  written: NewThoughts,
+  today: Day,
+): Option<Article | null> =>
   Option.chain(
     db
       .prepare(
@@ -211,7 +220,7 @@ export const rateArticle = (
   db: D1Database,
   id: ArticleId,
   rating: NonNullable<Finished['rating']>,
-) =>
+): Option<Article | null> =>
   Option.chain(
     db
       .prepare(

@@ -57,7 +57,10 @@ export const findDigest = (db: D1Database, id: DigestId): Promise<Digest | null>
   db.prepare(`SELECT ${LIST_COLUMNS}, body FROM digests WHERE id = ?`).bind(id).first<Digest>()
 
 // 最後に直したのが新しい順に読む
-export const listDigests = (db: D1Database, limit: number) =>
+export const listDigests = (
+  db: D1Database,
+  limit: number,
+): Promise<{ digests: DigestListItem[]; hasMore: boolean }> =>
   db
     .prepare(`SELECT ${LIST_COLUMNS} FROM digests ORDER BY updated_at DESC, id DESC LIMIT ?`)
     // 続きがあるかを知るために、1本多く読む

@@ -21,7 +21,7 @@ const withPage =
   })
 
 // 日記と週報を読み書きするツールを、コネクタに足す
-export const registerJournalTools = (connector: McpServer, site: string) => {
+export const registerJournalTools = (connector: McpServer, site: string): void => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
     'add_journal_entry',

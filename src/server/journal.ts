@@ -49,7 +49,7 @@ export const listJournal = (
   db: D1Database,
   kind: JournalEntry['kind'] | typeof ALL,
   limit: number,
-) =>
+): Promise<{ entries: JournalListItem[]; hasMore: boolean }> =>
   db
     .prepare(
       `SELECT ${LIST_COLUMNS} FROM journal

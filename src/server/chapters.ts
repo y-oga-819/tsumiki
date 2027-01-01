@@ -19,7 +19,7 @@ export const addChapterThoughts = (
   db: D1Database,
   id: BookId,
   written: ChapterNotes & { chapter: ChapterPlace },
-) =>
+): Promise<{ id: BookId; chapter: ChapterPlace & ChapterNotes } | null> =>
   Option.chain(
     db
       .batch<ChapterPlace & ChapterNotes>([
@@ -57,7 +57,7 @@ export const writeChapterSummary = (
   db: D1Database,
   id: BookId,
   written: { chapter: ChapterPlace; summary: string },
-) =>
+): Promise<{ id: BookId; chapter: ChapterPlace & { summary: string } } | null> =>
   Option.chain(
     db
       .prepare(

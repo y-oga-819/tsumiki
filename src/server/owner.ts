@@ -12,7 +12,7 @@ const NINETY_DAYS = 90 * 24 * 60 * 60
 const statement = (env: Env, expiresAt: number) => `${env.OWNER_GITHUB_ID}:${expiresAt}`
 
 // 本人がログインしたことを、ブラウザに覚えさせる。サーバーには何も書かない
-export const ownerCookie = (env: Env, now: Date) => {
+export const ownerCookie = (env: Env, now: Date): Promise<string> => {
   // 署名する文とcookieの両方に入れるので、つながずに名前を付けて持つ
   const expiresAt = now.getTime() + NINETY_DAYS * 1000
   return sign(env, 'owner', statement(env, expiresAt)).then((signature) =>
@@ -40,7 +40,7 @@ const signedBy = (env: Env) => (session: Session) =>
   )
 
 // 読めたか、期限の内か、署名が合うかを、順に確かめる。1つでも外れたら、あとは確かめない
-export const isOwner = (request: Request, env: Env, now: Date) =>
+export const isOwner = (request: Request, env: Env, now: Date): Promise<boolean> =>
   readSession(request)
     .andThen(notExpired(now))
     .andThen(signedBy(env))

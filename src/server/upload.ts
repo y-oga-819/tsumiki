@@ -16,7 +16,7 @@ type Permit = { id: ImageId; expiresAt: number; signature: string }
 const statement = (permit: Pick<Permit, 'id' | 'expiresAt'>) => `${permit.id}:${permit.expiresAt}`
 
 // 画像を1枚だけ、10分の間だけ送れるURL。知っている人なら誰でも送れるので、本人のClaudeにだけ渡す
-export const uploadUrl = (env: Env, site: string, id: ImageId, now: Date) => {
+export const uploadUrl = (env: Env, site: string, id: ImageId, now: Date): Promise<string> => {
   // 署名する文とURLの両方に入れるので、つながずに名前を付けて持つ
   const expiresAt = now.getTime() + TEN_MINUTES
   return sign(env, 'upload', statement({ id, expiresAt })).then(
@@ -86,7 +86,7 @@ const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
     .andThen(saveAs(env, permit.id)).value
 
 // Claudeが送ってきた画像をしまう。中身を読むのは、tsumikiが作ったURLだと分かってから
-export const receiveUpload = (request: Request, env: Env) =>
+export const receiveUpload = (request: Request, env: Env): Promise<Response> =>
   Result.chain(onlyPut(request))
     .andThen(readPermit)
     .andThen(notExpired(new Date()))
