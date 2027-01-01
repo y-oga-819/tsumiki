@@ -4,7 +4,6 @@ import { z } from 'zod'
 import type { Day } from '../domain/article'
 import { isSunday, toDay } from '../domain/day'
 import { JOURNAL_KINDS, type JournalEntry } from '../domain/journal'
-import { Option } from '../option'
 import { journalPath } from '../view/journal-path'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
@@ -86,10 +85,10 @@ export const registerJournalTools = (connector: McpServer, site: string): void =
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toDay(asked.day))
-        .andThen((day) => findJournalEntry(env.DB, asked.kind, day))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${asked.day} の${asked.kind}はありません`)).value,
+      toDay(asked.day)
+        .asyncAndThen((day) => findJournalEntry(env.DB, asked.kind, day))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.day} の${asked.kind}はありません`)),
   )
 }

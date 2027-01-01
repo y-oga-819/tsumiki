@@ -1,3 +1,4 @@
+import { none, type Option, some } from '../option'
 import type { Day } from './article'
 
 // 日本は世界標準時より9時間進んでいて、夏時間もない
@@ -8,12 +9,12 @@ const JAPAN_IS_AHEAD = 9 * 60 * 60 * 1000
 export const dayInJapan = (now: Date) =>
   new Date(now.getTime() + JAPAN_IS_AHEAD).toISOString().slice(0, 10) as Day
 
-// 暦にある日付なら、その日付。そうでない文字(2027-02-30、2027-1-1 など)なら null
-export const toDay = (text: string): Day | null => {
+// 暦にある日付なら、その日付。そうでない文字(2027-02-30、2027-1-1 など)なら none
+export const toDay = (text: string): Option<Day> => {
   const date = new Date(text)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text
-    ? (text as Day)
-    : null
+    ? some(text as Day)
+    : none
 }
 
 // 時刻のない日付は、世界標準時の0時として読まれるので、曜日も世界標準時で見る

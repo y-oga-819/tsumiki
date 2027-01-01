@@ -109,12 +109,11 @@ export const diaries = journalOf('日記')
 export const weeklyReviews = journalOf('週報')
 
 const journalEntry = (kind: JournalEntry['kind']) =>
-  pageForOwner(
-    (request, env) =>
-      Option.chain(toDay(lastPart(request)))
-        .andThen((day) => findJournalEntry(env.DB, kind, day))
-        .andThen((found) => ({ body: journalPage(found), status: 200 }))
-        .orElse(() => ({ body: html`<p>この${kind}はありません。</p>`, status: 404 })).value,
+  pageForOwner((request, env) =>
+    toDay(lastPart(request))
+      .asyncAndThen((day) => findJournalEntry(env.DB, kind, day))
+      .map((found) => ({ body: journalPage(found), status: 200 }))
+      .unwrapOrElse(() => ({ body: html`<p>この${kind}はありません。</p>`, status: 404 })),
   )
 
 export const diary = journalEntry('日記')

@@ -1,4 +1,4 @@
-import { Option } from '../option'
+import { Option, type OptionChain } from '../option'
 import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
@@ -66,7 +66,7 @@ const findSameArticle = (
   db: D1Database,
   article: Article,
   allowSameTitle: boolean,
-): Option<AddResult | null> =>
+): OptionChain<AddResult | null> =>
   Option.chain(
     db
       .prepare(
@@ -157,7 +157,7 @@ export const listArticles = (
       hasMore: found.results.length > limit,
     }))
 
-export const findArticle = (db: D1Database, id: ArticleId): Option<Article | null> =>
+export const findArticle = (db: D1Database, id: ArticleId): OptionChain<Article | null> =>
   Option.chain(
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
   ).andThen(toArticle)
@@ -211,7 +211,7 @@ export const addThoughts = (
   id: ArticleId,
   written: NewThoughts,
   today: Day,
-): Option<Article | null> =>
+): OptionChain<Article | null> =>
   Option.chain(
     db
       .prepare(
@@ -233,7 +233,7 @@ export const rateArticle = (
   db: D1Database,
   id: ArticleId,
   rating: NonNullable<Finished['rating']>,
-): Option<Article | null> =>
+): OptionChain<Article | null> =>
   Option.chain(
     db
       .prepare(
