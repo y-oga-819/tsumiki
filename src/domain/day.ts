@@ -8,5 +8,13 @@ const JAPAN_IS_AHEAD = 9 * 60 * 60 * 1000
 export const dayInJapan = (now: Date) =>
   new Date(now.getTime() + JAPAN_IS_AHEAD).toISOString().slice(0, 10) as Day
 
+// 暦にある日付なら、その日付。そうでない文字(2027-02-30、2027-1-1 など)なら null
+export const toDay = (text: string): Day | null => {
+  const date = new Date(text)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text
+    ? (text as Day)
+    : null
+}
+
 // 時刻のない日付は、世界標準時の0時として読まれるので、曜日も世界標準時で見る
 export const isSunday = (day: string) => new Date(day).getUTCDay() === 0

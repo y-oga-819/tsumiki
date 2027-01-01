@@ -25,7 +25,7 @@ const insertEntry = (db: D1Database, entry: JournalEntry) =>
 export const findJournalEntry = (
   db: D1Database,
   kind: JournalEntry['kind'],
-  day: string,
+  day: JournalEntry['day'],
 ): Promise<JournalEntry | null> =>
   db
     .prepare(`SELECT ${LIST_COLUMNS}, body FROM journal WHERE kind = ? AND day = ?`)

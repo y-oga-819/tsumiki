@@ -1,3 +1,4 @@
+import { toDay } from '../domain/day'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
 import { option } from '../option'
@@ -76,7 +77,8 @@ export const article = forOwner(
 const journalEntry = (kind: JournalEntry['kind']) =>
   forOwner(
     (request, env) =>
-      option(findJournalEntry(env.DB, kind, lastPart(request)))
+      option(toDay(lastPart(request)))
+        .andThen((day) => findJournalEntry(env.DB, kind, day))
         .andThen((found) => ({ body: journalPage(found), status: 200 }))
         .orElse(() => ({ body: html`<p>この${kind}はありません。</p>`, status: 404 })).value,
   )

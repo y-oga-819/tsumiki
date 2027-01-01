@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import type { Day } from '../domain/article'
-import { isSunday } from '../domain/day'
+import { isSunday, toDay } from '../domain/day'
 import { JOURNAL_KINDS, type JournalEntry } from '../domain/journal'
 import { option } from '../option'
 import { journalPath } from '../view/journal-path'
@@ -86,7 +86,8 @@ export const registerJournalTools = (connector: McpServer, site: string) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(findJournalEntry(env.DB, asked.kind, asked.day))
+      option(toDay(asked.day))
+        .andThen((day) => findJournalEntry(env.DB, asked.kind, day))
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.day} の${asked.kind}はありません`)).value,
