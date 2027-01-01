@@ -1,6 +1,6 @@
 name: open-pr
 # ClaudeのPRを、GitHub Actionsの名前(github-actions)で出す。作成者が本人ではなくなるので、本人がApproveできる。
-# open-pr/<好きな名前> というブランチに、PRの中身(open-pr.json)をpushすると動く
+# main から open-pr/<好きな名前> というブランチを作り、PRの中身(open-pr.json)をpushすると動く
 on:
   push:
     branches: ['open-pr/**']
