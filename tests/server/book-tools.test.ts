@@ -69,6 +69,7 @@ test('新しい本は、状態を渡さなければ「あとで読む」で、�
       ...newBook,
       id,
       addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      cover: null,
       reading: { state: 'あとで読む' },
       chapters: [
         { title: 'はじめに', summary: null, ...unread },
@@ -183,7 +184,7 @@ test('Notionから移した本は、足した日も、章と全体の感想も�
   const found = await toBookId(id).asyncAndThen((known) => findBook(env.DB, known))
 
   // Assert
-  expect(found).toEqual(some({ id, ...book }))
+  expect(found).toEqual(some({ id, cover: null, ...book }))
 })
 
 test('題名だけを渡した章は、要約も感想もない章になる', async () => {

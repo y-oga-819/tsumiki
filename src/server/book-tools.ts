@@ -213,7 +213,7 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (moved) =>
-      addBook(env.DB, { id: newBookId(), ...moved }).then((result) =>
+      addBook(env.DB, { id: newBookId(), cover: null, ...moved }).then((result) =>
         answer({ ...result, book: withPage(site)(result.book) }),
       ),
   )

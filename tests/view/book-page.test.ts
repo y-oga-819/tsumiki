@@ -15,6 +15,7 @@ const unread: Book = {
   format: null,
   contentsFrom: null,
   addedAt: '2026-12-30T00:00:00.000Z',
+  cover: null,
   reading: { state: 'あとで読む' },
   chapters: [],
 }
