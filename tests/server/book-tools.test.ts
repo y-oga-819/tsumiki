@@ -116,6 +116,41 @@ test('目次が分からないまま足した本に、あとから目次を足�
   expect(text).toContain('はじめに')
 })
 
+test('読み終えた本に感想を書くと、書いたあとの感想を返す', async () => {
+  // Arrange
+  const bookId = idIn(await call('add_book', { ...newBook, title: '読み終える本' }))
+  const written = { id: bookId, thoughts: '作り物の感想', readOn: '2027-01-01' }
+
+  // Act
+  const text = await call('add_book_thoughts', written)
+
+  // Assert
+  expect(text).toContain(String.raw`\"state\":\"読んだ\"`)
+  expect(text).toContain('作り物の感想')
+})
+
+test('読んだ本に、評価を付けられる', async () => {
+  // Arrange
+  const bookId = idIn(await call('import_book', { ...book, title: '評価を変える本', chapters: [] }))
+
+  // Act
+  const text = await call('rate_book', { id: bookId, rating: '合わなかった' })
+
+  // Assert
+  expect(text).toContain('合わなかった')
+})
+
+test('読み終えていない本に評価を付けると、断る', async () => {
+  // Arrange
+  const bookId = idIn(await call('add_book', { ...newBook, title: '途中の本' }))
+
+  // Act
+  const text = await call('rate_book', { id: bookId, rating: '人に勧めたい' })
+
+  // Assert
+  expect(text).toContain(`${bookId} の、読み終えた本はありません`)
+})
+
 test('Notionから移した本は、足した日も、章と全体の感想も、元のまま入る', async () => {
   // Arrange
   const bookId = toBookId(idIn(await call('import_book', book)))

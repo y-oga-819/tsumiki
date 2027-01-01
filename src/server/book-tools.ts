@@ -7,7 +7,7 @@ import { newBookId, toBookId } from '../domain/book-id'
 import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
-import { addBook, addChapters, findBook, listBooks } from './books'
+import { addBook, addBookThoughts, addChapters, findBook, listBooks, rateBook } from './books'
 
 export const TEXT = z.string().trim().min(1)
 
@@ -82,7 +82,9 @@ export const registerBookTools = (connector: McpServer, site: string) => {
         '本を1冊、目次の章ごと足す。先に list_books で、同じ本がないかを見る。題名、概要、紹介のURL、目次は、本を紹介しているページで調べる。買った所、買った日、紙か電子か、状態は、会話に出ていなければ、本人に1回でまとめて聞き、答えがないものは空のままにして足す。題名が同じ本がもうあれば足さず、added: false と前の本を返す。page は、本人が画面で読むURL。',
       inputSchema: z.object({
         ...WRITTEN,
-        state: UNFINISHED.default('あとで読む').describe('本の状態'),
+        state: UNFINISHED.default('あとで読む').describe(
+          '本の状態。もう読み終えた本は「読んでいる」で足し、続けて add_book_thoughts で「読んだ」にする',
+        ),
         chapters: z
           .array(z.object(NEW_CHAPTER))
           .describe('目次の順。「はじめに」や付録も入れる。目次が分からなければ空にする'),
@@ -118,6 +120,49 @@ export const registerBookTools = (connector: McpServer, site: string) => {
         )
         .andThen((result) => answer({ ...result, book: withPage(site)(result.book) }))
         .orElse(() => refuse(`${written.id} の本はありません`)).value,
+  )
+
+  connector.registerTool(
+    'add_book_thoughts',
+    {
+      title: '本の全体の感想を書く',
+      description:
+        '1冊を読み終えた本人の感想と読了日を書き、「読んだ」にする。感想がまだなくても、読み終えたことだけを書ける。前の感想があれば、消さずに下に足す。null を渡した項目は、前のまま変わらない。書いたあとの本を、ガイドと章を除いて返すので、本人の言葉が変わっていないかを確かめる。章の感想は add_chapter_thoughts で書き、評価は rate_book で付ける。',
+      inputSchema: z.object({
+        id: BOOK_ID,
+        thoughts: AS_WRITTEN.nullable().describe(
+          '今届いた分の、本全体の感想。本人の言葉を、一字も変えずに渡す。前に書いた分は含めない。感想がなければ null',
+        ),
+        readOn: DAY.nullable().describe('1冊を読み終えた日(日本の日付)。いつか分からなければ null'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      Option.chain(toBookId(written.id))
+        .andThen((id) => addBookThoughts(env.DB, id, written))
+        .andThen(withPage(site))
+        .andThen(answer)
+        .orElse(() => refuse(`${written.id} の本はありません`)).value,
+  )
+
+  connector.registerTool(
+    'rate_book',
+    {
+      title: '本に評価を付ける',
+      description:
+        '読んだ本に、本人が選んだ評価を付ける。前の評価があれば置き換わる。まだ読み終えていない本には付けられない。',
+      inputSchema: z.object({
+        id: BOOK_ID,
+        rating: z.enum(RATINGS).describe('本人が選んだもの。Claudeが推測で決めない'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      Option.chain(toBookId(asked.id))
+        .andThen((id) => rateBook(env.DB, id, asked.rating))
+        .andThen(withPage(site))
+        .andThen(answer)
+        .orElse(() => refuse(`${asked.id} の、読み終えた本はありません`)).value,
   )
 
   connector.registerTool(
