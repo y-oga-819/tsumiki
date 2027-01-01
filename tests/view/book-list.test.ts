@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { newBookId } from '../../src/domain/book-id'
+import { newImageId } from '../../src/domain/image-id'
 import { bookList } from '../../src/view/book-list'
 
 const book = {
@@ -9,6 +10,7 @@ const book = {
   summary: null,
   boughtAt: '作り物の即売会',
   boughtOn: '2026-11-29',
+  cover: null,
   state: '読んだ',
   rating: '人に勧めたい',
 } as const
@@ -41,6 +43,26 @@ test.each([
 
   // Assert
   expect(list).toContain(expected)
+})
+
+test('書影がある本は、その画像を出す', () => {
+  // Arrange
+  const cover = newImageId()
+
+  // Act
+  const list = bookList('すべて', { books: [{ ...book, cover }], hasMore: false }).html
+
+  // Assert
+  expect(list).toContain(`<img class="cover" src="/images/${cover}" alt="" loading="lazy" />`)
+})
+
+test('書影がまだない本は、枠に「No Image」と出す', () => {
+  // Act
+  const list = bookList('すべて', { books: [book], hasMore: false }).html
+
+  // Assert
+  expect(list).toContain('<div class="cover" aria-hidden="true">No<br />Image</div>')
+  expect(list).not.toContain('<img')
 })
 
 test('今の絞り込みと、本のタブに印を付ける', () => {

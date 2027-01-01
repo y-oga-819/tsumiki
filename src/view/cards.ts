@@ -27,6 +27,8 @@ export const label = (kind: string, text: string | null): Html | null =>
 
 export type Card = {
   path: string
+  // カードの左に出す絵。本の一覧だけが渡し、ほかの一覧は null
+  cover: Html | null
   title: string
   // なければ、行ごと出さない
   summary: string | null
@@ -36,6 +38,7 @@ export type Card = {
 
 const card = (shown: Card): Html =>
   html`<li>
+    ${shown.cover}
     <p class="details">${shown.details}</p>
     <h2><a href="${shown.path}">${shown.title}</a></h2>
     ${shown.summary && html`<p class="summary">${shown.summary}</p>`}

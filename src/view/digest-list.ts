@@ -8,6 +8,7 @@ type Item = Pick<Digest, 'id' | 'title' | 'genre' | 'summary' | 'updatedAt'>
 
 const card = (item: Item): Card => ({
   path: `/digests/${item.id}`,
+  cover: null,
   title: item.title,
   summary: item.summary,
   details: html`${label('genre', item.genre)} <span>${shortDate(item.updatedAt)}</span>`,
