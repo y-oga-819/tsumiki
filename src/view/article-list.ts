@@ -25,6 +25,7 @@ export const articleList = (
   cardPage({
     current,
     heading: '記事',
+    choices: null,
     cards: found.articles.map(card),
     empty: `「${current}」の記事はありません。`,
     hasMore: found.hasMore,
