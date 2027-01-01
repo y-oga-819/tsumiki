@@ -116,6 +116,8 @@ test('一覧の記事を開くと、ガイドを読める', async () => {
   expect(response.status).toBe(200)
   expect(await response.text()).toContain('開いて読むガイド')
   expect(response.headers.get('content-security-policy')).toContain("default-src 'none'")
+  // 記事に紛れ込んだスクリプトは、HTMLの中に書いたものも、ほかのサイトのものも動かない
+  expect(response.headers.get('content-security-policy')).toContain("; script-src 'self';")
 })
 
 test.each([
