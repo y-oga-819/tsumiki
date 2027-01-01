@@ -50,22 +50,22 @@ const show = (env: Env) => (screen: Screen) =>
     ),
   )
 
-// 渡した関数の返事を、本人だけに、そのまま返す。ほかの人は、先にGitHubのログインへ送る
-const responseForOwner =
+// 本人だけに返す。ほかの人は、先にGitHubのログインへ送る
+const onlyForOwner =
   (respond: (request: Request, env: Env) => Promise<Response>) => (request: Request, env: Env) =>
     isOwner(request, env, new Date()).then((owner) =>
       owner ? respond(request, env) : sendToGitHub(request, env),
     )
 
 // 渡した関数が作ったHTMLを、ページの形にして、本人だけに見せる。開くたびに、ログインの期限も延ばす
-const forOwner = (open: (request: Request, env: Env) => Promise<Screen>) =>
-  responseForOwner((request, env) => open(request, env).then(show(env)))
+const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>) =>
+  onlyForOwner((request, env) => open(request, env).then(show(env)))
 
 // 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る。日記は、およそ3か月分になる
 const LIMIT = 100
 
 const list = (state: 'あとで読む' | '読んだ') =>
-  forOwner((_, env) =>
+  pageForOwner((_, env) =>
     listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) => ({
       body: articleList(state, found),
       status: 200,
@@ -79,7 +79,7 @@ export const finished = list('読んだ')
 // URLの最後の部分。例: /articles/<識別子> なら識別子、/journal/daily/2027-01-01 なら日付
 const lastPart = (request: Request) => new URL(request.url).pathname.split('/').at(-1) ?? ''
 
-export const article = forOwner(
+export const article = pageForOwner(
   (request, env) =>
     option(toArticleId(lastPart(request)))
       .andThen((id) => findArticle(env.DB, id).value)
@@ -88,7 +88,7 @@ export const article = forOwner(
 )
 
 const journalOf = (kind: JournalEntry['kind'] | typeof ALL) =>
-  forOwner((_, env) =>
+  pageForOwner((_, env) =>
     listJournal(env.DB, kind, LIMIT).then((found) => ({
       body: journalList(kind, found),
       status: 200,
@@ -102,7 +102,7 @@ export const diaries = journalOf('日記')
 export const weeklyReviews = journalOf('週報')
 
 const journalEntry = (kind: JournalEntry['kind']) =>
-  forOwner(
+  pageForOwner(
     (request, env) =>
       option(toDay(lastPart(request)))
         .andThen((day) => findJournalEntry(env.DB, kind, day))
@@ -114,11 +114,11 @@ export const diary = journalEntry('日記')
 
 export const weeklyReview = journalEntry('週報')
 
-export const digests = forOwner((_, env) =>
+export const digests = pageForOwner((_, env) =>
   listDigests(env.DB, LIMIT).then((found) => ({ body: digestList(found), status: 200 })),
 )
 
-export const digest = forOwner(
+export const digest = pageForOwner(
   (request, env) =>
     option(toDigestId(lastPart(request)))
       .andThen((id) => findDigest(env.DB, id))
@@ -127,7 +127,7 @@ export const digest = forOwner(
 )
 
 // 文章の中に出す画像
-export const image = responseForOwner(
+export const image = onlyForOwner(
   (request, env) =>
     option(toImageId(lastPart(request)))
       .andThen((id) => findImage(env.IMAGES, id))
