@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { toEdit } from '../domain/edit'
+import { toEdit, toOverwriteOnly } from '../domain/edit'
 import { newTaskId, toTaskId } from '../domain/task-id'
 import { answer, refuse } from './answer'
 import { DAY, TEXT } from './book-tools'
@@ -126,7 +126,15 @@ export const registerTaskTools = (connector: McpServer): void => {
     (asked) =>
       toTaskId(asked.id)
         .okOr('タスクがない')
-        .asyncAndThen((id) => editTask(env.DB, id, asked.change))
+        .asyncAndThen((id) =>
+          editTask(env.DB, id, {
+            title: toOverwriteOnly(asked.change.title),
+            memo: toEdit(asked.change.memo),
+            body: toEdit(asked.change.body),
+            dueOn: toEdit(asked.change.dueOn),
+            needsMac: toOverwriteOnly(asked.change.needsMac),
+          }),
+        )
         .match({
           ok: answer,
           タスクがない: () => refuse(`${asked.id} のタスクはありません`),

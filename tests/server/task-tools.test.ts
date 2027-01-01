@@ -254,6 +254,24 @@ test('2つの作業が同時に書き足しても、どちらも残る', async (
   )
 })
 
+test('別の項目を同時に直しても、どちらも残る', async () => {
+  // Arrange
+  const task = { ...madeUpTask('別の項目を同時に直すタスク'), body: '前の手順' }
+  await addTask(env.DB, task)
+
+  // Act
+  await Promise.all([
+    call('edit_task', { id: task.id, change: { memo: '直したメモ' } }),
+    call('edit_task', { id: task.id, change: { dueOn: '2027-01-20' } }),
+    call('edit_task_body', { id: task.id, before: '前の', after: '新しい' }),
+  ])
+
+  // Assert
+  expect(await findTask(env.DB, task.id)).toEqual(
+    some({ ...task, memo: '直したメモ', dueOn: '2027-01-20', body: '新しい手順' }),
+  )
+})
+
 test.each([
   ['本文にない文章', '本文', { before: 'ない文章' }, '本文にありません'],
   ['2か所にある文章', '同じ、同じ', { before: '同じ' }, '前後の文章も含めて'],
