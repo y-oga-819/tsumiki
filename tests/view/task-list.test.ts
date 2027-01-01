@@ -16,7 +16,7 @@ const task: Task = {
 }
 
 const shown = (changed: Partial<Task>) =>
-  taskList('すべて', { tasks: [{ ...task, ...changed }], hasMore: false }, TODAY).html
+  taskList('すべて', { tasks: [{ ...task, ...changed }], hasMore: false }, [], TODAY).html
 
 test('題名と、登録してからの日数を出す', () => {
   // Act
@@ -76,10 +76,33 @@ test.each([
   ['終わった', '終わったタスクは、まだありません。'],
 ] as const)('「%s」に1つもなければ、ないと書く', (chosen, expected) => {
   // Act
-  const list = taskList(chosen, { tasks: [], hasMore: false }, TODAY).html
+  const list = taskList(chosen, { tasks: [], hasMore: false }, [], TODAY).html
 
   // Assert
   expect(list).toContain(expected)
   expect(list).toContain('<a href="/tasks" aria-current="page">タスク</a>')
   expect(list).toMatch(new RegExp(`aria-current="page">${chosen}</a>`))
+})
+
+test('残っているタスクには、終わらせるボタンを付ける', () => {
+  // Act
+  const list = shown({})
+
+  // Assert
+  expect(list).toMatch(new RegExp(`name="finish"\\s+value="${task.id}"`))
+  expect(list).toContain('aria-label="「作り物の題名」を終わらせる"')
+  expect(list).not.toContain('name="reopen"')
+})
+
+test('今日終わらせたタスクは、一覧の下に、戻すボタンを付けて並べる', () => {
+  // Arrange
+  const finished = { ...task, title: '今日終わった題名', finishedAt: '2027-01-02T00:00:00.000Z' }
+
+  // Act
+  const list = taskList('すべて', { tasks: [], hasMore: false }, [finished], TODAY).html
+
+  // Assert
+  expect(list).toContain('残っているタスクはありません。')
+  expect(list).toContain('<h2>今日終わらせた</h2>')
+  expect(list).toMatch(new RegExp(`name="reopen"\\s+value="${task.id}"`))
 })

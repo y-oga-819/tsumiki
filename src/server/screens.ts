@@ -3,8 +3,10 @@ import { toBookId } from '../domain/book-id'
 import { dayInJapan, toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
+import type { Day } from '../domain/article'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
+import type { Task } from '../domain/task'
 import { html, type Html } from '../html'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
@@ -17,6 +19,7 @@ import { journalPage } from '../view/journal-page'
 import { taskList } from '../view/task-list'
 import { ALL, findArticle, listArticles } from './articles'
 import { findBook, listBooks } from './books'
+import { checkTask } from './check-task'
 import { findDigest, listDigests } from './digests'
 import { findImage } from './images'
 import { findJournalEntry, listJournal } from './journal'
@@ -167,13 +170,36 @@ const TASKS_TO_READ = {
   終わった: { state: '終わった', onlyNeedsMac: false },
 } as const
 
-const tasksOf = (chosen: keyof typeof TASKS_TO_READ): OpenPage =>
-  pageForOwner((_, env) =>
-    listTasks(env.DB, TASKS_TO_READ[chosen], LIMIT).then((found) => ({
-      body: taskList(chosen, found, dayInJapan(new Date())),
-      status: 200,
-    })),
+// 今日終わらせたタスク。押し間違えたときに、同じ画面ですぐに戻せるように出す
+const listFinishedToday = (env: Env, onlyNeedsMac: boolean, today: Day): Promise<Task[]> =>
+  listTasks(env.DB, { state: '終わった', onlyNeedsMac }, LIMIT).then((found) =>
+    found.tasks.filter(
+      (task) => task.finishedAt && dayInJapan(new Date(task.finishedAt)) === today,
+    ),
   )
+
+const readTasks = (chosen: keyof typeof TASKS_TO_READ): OpenPage =>
+  pageForOwner((_, env) => {
+    // 2つとも、あとで2回使うので、つながずに名前を付けて持つ
+    const today = dayInJapan(new Date())
+    const conditions = TASKS_TO_READ[chosen]
+    return Promise.all([
+      listTasks(env.DB, conditions, LIMIT),
+      // 「終わった」の一覧には、もう入っている
+      conditions.state === '終わった' ? [] : listFinishedToday(env, conditions.onlyNeedsMac, today),
+    ]).then(([found, finishedToday]) => ({
+      body: taskList(chosen, found, finishedToday, today),
+      status: 200,
+    }))
+  })
+
+// 一覧のチェックのボタンは、開いているのと同じURLへ、POST で届く
+const tasksOf = (chosen: keyof typeof TASKS_TO_READ): OpenPage => {
+  // どちらも、呼び出しのたびに作り直さないように、先に作って名前を付けて持つ
+  const read = readTasks(chosen)
+  const check = onlyForOwner(checkTask)
+  return (request, env) => (request.method === 'POST' ? check(request, env) : read(request, env))
+}
 
 export const tasks = tasksOf('すべて')
 

@@ -22,17 +22,46 @@ const date = (task: Task): string | null =>
     ? task.dueOn && `期限 ${shortDate(task.dueOn)}`
     : `${shortDate(task.finishedAt)}に終わった`
 
+// 押すと、開いているページと同じURLへ、タスクの識別子を送る。スクリプトは使わない
+const checkButton = (task: Task): Html =>
+  task.finishedAt === null
+    ? html`<button
+        class="check"
+        name="finish"
+        value="${task.id}"
+        aria-label="「${task.title}」を終わらせる"
+      ></button>`
+    : html`<button
+        class="check"
+        name="reopen"
+        value="${task.id}"
+        aria-label="「${task.title}」を、残っているタスクに戻す"
+      ></button>`
+
 const item =
   (today: Day) =>
   (task: Task): Html =>
     html`<li>
-      <p class="details">
-        ${label('kind', task.needsMac ? 'Macが要る' : null)} ${label('date', date(task))}
-        <span class="age">${age(task, today)}</span>
-      </p>
-      <h2>${task.title}</h2>
-      ${task.memo && html`<div class="memo">${fromMarkdown(task.memo)}</div>`}
+      ${checkButton(task)}
+      <div>
+        <p class="details">
+          ${label('kind', task.needsMac ? 'Macが要る' : null)} ${label('date', date(task))}
+          <span class="age">${age(task, today)}</span>
+        </p>
+        <h2>${task.title}</h2>
+        ${task.memo && html`<div class="memo">${fromMarkdown(task.memo)}</div>`}
+      </div>
     </li>`
+
+// 1つもなければ null
+const items = (tasks: readonly Task[], today: Day): Html | null =>
+  tasks.length === 0
+    ? null
+    : html`<form method="post">
+        <ul class="tasks">
+          ${tasks.map(item(today))}
+        </ul>
+      </form>`
 
 const CHOICES = [
   { name: 'すべて', path: '/tasks' },
@@ -49,18 +78,23 @@ const EMPTY = {
 export const taskList = (
   chosen: (typeof CHOICES)[number]['name'],
   found: { tasks: readonly Task[]; hasMore: boolean },
+  // 一覧の下に、別に並べる。「終わった」の一覧では空
+  finishedToday: readonly Task[],
   today: Day,
 ): Html =>
-  listPage({
+  html`${listPage({
     current: 'タスク',
     heading: 'タスク',
     choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
-    list:
-      found.tasks.length === 0
-        ? null
-        : html`<ul class="tasks">
-            ${found.tasks.map(item(today))}
-          </ul>`,
+    list: items(found.tasks, today),
     empty: EMPTY[chosen],
     rest: found.hasMore ? `${found.tasks.length}件だけを出しています。` : null,
-  })
+  })}
+  ${
+    finishedToday.length === 0
+      ? null
+      : html`<section class="finished-today">
+          <h2>今日終わらせた</h2>
+          ${items(finishedToday, today)}
+        </section>`
+  }`
