@@ -2,7 +2,7 @@ import type { Task } from '../domain/task'
 import { html, type Html } from '../html'
 import { japaneseDate } from './date'
 import { inOneLine } from './facts'
-import { fromMarkdown } from './markdown'
+import { type Check, fromMarkdown, fromMarkdownWithChecks } from './markdown'
 
 const facts = (task: Task): string =>
   inOneLine([
@@ -13,7 +13,20 @@ const facts = (task: Task): string =>
     task.finishedAt && `${japaneseDate(task.finishedAt)}に終わった`,
   ])
 
-export const taskPage = (task: Task): Html =>
+// 押すと、開いているページと同じURLへ、本文の何行目かを送る。idは、開き直したあとに、ここまで画面を動かすため
+const checkButton = (check: Check): Html =>
+  html`<button
+    class="check"
+    id="line-${check.line}"
+    name="${check.checked ? 'uncheck' : 'check'}"
+    value="${check.line}"
+    role="checkbox"
+    aria-checked="${String(check.checked)}"
+    aria-label="${check.label}"
+  ></button>`
+
+// fingerprint は、今の本文の指紋。押したときに、本文が変わっていないかを確かめるために送る
+export const taskPage = (task: Task, fingerprint: string): Html =>
   html`<a class="back" href="/tasks">一覧へ戻る</a>
     <article>
       <h1>${task.title}</h1>
@@ -22,6 +35,9 @@ export const taskPage = (task: Task): Html =>
       ${
         task.body === null
           ? html`<p class="empty">本文はありません。</p>`
-          : html`<section class="entry">${fromMarkdown(task.body)}</section>`
+          : html`<form method="post" class="entry">
+              <input type="hidden" name="fingerprint" value="${fingerprint}" />
+              ${fromMarkdownWithChecks(task.body, checkButton)}
+            </form>`
       }
     </article>`

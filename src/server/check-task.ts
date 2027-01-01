@@ -18,19 +18,26 @@ const press = (env: Env, form: FormData): AsyncOption<TaskListItem> =>
     .asyncAndThen((id) => finishTask(env.DB, id, new Date().toISOString()))
     .orElse(() => toTaskId(String(form.get('reopen'))).asyncAndThen((id) => reopenTask(env.DB, id)))
 
-// チェックのボタンを押したときに動かす。本人かどうかは、screens.ts の onlyForOwner が先に確かめる
+// tsumikiの画面から届いたときだけ、渡した関数に進む
+export const onlyFromTsumiki =
+  (respond: (request: Request, env: Env) => Promise<Response>) =>
+  (request: Request, env: Env): Promise<Response> =>
+    isFromTsumiki(request)
+      ? respond(request, env)
+      : Promise.resolve(page(html`<p>チェックは、tsumikiの画面からだけ付けられます。</p>`, 403))
+
+// チェックのボタンを押したときに動かす
+// 本人か、tsumikiの画面から送られたかは、screens.ts が先に確かめる
 export const checkTask = (request: Request, env: Env): Promise<Response> =>
-  isFromTsumiki(request)
-    ? request
-        .formData()
-        .then((form) => press(env, form))
-        // 303で開き直させると、画面を読み直しても、もう1度押したことにならない
-        // タスクがなかったときも同じにする。開き直した一覧が、今の本当の中身になる
-        .then(
-          () =>
-            new Response(null, {
-              status: 303,
-              headers: { location: new URL(request.url).pathname },
-            }),
-        )
-    : Promise.resolve(page(html`<p>チェックは、tsumikiの画面からだけ付けられます。</p>`, 403))
+  request
+    .formData()
+    .then((form) => press(env, form))
+    // 303で開き直させると、画面を読み直しても、もう1度押したことにならない
+    // タスクがなかったときも同じにする。開き直した一覧が、今の本当の中身になる
+    .then(
+      () =>
+        new Response(null, {
+          status: 303,
+          headers: { location: new URL(request.url).pathname },
+        }),
+    )
