@@ -160,20 +160,22 @@ export const editTask = (
     .okOr('タスクがない')
     .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))
 
-// 本文とメモを書く。読んでから書くまでの間に、ほかの作業がどちらかを直していたら、書かずに止まる
+// 本文を書く。読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
+// メモは、渡されたときだけ一緒に書く
 const saveBody = (
   db: D1Database,
   before: Task,
   body: string,
-  memo: string | null,
+  memo: Task['memo'] | undefined,
 ): AsyncResult<Pick<Task, 'id' | 'title'>, '先に直されていた'> =>
   AsyncResult.from(
     db
       .prepare(
-        // memo は NULL のことがあり、= では NULL どうしが等しくならないので、IS で比べる
-        'UPDATE tasks SET body = ?4, memo = ?5 WHERE id = ?1 AND body = ?2 AND memo IS ?3',
+        // ?4 が1なら ?5 を書き、0なら今のメモのままにする
+        // メモは null で消せるので、渡されたかどうかを、値とは別に渡す
+        'UPDATE tasks SET body = ?3, memo = iif(?4, ?5, memo) WHERE id = ?1 AND body = ?2',
       )
-      .bind(before.id, before.body, before.memo, body, memo)
+      .bind(before.id, before.body, body, Number(memo !== undefined), memo ?? null)
       .run()
       .then((updated) =>
         updated.meta.changes === 0
@@ -195,8 +197,7 @@ export const editTaskBody = (
     .okOr('タスクがない')
     .asyncAndThen((found) =>
       changeText(found.body ?? '', change).asyncAndThen((body) =>
-        // null は「メモを消す」なので、?? ではなく、渡されたかどうかで分ける
-        saveBody(db, found, body, change.memo === undefined ? found.memo : change.memo)
+        saveBody(db, found, body, change.memo)
           // ほかの作業が先に直していたら、もう1度読む所からやり直す
           // 外側につなぐと、直す所がないときまで、やり直してしまう
           .orElse(() => editTaskBody(db, id, change)),
