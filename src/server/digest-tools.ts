@@ -1,0 +1,83 @@
+import type { McpServer } from '@modelcontextprotocol/server'
+import { env } from 'cloudflare:workers'
+import { z } from 'zod'
+import { GENRES } from '../domain/article'
+import { createDigest, type Digest } from '../domain/digest'
+import { newDigestId, toDigestId } from '../domain/digest-id'
+import { option } from '../option'
+import { answer, refuse } from './answer'
+import { addDigest, findDigest, listDigests } from './digests'
+
+const TEXT = z.string().trim().min(1)
+
+// まとめを入れるときに、Claudeが渡す文章
+const WRITTEN = {
+  title: TEXT.describe('題名'),
+  genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
+  summary: TEXT.describe('1、2文の概要。どんなときに見返すかも書く'),
+  body: TEXT.describe('本文。Markdownで書く。題名と概要は含めない'),
+  claudePage: z
+    .url({ protocol: /^https$/, hostname: /^claude\.ai$/ })
+    .nullable()
+    .describe('図を動かして読める、claude.aiのページのURL。文章だけのまとめは null'),
+}
+
+// まとめに、画面で開くURLを付ける。会話で話すときに、リンクにできる
+const withPage =
+  (site: string) =>
+  <T extends Pick<Digest, 'id'>>(digest: T) => ({
+    page: `${site}/digests/${digest.id}`,
+    ...digest,
+  })
+
+// まとめを読み書きするツールを、コネクタに足す
+export const registerDigestTools = (connector: McpServer, site: string) => {
+  // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
+  connector.registerTool(
+    'add_digest',
+    {
+      title: 'まとめを足す',
+      description:
+        '1つのテーマについてClaudeが整理したまとめを、1本足す。題名かClaudeのページが同じまとめがもうあれば足さず、added: false と前のまとめを返す。page は、本人が画面で読むURL。',
+      inputSchema: z.object(WRITTEN),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      addDigest(env.DB, createDigest(newDigestId(), new Date(), written)).then((result) =>
+        answer({ ...result, digest: withPage(site)(result.digest) }),
+      ),
+  )
+
+  connector.registerTool(
+    'list_digests',
+    {
+      title: 'まとめの一覧を読む',
+      description:
+        'まとめを、最後に直したのが新しい順に読む。本文は入らないので、read_digest で読む。hasMore が true なら、続きがある。page は、本人が画面で読むURL。claudePage は、図を動かして読めるClaudeのページ。',
+      inputSchema: z.object({ limit: z.int().min(1).max(100).default(20) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      listDigests(env.DB, asked.limit).then((found) =>
+        answer({ ...found, digests: found.digests.map(withPage(site)) }),
+      ),
+  )
+
+  connector.registerTool(
+    'read_digest',
+    {
+      title: 'まとめを1本読む',
+      description: 'まとめを1本、本文も含めて全部読む。',
+      inputSchema: z.object({
+        id: z.uuid().describe('list_digests や add_digest が返した id'),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      option(toDigestId(asked.id))
+        .andThen((id) => findDigest(env.DB, id))
+        .andThen(withPage(site))
+        .andThen(answer)
+        .orElse(() => refuse(`${asked.id} のまとめはありません`)).value,
+  )
+}
