@@ -117,7 +117,8 @@ const findBookBy = (db: D1Database, column: 'id' | 'title', value: string) =>
       .first<BookRow>(),
   ).andThen((row) => readChapters(db, row.id).then((chapters) => toBook(row, chapters))).value
 
-export const findBook = (db: D1Database, id: BookId) => findBookBy(db, 'id', id)
+export const findBook = (db: D1Database, id: BookId): Promise<Book | null> =>
+  findBookBy(db, 'id', id)
 
 // 本を足す。もうあれば、書き換えずに前の1冊を返す。その間に前の1冊が消えていたら、もう1度足す
 export const addBook = (db: D1Database, book: Book): Promise<AddBookResult> =>
@@ -162,7 +163,7 @@ export const addBookThoughts = (
   db: D1Database,
   id: BookId,
   written: Pick<FinishedBook, 'thoughts' | 'readOn'>,
-) =>
+): Promise<(BookListItem & Pick<FinishedBook, 'thoughts'>) | null> =>
   db
     .prepare(
       `UPDATE books SET
@@ -176,7 +177,11 @@ export const addBookThoughts = (
     .first<BookListItem & Pick<FinishedBook, 'thoughts'>>()
 
 // 読んだ本に評価を付ける。本がないか、まだ読み終えていなければ null
-export const rateBook = (db: D1Database, id: BookId, rating: NonNullable<FinishedBook['rating']>) =>
+export const rateBook = (
+  db: D1Database,
+  id: BookId,
+  rating: NonNullable<FinishedBook['rating']>,
+): Promise<BookListItem | null> =>
   db
     .prepare(
       `UPDATE books SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${LIST_COLUMNS}`,
@@ -186,7 +191,11 @@ export const rateBook = (db: D1Database, id: BookId, rating: NonNullable<Finishe
 
 // まだ読み終えていない本の状態を変える。本がないか、もう読んだ本なら null
 // 読んだ本を戻すと、感想、評価、読了日を持てなくなって消えるので、戻さない
-export const changeBookState = (db: D1Database, id: BookId, state: UnfinishedBook['state']) =>
+export const changeBookState = (
+  db: D1Database,
+  id: BookId,
+  state: UnfinishedBook['state'],
+): Promise<BookListItem | null> =>
   db
     .prepare(
       `UPDATE books SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${LIST_COLUMNS}`,
@@ -199,7 +208,7 @@ export const listBooks = (
   db: D1Database,
   state: BookReading['state'] | typeof ALL,
   limit: number,
-) =>
+): Promise<{ books: BookListItem[]; hasMore: boolean }> =>
   db
     .prepare(
       `SELECT ${LIST_COLUMNS} FROM books

@@ -4,7 +4,7 @@ type App = { id: string; secret: string; callback: string }
 
 const sha256 = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
 
-export const loginUrl = (app: App, state: string, verifier: string) =>
+export const loginUrl = (app: App, state: string, verifier: string): Promise<string> =>
   sha256(verifier).then(
     (hash) =>
       `https://github.com/login/oauth/authorize?${new URLSearchParams({
@@ -43,5 +43,5 @@ const accountOf = (token: string) =>
   ).andThen((user) => String(user.id)).value
 
 // GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
-export const askWhoLoggedIn = (app: App, code: string, verifier: string) =>
+export const askWhoLoggedIn = (app: App, code: string, verifier: string): Promise<string | null> =>
   Option.chain(tokenFor(app, code, verifier)).andThen(accountOf).value

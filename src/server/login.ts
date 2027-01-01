@@ -20,7 +20,7 @@ const redirect = (location: string, cookies: string[]) =>
   })
 
 // GitHubのログインへ送る。戻ってきたら、今開こうとしたページを開き直す
-export const sendToGitHub = async (request: Request, env: Env) => {
+export const sendToGitHub = async (request: Request, env: Env): Promise<Response> => {
   // cookieとGitHubの両方に同じ値を渡すので、つながずに名前を付けて持つ
   const state = crypto.randomUUID()
   const verifier = crypto.randomUUID() + crypto.randomUUID()
@@ -87,7 +87,7 @@ const welcome = (env: Env, backTo: string) =>
 const refuse = (refusal: Refusal) => page(html`${REFUSALS[refusal].text}`, REFUSALS[refusal].status)
 
 // GitHubから戻ってきた人が、本人かを確かめる
-export const callback = (request: Request, env: Env) =>
+export const callback = (request: Request, env: Env): Promise<Response> =>
   Result.chain(findStarted(request))
     .andThen(readReturned(request))
     .andThen(checkOwner(request, env))

@@ -15,13 +15,18 @@ const signingKey = (env: Env, purpose: Purpose) =>
     ['sign', 'verify'],
   )
 
-export const sign = (env: Env, purpose: Purpose, statement: string) =>
+export const sign = (env: Env, purpose: Purpose, statement: string): Promise<string> =>
   signingKey(env, purpose)
     .then((key) => crypto.subtle.sign('HMAC', key, encode(statement)))
     .then((signature) => new Uint8Array(signature).toHex())
 
 // tsumikiが付けた署名か。形が違うものは、確かめるまでもなく違う
-export const isSigned = async (env: Env, purpose: Purpose, statement: string, signature: string) =>
+export const isSigned = async (
+  env: Env,
+  purpose: Purpose,
+  statement: string,
+  signature: string,
+): Promise<boolean> =>
   // 鍵を待つのは1か所だけで、&& の途中にあるので、つながない
   /^[0-9a-f]{64}$/.test(signature) &&
   crypto.subtle.verify(

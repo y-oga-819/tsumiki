@@ -16,7 +16,7 @@ const prepareOne = (site: string, now: Date) => {
 }
 
 // 画像をしまうツールを、コネクタに足す
-export const registerImageTools = (connector: McpServer, site: string) => {
+export const registerImageTools = (connector: McpServer, site: string): void => {
   connector.registerTool(
     'prepare_image_uploads',
     {

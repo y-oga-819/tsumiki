@@ -260,5 +260,5 @@ const createConnector = (site: string) => {
 }
 
 // 呼び出しごとに新しく作る。前の呼び出しのことを覚えておく必要がない
-export const answerClaude = (request: Request) =>
+export const answerClaude = (request: Request): Promise<Response> =>
   createMcpHandler(() => createConnector(new URL(request.url).origin)).fetch(request)

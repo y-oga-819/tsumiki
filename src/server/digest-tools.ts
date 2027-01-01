@@ -42,7 +42,7 @@ const EDIT_REFUSALS: Record<EditRefusal, string> = {
 }
 
 // まとめを読み書きするツールを、コネクタに足す
-export const registerDigestTools = (connector: McpServer, site: string) => {
+export const registerDigestTools = (connector: McpServer, site: string): void => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
     'add_digest',

@@ -68,7 +68,7 @@ const explain = (error: unknown) => {
 
 // 先に本人かを確かめる。本人だと分かるまで、KVには何も書かない。
 // 誰でも書かせると、1日の書き込みの枠を他人に使い切られる
-export const authorize = (request: Request, env: Env) =>
+export const authorize = (request: Request, env: Env): Promise<Response> =>
   isOwner(request, env, new Date())
     .then((owner) => (owner ? respond(request, env) : sendToGitHub(request, env)))
     .catch(explain)
