@@ -1,6 +1,7 @@
 import type { Task } from '../domain/task'
 import type { TaskId } from '../domain/task-id'
 import { AsyncOption, none, optionOf, some } from '../option'
+import type { AsyncResult } from '../result'
 
 // 列の名前を、Taskの項目と同じにして読む
 const COLUMNS =
@@ -98,3 +99,39 @@ export const reopenTask = (db: D1Database, id: TaskId): AsyncOption<Task> =>
       .first<TaskRow>()
       .then(optionOf),
   ).map(toTask)
+
+const findTask = (db: D1Database, id: TaskId): AsyncOption<Task> =>
+  AsyncOption.from(
+    db
+      .prepare(`SELECT ${COLUMNS} FROM tasks WHERE id = ?`)
+      .bind(id)
+      .first<TaskRow>()
+      .then(optionOf),
+  ).map(toTask)
+
+// タスクの題名、メモ、期限、印を書く。同じ題名のタスクがほかに残っていれば、書かずに none
+const saveTask = (db: D1Database, task: Task): AsyncOption<Task> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE OR IGNORE tasks SET title = ?2, memo = ?3, due_on = ?4, needs_mac = ?5
+         WHERE id = ?1
+         RETURNING ${COLUMNS}`,
+      )
+      .bind(task.id, task.title, task.memo, task.dueOn, Number(task.needsMac))
+      .first<TaskRow>()
+      .then(optionOf),
+  ).map(toTask)
+
+// 直す項目だけを渡す。登録日と終わらせた日は直せない
+export type TaskChange = Partial<Pick<Task, 'title' | 'memo' | 'dueOn' | 'needsMac'>>
+
+// タスクを直す。渡さなかった項目は変わらない
+export const editTask = (
+  db: D1Database,
+  id: TaskId,
+  change: TaskChange,
+): AsyncResult<Task, 'タスクがない' | '同じ題名が残っている'> =>
+  findTask(db, id)
+    .okOr('タスクがない')
+    .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))

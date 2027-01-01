@@ -4,14 +4,14 @@ import { z } from 'zod'
 import { newTaskId, toTaskId } from '../domain/task-id'
 import { answer, refuse } from './answer'
 import { DAY, TEXT } from './book-tools'
-import { addTask, finishTask, listTasks } from './tasks'
+import { addTask, editTask, finishTask, listTasks } from './tasks'
 
 const TASK_ID = z.uuid().describe('list_tasks や add_task が返した id')
 
 // Notionが返す日時の形
 const TIME = z.iso.datetime({ precision: 3 })
 
-// タスクを足すときに、Claudeが渡すもの
+// タスクを足すときと直すときに、Claudeが渡すもの
 const WRITTEN = {
   title: TEXT.describe('題名。何をするかが分かるように、「〜する」の形で書く'),
   memo: TEXT.nullable().describe(
@@ -90,5 +90,29 @@ export const registerTaskTools = (connector: McpServer): void => {
         .asyncAndThen((id) => finishTask(env.DB, id, asked.finishedAt ?? new Date().toISOString()))
         .map(answer)
         .unwrapOrElse(() => refuse(`${asked.id} のタスクはありません`)),
+  )
+
+  connector.registerTool(
+    'edit_task',
+    {
+      title: 'タスクを直す',
+      description:
+        'タスクの題名、メモ、期限、Macが要るかを直す。直す項目だけを渡し、渡さなかった項目は変わらない。メモと期限は、null を渡すと消える。メモは全体が置き換わるので、書き足すときは、先に list_tasks で今のメモを読み、その分も含めて渡す。登録日と、終わらせた日は直せない。',
+      // どの項目も省けるようにする
+      inputSchema: z.object({ id: TASK_ID, change: z.object(WRITTEN).partial() }),
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      toTaskId(asked.id)
+        .okOr('タスクがない')
+        .asyncAndThen((id) => editTask(env.DB, id, asked.change))
+        .match({
+          ok: answer,
+          タスクがない: () => refuse(`${asked.id} のタスクはありません`),
+          同じ題名が残っている: () =>
+            refuse(
+              '同じ題名のタスクがほかに残っています。別の題名にするか、どちらかを終わらせてください',
+            ),
+        }),
   )
 }
