@@ -1,4 +1,5 @@
 import { AuthorizationError, CimdFetchError } from '@cloudflare/workers-oauth-provider'
+import { withHeader } from './headers'
 import { sendToGitHub } from './login'
 import { isOwner } from './owner'
 import { page } from './page'
@@ -26,14 +27,8 @@ const ask = async (request: Request, env: Env) => {
   )
 }
 
-const answer = async (request: Request, env: Env) => {
-  const form = await request.formData()
-  const handle = String(form.get('handle'))
-  if (form.get('answer') !== 'yes') {
-    const denied = await env.OAUTH_PROVIDER.denyConsent(request, handle)
-    return new Response(null, { status: 302, headers: denied.headers })
-  }
-
+// 「つなぐ」なら、トークンと引き換える文字を持たせて、Claudeへ戻す
+const approve = async (request: Request, env: Env, handle: string) => {
   const approved = await env.OAUTH_PROVIDER.approveConsent(request, handle)
   const completed = await env.OAUTH_PROVIDER.completeAuthorization({
     request: approved.request,
@@ -42,8 +37,18 @@ const answer = async (request: Request, env: Env) => {
     scope: approved.request.scope,
     props: {},
   })
-  approved.headers.set('location', completed.redirectTo)
-  return new Response(null, { status: 302, headers: approved.headers })
+  return withHeader(approved.headers, 'location', completed.redirectTo)
+}
+
+// 「やめる」なら、断ったことだけを伝えて、Claudeへ戻す
+const deny = async (request: Request, env: Env, handle: string) =>
+  (await env.OAUTH_PROVIDER.denyConsent(request, handle)).headers
+
+const answer = async (request: Request, env: Env) => {
+  const form = await request.formData()
+  const decide = form.get('answer') === 'yes' ? approve : deny
+  const headers = await decide(request, env, String(form.get('handle')))
+  return new Response(null, { status: 302, headers })
 }
 
 // 先に本人かを確かめる。本人だと分かるまで、KVには何も書かない。
