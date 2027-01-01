@@ -1,3 +1,5 @@
+import { none, type Option, optionOf } from '../option'
+
 // しまえる画像の種類。SVGは、中にスクリプトを書けるので入れない
 export type ImageType = 'image/png' | 'image/jpeg' | 'image/webp'
 
@@ -11,8 +13,10 @@ const BEGINNINGS: readonly { type: ImageType; pattern: RegExp }[] = [
 // 1バイトを1文字として読む
 const beginningOf = (bytes: ArrayBuffer) => String.fromCharCode(...new Uint8Array(bytes, 0, 12))
 
-// 送る人の言う種類は信じず、中身の始まりで見分ける。しまえる画像でなければ null
-export const imageTypeOf = (bytes: ArrayBuffer): ImageType | null =>
+// 送る人の言う種類は信じず、中身の始まりで見分ける。しまえる画像でなければ none
+export const imageTypeOf = (bytes: ArrayBuffer): Option<ImageType> =>
   bytes.byteLength < 12
-    ? null
-    : (BEGINNINGS.find((each) => each.pattern.test(beginningOf(bytes)))?.type ?? null)
+    ? none
+    : optionOf(BEGINNINGS.find((each) => each.pattern.test(beginningOf(bytes)))).map(
+        (each) => each.type,
+      )
