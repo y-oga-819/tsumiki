@@ -1,4 +1,4 @@
-import { isUuid } from './uuid'
+import { createUuid, isUuid } from './uuid'
 
 declare const articleId: unique symbol
 
@@ -6,7 +6,7 @@ declare const articleId: unique symbol
 // この型にできるのは、このファイルの2つの関数だけにする
 export type ArticleId = string & { readonly [articleId]: true }
 
-export const newArticleId = () => crypto.randomUUID() as ArticleId
+export const newArticleId = () => createUuid() as ArticleId
 
 // URLやツールから届いた文字が、識別子の形でなければ null。その記事があるかどうかまでは見ない
 export const toArticleId = (text: string): ArticleId | null =>
