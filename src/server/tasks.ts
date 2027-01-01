@@ -1,5 +1,5 @@
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
-import type { Edit } from '../domain/edit'
+import type { Edit, OverwriteOnly } from '../domain/edit'
 import type { Task } from '../domain/task'
 import type { TaskId } from '../domain/task-id'
 import { AsyncOption, optionOf } from '../option'
@@ -133,34 +133,6 @@ export const reopenTask = (db: D1Database, id: TaskId): AsyncOption<TaskListItem
       .then(optionOf),
   ).map(toListItem)
 
-// タスクの題名、メモ、本文、期限、印を書く。同じ題名のタスクがほかに残っていれば、書かずに none
-const saveTask = (db: D1Database, task: Task): AsyncOption<TaskListItem> =>
-  AsyncOption.from(
-    db
-      .prepare(
-        `UPDATE OR IGNORE tasks SET title = ?2, memo = ?3, body = ?4, due_on = ?5,
-           needs_mac = ?6
-         WHERE id = ?1
-         RETURNING ${LIST_COLUMNS}`,
-      )
-      .bind(task.id, task.title, task.memo, task.body, task.dueOn, Number(task.needsMac))
-      .first<TaskListRow>()
-      .then(optionOf),
-  ).map(toListItem)
-
-// 直す項目だけを渡す。登録日と終わらせた日は直せない
-export type TaskChange = Partial<Pick<Task, 'title' | 'memo' | 'body' | 'dueOn' | 'needsMac'>>
-
-// タスクを直す。渡さなかった項目は変わらない
-export const editTask = (
-  db: D1Database,
-  id: TaskId,
-  change: TaskChange,
-): AsyncResult<TaskListItem, 'タスクがない' | '同じ題名が残っている'> =>
-  findTask(db, id)
-    .okOr('タスクがない')
-    .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))
-
 // 直し方ごとの、SQLの SET に書く文
 const SQL_OF = {
   更新しない: (column: string): string => `${column} = ${column}`,
@@ -170,6 +142,54 @@ const SQL_OF = {
 
 // 上の文の ? に入れる値
 const valuesOf = <T>(edit: Edit<T>): T[] => (edit.how === '更新する' ? [edit.value] : [])
+
+// 項目ごとの直し方。題名とMacが要る印は消せない。登録日と終わらせた日は直せない
+export type TaskChange = {
+  title: OverwriteOnly<string>
+  memo: Edit<string>
+  body: Edit<string>
+  dueOn: Edit<string>
+  needsMac: OverwriteOnly<boolean>
+}
+
+// 更新する項目と消す項目だけを書く。同じ題名のタスクがほかに残っていれば、書かずに none
+// 読んだタスクと合わせて全部の項目を書くと、同時に直された別の項目を、読んだときの値に戻してしまう
+const saveChange = (db: D1Database, id: TaskId, change: TaskChange): AsyncOption<TaskListItem> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        // ? の並びは、下の bind と同じ順にそろえる
+        `UPDATE OR IGNORE tasks SET
+           ${SQL_OF[change.title.how]('title')},
+           ${SQL_OF[change.memo.how]('memo')},
+           ${SQL_OF[change.body.how]('body')},
+           ${SQL_OF[change.dueOn.how]('due_on')},
+           ${SQL_OF[change.needsMac.how]('needs_mac')}
+         WHERE id = ?
+         RETURNING ${LIST_COLUMNS}`,
+      )
+      .bind(
+        ...valuesOf(change.title),
+        ...valuesOf(change.memo),
+        ...valuesOf(change.body),
+        ...valuesOf(change.dueOn),
+        ...valuesOf(change.needsMac).map(Number),
+        id,
+      )
+      .first<TaskListRow>()
+      .then(optionOf),
+  ).map(toListItem)
+
+// タスクを直す
+export const editTask = (
+  db: D1Database,
+  id: TaskId,
+  change: TaskChange,
+): AsyncResult<TaskListItem, 'タスクがない' | '同じ題名が残っている'> =>
+  findTask(db, id)
+    // 書けなかった理由が、タスクがないからか、題名が重なったからかを分けるために、先に読む
+    .okOr('タスクがない')
+    .asyncAndThen(() => saveChange(db, id, change).okOr('同じ題名が残っている'))
 
 // 本文を書き、メモを直し方のとおりに直す
 // 読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
