@@ -1,4 +1,4 @@
-import { fail, ifOk, ok, type Result } from '../result'
+import { fail, ok, result, type Result } from '../result'
 import { cookie, readCookie } from './cookie'
 import { askWhoLoggedIn, loginUrl } from './github'
 import { ownerCookie } from './owner'
@@ -87,7 +87,7 @@ const refuse = (refusal: Refusal) => page(REFUSALS[refusal].text, REFUSALS[refus
 
 // GitHubから戻ってきた人が、本人かを確かめる
 export const callback = (request: Request, env: Env) =>
-  Promise.resolve(findStarted(request))
-    .then(ifOk(readReturned(request)))
-    .then(ifOk(checkOwner(request, env)))
-    .then((result) => (result.ok ? welcome(env, result.value) : refuse(result.reason)))
+  result(findStarted(request))
+    .andThen(readReturned(request))
+    .andThen(checkOwner(request, env))
+    .value.then((done) => (done.ok ? welcome(env, done.value) : refuse(done.reason)))
