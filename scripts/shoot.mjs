@@ -38,10 +38,8 @@ export const scene = async (prepare, run) => {
       page,
       open: (path) => page.goto(new URL(path, site).href),
       // 本人がGitHubでログインしたあとと同じ状態にする
-      logIn: async () => {
-        const [name, value] = (await ownerCookie(env, new Date())).split(/[=;]/)
-        await page.context().addCookies([{ name, value, url: site.href, secure: true }])
-      },
+      logIn: async () =>
+        page.setExtraHTTPHeaders({ cookie: (await ownerCookie(env, new Date())).split(';')[0] }),
       show: (name) => page.screenshot({ path: `${dir}/${name}.png` }),
     })
   } catch (error) {
