@@ -26,6 +26,8 @@ type Env = Cloudflare.Env
 const ONLY_TEXT = [
   "default-src 'none'",
   "style-src 'unsafe-inline'",
+  // 画像は、tsumikiにしまったものだけを出す
+  "img-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
