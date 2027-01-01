@@ -78,6 +78,32 @@ test('Notionから移したまとめは、作った日と直した日が元の�
   expect(found).toEqual({ id: digestId, ...fromNotion })
 })
 
+test('Claudeからまとめの1か所を直すと、ほかの所は変わらない', async () => {
+  // Arrange
+  const added = { ...digest, title: '直すまとめ', body: '残す文章\n\n直す文章', claudePage: null }
+  const digestId = idIn(await call('add_digest', added))
+  await call('edit_digest', { id: digestId, before: '直す文章', after: '直した文章' })
+
+  // Act
+  const text = await call('read_digest', { id: digestId })
+
+  // Assert
+  expect(text).toContain(String.raw`残す文章\\n\\n直した文章`)
+})
+
+test('直す所が2つ以上あると、直さずに、前後の文章も含めるように答える', async () => {
+  // Arrange
+  const added = { ...digest, title: '同じ文章があるまとめ', body: '同じ、同じ', claudePage: null }
+  const digestId = idIn(await call('add_digest', added))
+
+  // Act
+  const text = await call('edit_digest', { id: digestId, before: '同じ', after: '違う' })
+
+  // Assert
+  expect(text).toContain('前後の文章も含めて')
+  expect(text).toContain('"isError":true')
+})
+
 test('ない識別子を読むと、ないと答える', async () => {
   // Arrange
   const digestId = newDigestId()

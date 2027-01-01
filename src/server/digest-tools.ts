@@ -6,9 +6,11 @@ import { createDigest, type Digest } from '../domain/digest'
 import { newDigestId, toDigestId } from '../domain/digest-id'
 import { option } from '../option'
 import { answer, refuse } from './answer'
-import { addDigest, findDigest, listDigests } from './digests'
+import { addDigest, editDigest, findDigest, listDigests, type EditRefusal } from './digests'
 
 const TEXT = z.string().trim().min(1)
+
+const DIGEST_ID = z.uuid().describe('list_digests や add_digest が返した id')
 
 // Notionが返す日時の形
 const TIME = z.iso.datetime({ precision: 3 })
@@ -32,6 +34,14 @@ const withPage =
     page: `${site}/digests/${digest.id}`,
     ...digest,
   })
+
+// 直せなかったときに、次に何をすればよいかをClaudeに伝える
+const EDIT_REFUSALS: Record<EditRefusal, string> = {
+  まとめがない: 'この id のまとめはありません',
+  直す所がない: 'before が本文にありません。read_digest で今の本文を読み、そのまま写してください',
+  直す所が2つ以上ある:
+    'before が本文に2か所以上あります。前後の文章も含めて、1か所に決めてください',
+}
 
 // まとめを読み書きするツールを、コネクタに足す
 export const registerDigestTools = (connector: McpServer, site: string) => {
@@ -71,6 +81,45 @@ export const registerDigestTools = (connector: McpServer, site: string) => {
   )
 
   connector.registerTool(
+    'edit_digest',
+    {
+      title: 'まとめの一部を直す',
+      description:
+        'まとめの本文の1か所を、before から after に置き換える。ほかの所は一字も変わらない。先に read_digest で今の本文を読む。書き足すときは、すぐ上の文章を before に、その文章と足す文章をつなげたものを after に入れる。題名と概要は直せない。',
+      inputSchema: z.object({
+        id: DIGEST_ID,
+        before: z
+          .string()
+          .regex(/\S/)
+          .describe('今の本文から写した文章。本文の中で1か所に決まる長さにする'),
+        after: z
+          .string()
+          .regex(/\S/)
+          .describe(
+            '置き換えたあとの文章。消すときは、消す文章の前後も before に入れ、残す文章だけを渡す',
+          ),
+      }),
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      option(toDigestId(asked.id))
+        .andThen((id) => editDigest(env.DB, id, asked, new Date()))
+        .andThen((edited) =>
+          edited.ok
+            ? // 本文は長いので返さない
+              answer(
+                withPage(site)({
+                  id: edited.value.id,
+                  title: edited.value.title,
+                  updatedAt: edited.value.updatedAt,
+                }),
+              )
+            : refuse(EDIT_REFUSALS[edited.reason]),
+        )
+        .orElse(() => refuse(EDIT_REFUSALS['まとめがない'])).value,
+  )
+
+  connector.registerTool(
     'list_digests',
     {
       title: 'まとめの一覧を読む',
@@ -90,9 +139,7 @@ export const registerDigestTools = (connector: McpServer, site: string) => {
     {
       title: 'まとめを1本読む',
       description: 'まとめを1本、本文も含めて全部読む。',
-      inputSchema: z.object({
-        id: z.uuid().describe('list_digests や add_digest が返した id'),
-      }),
+      inputSchema: z.object({ id: DIGEST_ID }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
