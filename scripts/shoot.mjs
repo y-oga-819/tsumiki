@@ -1,6 +1,6 @@
 // 画面の写真を撮る部品。使い方は docs/screenshots.md
 import { mkdirSync } from 'node:fs'
-import { chromium } from 'playwright'
+import { chromium } from '@playwright/test'
 import { createTestHarness } from 'wrangler'
 import { ownerCookie } from '../src/server/owner'
 

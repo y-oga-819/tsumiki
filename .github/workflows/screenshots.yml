@@ -55,12 +55,13 @@ jobs:
       - name: 撮る
         run: |
           # before と after の1つ上に入れると、どちらからも使える
-          npm install --no-save playwright@1.66.1 tsx@4.23.18
-          npx playwright install --with-deps chromium
+          npm install --no-save tsx@4.23.18
           for version in before after; do
             mkdir -p "$version/scripts"
             cp script/scripts/{shoot,shot}.mjs "$version/scripts/"
             npm --prefix "$version" ci
+            # package-lock.json に書いた版のPlaywrightに合う、ブラウザを入れる
+            (cd "$version" && npx playwright install --with-deps chromium)
           done
           shoot() (cd "$1" && SHOTS_DIR="$RUNNER_TEMP/$1" npx tsx scripts/shot.mjs)
           shoot after
