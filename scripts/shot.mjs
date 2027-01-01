@@ -89,6 +89,8 @@ await scene(fill(MANY), async (on) => {
     await boxes(page).nth(1).click()
     await page.waitForFunction(() => !document.querySelector('button.check:disabled'))
     console.log('E2E ログイン切れ', await page.locator('.notice').innerText(), '見た目', await state(page), '保存', await saved())
+    // ログインへ送られかけたときに付いたcookieが、写真用のログインのcookieより先に使われるので、消す
+    await page.context().clearCookies()
     await on.logIn()
     await boxes(page).nth(1).click()
     await page.waitForFunction(() => !document.querySelector('button.check:disabled'))
