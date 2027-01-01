@@ -1,0 +1,103 @@
+name: screenshots
+# PRの直す前と直したあとの画面を撮って、PRの説明に貼る。
+# shots/<PRの番号> というブランチに、撮る手順(scripts/shot.mjs)をpushすると動く。書き方は docs/screenshots.md
+on:
+  push:
+    branches: ['shots/**']
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # PRのコードを動かすので、書き込む権限は渡さない
+  shoot:
+    # ubuntu-latest(26.04)には、Playwrightのchromiumがまだ対応していない
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+    steps:
+      - name: 直す前と直したあとのコミットを調べる
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          number=${BRANCH#shots/}
+          [[ $number =~ ^[1-9][0-9]*$ ]] || { echo "::error::ブランチの名前は shots/<PRの番号> にしてください"; exit 1; }
+          read -r base after < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '"\(.base.sha) \(.head.sha)"')
+          # マージ先にあとから入った変更が混ざらないように、枝分かれした所を「直す前」にする
+          before=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$after" --jq .merge_base_commit.sha)
+          printf '%s\n' "number=$number" "before=$before" "after=$after" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          path: script
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.before }}
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.after }}
+          path: after
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: after/.node-version
+          cache: npm
+          cache-dependency-path: after/package-lock.json
+      - name: 日本語の字を入れる
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - name: 撮る
+        run: |
+          # before と after の1つ上に入れると、どちらからも使える
+          npm install --no-save playwright@1.66.1 tsx@4.23.18
+          npx playwright install --with-deps chromium
+          for version in before after; do
+            mkdir -p "$version/scripts"
+            cp script/scripts/{shoot,shot}.mjs "$version/scripts/"
+            npm --prefix "$version" ci
+          done
+          shoot() (cd "$1" && SHOTS_DIR="$RUNNER_TEMP/$1" npx tsx scripts/shot.mjs)
+          shoot after
+          # 新しく足した画面は、直す前にはない
+          shoot before || echo "::warning::直す前は、撮れない画面がありました。撮れた写真だけを貼ります"
+      - name: 1_画面.png を、11_直す前_画面.png と 12_直したあと_画面.png にして、画面ごとに並べる
+        run: |
+          shopt -s nullglob
+          mkdir shots
+          collect() {
+            for file in "$RUNNER_TEMP/$1"/*.png; do
+              name=$(basename "$file")
+              mv "$file" "shots/${name%%_*}$2_$3_${name#*_}"
+            done
+          }
+          collect before 1 直す前
+          collect after 2 直したあと
+      - name: Claudeが写真を見られるように、ログにも出す
+        run: |
+          shopt -s nullglob
+          for file in shots/*.png; do
+            echo "::group::$file"
+            base64 -w 4000 "$file" | sed "s|^|SHOT $(basename "$file") |"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+  attach:
+    needs: shoot
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: y-oga-819/workflows/.github/workflows/attach-screenshots.yml@64cfc4ff5fab91aca5d8c0dc9f53989600591d01 # 2026-12-30
+    with:
+      pr: ${{ fromJSON(needs.shoot.outputs.pr) }}
