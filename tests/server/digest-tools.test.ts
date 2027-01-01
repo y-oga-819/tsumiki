@@ -1,5 +1,8 @@
+import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
-import { newDigestId } from '../../src/domain/digest-id'
+import { newDigestId, toDigestId } from '../../src/domain/digest-id'
+import { option } from '../../src/option'
+import { findDigest } from '../../src/server/digests'
 import { callFromClaude, connectAsOwner } from './claude'
 
 const digest = {
@@ -56,6 +59,25 @@ test('同じClaudeのページのまとめをもう1度足すと、足さずに�
   expect(text).toContain('1度目')
 })
 
+const fromNotion = {
+  ...digest,
+  title: 'Notionにあるまとめ',
+  claudePage: null,
+  createdAt: '2026-12-23T02:08:08.212Z',
+  updatedAt: '2026-12-31T04:09:54.743Z',
+}
+
+test('Notionから移したまとめは、作った日と直した日が元のまま入る', async () => {
+  // Arrange
+  const digestId = toDigestId(idIn(await call('import_digest', fromNotion)) ?? '')
+
+  // Act
+  const found = await option(digestId).andThen((known) => findDigest(env.DB, known)).value
+
+  // Assert
+  expect(found).toEqual({ id: digestId, ...fromNotion })
+})
+
 test('ない識別子を読むと、ないと答える', async () => {
   // Arrange
   const digestId = newDigestId()
@@ -74,6 +96,14 @@ test.each([
 ])('%sは、足さずに断る', async (_, broken) => {
   // Act
   const text = await call('add_digest', { ...digest, ...broken })
+
+  // Assert
+  expect(text).toContain('"isError":true')
+})
+
+test('時刻のない日付のまとめは、移さずに断る', async () => {
+  // Act
+  const text = await call('import_digest', { ...fromNotion, createdAt: '2026-12-23' })
 
   // Assert
   expect(text).toContain('"isError":true')
