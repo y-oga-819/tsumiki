@@ -56,12 +56,12 @@ test('書影がある本は、その画像を出す', () => {
   expect(list).toContain(`<img class="cover" src="/images/${cover}" alt="" loading="lazy" />`)
 })
 
-test('書影がまだない本は、同じ大きさの空の枠を出す', () => {
+test('書影がまだない本は、枠に「No Image」と出す', () => {
   // Act
   const list = bookList('すべて', { books: [book], hasMore: false }).html
 
   // Assert
-  expect(list).toContain('<div class="cover"></div>')
+  expect(list).toContain('<div class="cover" aria-hidden="true">No<br />Image</div>')
   expect(list).not.toContain('<img')
 })
 
