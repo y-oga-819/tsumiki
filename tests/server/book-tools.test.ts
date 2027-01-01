@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newBookId, toBookId } from '../../src/domain/book-id'
-import { Option } from '../../src/option'
+import { some } from '../../src/option'
 import { findBook } from '../../src/server/books'
 import { callFromClaude, connectAsOwner } from './claude'
 
@@ -61,19 +61,21 @@ test('新しい本は、状態を渡さなければ「あとで読む」で、�
   const unread = { thoughts: null, readOn: null, pages: null }
 
   // Act
-  const bookId = toBookId(idIn(await call('add_book', newBook)))
+  const id = idIn(await call('add_book', newBook))
 
   // Assert
-  expect(await Option.chain(bookId).andThen((known) => findBook(env.DB, known)).value).toEqual({
-    ...newBook,
-    id: bookId,
-    addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-    reading: { state: 'あとで読む' },
-    chapters: [
-      { title: 'はじめに', summary: null, ...unread },
-      { title: '第1章', summary: '作り物の要約', ...unread },
-    ],
-  })
+  expect(await toBookId(id).asyncAndThen((known) => findBook(env.DB, known))).toEqual(
+    some({
+      ...newBook,
+      id,
+      addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      reading: { state: 'あとで読む' },
+      chapters: [
+        { title: 'はじめに', summary: null, ...unread },
+        { title: '第1章', summary: '作り物の要約', ...unread },
+      ],
+    }),
+  )
 })
 
 test('題名が同じ本を足すと、足さずに、前の本を感想ごと返す', async () => {
@@ -175,13 +177,13 @@ test('読んだ本を「あとで読む」に戻そうとすると、断る', as
 
 test('Notionから移した本は、足した日も、章と全体の感想も、元のまま入る', async () => {
   // Arrange
-  const bookId = toBookId(idIn(await call('import_book', book)))
+  const id = idIn(await call('import_book', book))
 
   // Act
-  const found = await Option.chain(bookId).andThen((known) => findBook(env.DB, known)).value
+  const found = await toBookId(id).asyncAndThen((known) => findBook(env.DB, known))
 
   // Assert
-  expect(found).toEqual({ id: bookId, ...book })
+  expect(found).toEqual(some({ id, ...book }))
 })
 
 test('題名だけを渡した章は、要約も感想もない章になる', async () => {

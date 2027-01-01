@@ -1,6 +1,6 @@
 import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
 import type { BookId } from '../domain/book-id'
-import { Option } from '../option'
+import { AsyncOption, none, optionOf, some } from '../option'
 import { appendThoughts } from './append-thoughts'
 import { ALL } from './articles'
 
@@ -65,36 +65,38 @@ const insertChapters = (db: D1Database, id: BookId, chapters: readonly Chapter[]
     )
     .bind(id, JSON.stringify(chapters))
 
-// 本と章を、まとめて足す。題名が同じ本がもうあれば、どちらも足さずに null
-const insertBook = (db: D1Database, book: Book): Promise<AddBookResult | null> =>
-  db
-    // batch は、途中で失敗したら全部をなかったことにする。本だけが入って章がない、とはならない
-    .batch([
-      db
-        .prepare(
-          `INSERT INTO books (id, title, genre, summary, url, guide, bought_at, bought_on, format,
+// 本と章を、まとめて足す。題名が同じ本がもうあれば、どちらも足さずに none
+const insertBook = (db: D1Database, book: Book): AsyncOption<AddBookResult> =>
+  AsyncOption.from(
+    db
+      // batch は、途中で失敗したら全部をなかったことにする。本だけが入って章がない、とはならない
+      .batch([
+        db
+          .prepare(
+            `INSERT INTO books (id, title, genre, summary, url, guide, bought_at, bought_on, format,
              contents_from, added_at, state, thoughts, rating, read_on)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (title) DO NOTHING`,
-        )
-        .bind(
-          book.id,
-          book.title,
-          book.genre,
-          book.summary,
-          book.url,
-          book.guide,
-          book.boughtAt,
-          book.boughtOn,
-          book.format,
-          book.contentsFrom,
-          book.addedAt,
-          book.reading.state,
-          ...finishedColumns(book.reading),
-        ),
-      insertChapters(db, book.id, book.chapters),
-    ])
-    .then(([inserted]) => (inserted?.meta.changes ? { added: true, book } : null))
+          )
+          .bind(
+            book.id,
+            book.title,
+            book.genre,
+            book.summary,
+            book.url,
+            book.guide,
+            book.boughtAt,
+            book.boughtOn,
+            book.format,
+            book.contentsFrom,
+            book.addedAt,
+            book.reading.state,
+            ...finishedColumns(book.reading),
+          ),
+        insertChapters(db, book.id, book.chapters),
+      ])
+      .then(([inserted]) => (inserted?.meta.changes ? some({ added: true, book }) : none)),
+  )
 
 const readChapters = (db: D1Database, id: BookId) =>
   db
@@ -107,101 +109,110 @@ const readChapters = (db: D1Database, id: BookId) =>
     .then((found) => found.results)
 
 const findBookBy = (db: D1Database, column: 'id' | 'title', value: string) =>
-  Option.chain(
+  AsyncOption.from(
     db
       .prepare(
         `SELECT ${LIST_COLUMNS}, url, guide, contents_from AS contentsFrom, thoughts
          FROM books WHERE ${column} = ?`,
       )
       .bind(value)
-      .first<BookRow>(),
-  ).andThen((row) => readChapters(db, row.id).then((chapters) => toBook(row, chapters))).value
+      .first<BookRow>()
+      .then(optionOf),
+  ).map((row) => readChapters(db, row.id).then((chapters) => toBook(row, chapters)))
 
-export const findBook = (db: D1Database, id: BookId): Promise<Book | null> =>
-  findBookBy(db, 'id', id)
+export const findBook = (db: D1Database, id: BookId): AsyncOption<Book> => findBookBy(db, 'id', id)
 
 // 本を足す。もうあれば、書き換えずに前の1冊を返す。その間に前の1冊が消えていたら、もう1度足す
 export const addBook = (db: D1Database, book: Book): Promise<AddBookResult> =>
-  Option.chain(insertBook(db, book))
-    .orElse(
-      () =>
-        Option.chain(findBookBy(db, 'title', book.title)).andThen((before) => ({
-          added: false,
-          book: before,
-        })).value,
+  insertBook(db, book)
+    .orElse(() =>
+      findBookBy(db, 'title', book.title).map((before) => ({
+        added: false,
+        book: before,
+      })),
     )
-    .orElse(() => addBook(db, book)).value
+    .unwrapOrElse(() => addBook(db, book))
 
-// 目次がまだない本に、章を足す。章がもうあれば、書き換えずに今の本を返す。本がなければ null
+// 目次がまだない本に、章を足す。章がもうあれば、書き換えずに今の本を返す。本がなければ none
 export const addChapters = (
   db: D1Database,
   id: BookId,
   chapters: readonly Chapter[],
   contentsFrom: string | null,
-): Promise<AddBookResult | null> =>
-  db
-    .batch([
-      // 章を足したあとだと、章がなかった本かどうかが分からなくなるので、目次の出典を先に書く
-      db
-        .prepare(
-          `UPDATE books SET contents_from = ?2
+): AsyncOption<AddBookResult> =>
+  AsyncOption.from(
+    db
+      .batch([
+        // 章を足したあとだと、章がなかった本かどうかが分からなくなるので、目次の出典を先に書く
+        db
+          .prepare(
+            `UPDATE books SET contents_from = ?2
            WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM chapters WHERE book_id = ?1)`,
-        )
-        .bind(id, contentsFrom),
-      insertChapters(db, id, chapters),
-    ])
-    .then(
-      ([, inserted]) =>
-        Option.chain(findBook(db, id)).andThen((book) => ({
+          )
+          .bind(id, contentsFrom),
+        insertChapters(db, id, chapters),
+      ])
+      .then(([, inserted]) =>
+        findBook(db, id).map((book) => ({
           added: Boolean(inserted?.meta.changes),
           book,
-        })).value,
-    )
+        })),
+      ),
+  )
 
-// 読み終えた本の、全体の感想と読了日を書いて「読んだ」にする。null の項目は、前のまま変えない。本がなければ null
+// 読み終えた本の、全体の感想と読了日を書いて「読んだ」にする。null の項目は、前のまま変えない。本がなければ none
 export const addBookThoughts = (
   db: D1Database,
   id: BookId,
   written: Pick<FinishedBook, 'thoughts' | 'readOn'>,
-): Promise<(BookListItem & Pick<FinishedBook, 'thoughts'>) | null> =>
-  db
-    .prepare(
-      `UPDATE books SET
+): AsyncOption<BookListItem & Pick<FinishedBook, 'thoughts'>> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE books SET
          thoughts = ${appendThoughts('?2')},
          read_on = coalesce(?3, read_on),
          state = '読んだ'
        WHERE id = ?1
        RETURNING ${LIST_COLUMNS}, thoughts`,
-    )
-    .bind(id, written.thoughts, written.readOn)
-    .first<BookListItem & Pick<FinishedBook, 'thoughts'>>()
+      )
+      .bind(id, written.thoughts, written.readOn)
+      .first<BookListItem & Pick<FinishedBook, 'thoughts'>>()
+      .then(optionOf),
+  )
 
-// 読んだ本に評価を付ける。本がないか、まだ読み終えていなければ null
+// 読んだ本に評価を付ける。本がないか、まだ読み終えていなければ none
 export const rateBook = (
   db: D1Database,
   id: BookId,
   rating: NonNullable<FinishedBook['rating']>,
-): Promise<BookListItem | null> =>
-  db
-    .prepare(
-      `UPDATE books SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${LIST_COLUMNS}`,
-    )
-    .bind(id, rating)
-    .first<BookListItem>()
+): AsyncOption<BookListItem> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE books SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${LIST_COLUMNS}`,
+      )
+      .bind(id, rating)
+      .first<BookListItem>()
+      .then(optionOf),
+  )
 
-// まだ読み終えていない本の状態を変える。本がないか、もう読んだ本なら null
+// まだ読み終えていない本の状態を変える。本がないか、もう読んだ本なら none
 // 読んだ本を戻すと、感想、評価、読了日を持てなくなって消えるので、戻さない
 export const changeBookState = (
   db: D1Database,
   id: BookId,
   state: UnfinishedBook['state'],
-): Promise<BookListItem | null> =>
-  db
-    .prepare(
-      `UPDATE books SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${LIST_COLUMNS}`,
-    )
-    .bind(id, state)
-    .first<BookListItem>()
+): AsyncOption<BookListItem> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE books SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${LIST_COLUMNS}`,
+      )
+      .bind(id, state)
+      .first<BookListItem>()
+      .then(optionOf),
+  )
 
 // 足したのが新しい順に読む。同時に足した本は、買ったのが新しい順に並べる
 export const listBooks = (

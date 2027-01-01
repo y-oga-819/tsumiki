@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { none, some } from '../../src/option'
 import type { Book, Chapter } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
 import { addBook, addChapters, changeBookState, findBook } from '../../src/server/books'
@@ -70,7 +71,7 @@ test.each([
 
   // Assert
   expect(result).toEqual({ added: true, book: added })
-  expect(await findBook(env.DB, added.id)).toEqual(added)
+  expect(await findBook(env.DB, added.id)).toEqual(some(added))
 })
 
 test('章は、10を超えても、目次の順に読める', async () => {
@@ -80,10 +81,10 @@ test('章は、10を超えても、目次の順に読める', async () => {
   await addBook(env.DB, added)
 
   // Act
-  const found = await findBook(env.DB, added.id)
+  const found = await findBook(env.DB, added.id).map((book) => book.chapters)
 
   // Assert
-  expect(found?.chapters.map((each) => each.title)).toEqual(titles)
+  expect(found.map((chapters) => chapters.map((each) => each.title))).toEqual(some(titles))
 })
 
 test('題名が同じ本がもうあれば、章も書き換えずに、前の1冊を返す', async () => {
@@ -96,7 +97,7 @@ test('題名が同じ本がもうあれば、章も書き換えずに、前の1�
 
   // Assert
   expect(result).toEqual({ added: false, book: before })
-  expect(await findBook(env.DB, before.id)).toEqual(before)
+  expect(await findBook(env.DB, before.id)).toEqual(some(before))
 })
 
 test('目次がない本に章を足すと、目次の順に入り、出典も残る', async () => {
@@ -110,8 +111,8 @@ test('目次がない本に章を足すと、目次の順に入り、出典も�
 
   // Assert
   const filled = { ...empty, chapters, contentsFrom: '作り物の目次' }
-  expect(result).toEqual({ added: true, book: filled })
-  expect(await findBook(env.DB, empty.id)).toEqual(filled)
+  expect(result).toEqual(some({ added: true, book: filled }))
+  expect(await findBook(env.DB, empty.id)).toEqual(some(filled))
 })
 
 test('章がもうある本に足しても、章も出典も変わらない', async () => {
@@ -123,15 +124,15 @@ test('章がもうある本に足しても、章も出典も変わらない', as
   const result = await addChapters(env.DB, before.id, [chapter({}), chapter({})], '新しい出典')
 
   // Assert
-  expect(result).toEqual({ added: false, book: before })
+  expect(result).toEqual(some({ added: false, book: before }))
 })
 
-test('ない本に章を足すと、null になる', async () => {
+test('ない本に章を足すと、none になる', async () => {
   // Act
   const result = await addChapters(env.DB, newBookId(), [chapter({})], null)
 
   // Assert
-  expect(result).toBeNull()
+  expect(result).toEqual(none)
 })
 
 test.each(['あとで読む', '読んでいる', '見送り'] as const)(
@@ -145,8 +146,8 @@ test.each(['あとで読む', '読んでいる', '見送り'] as const)(
     const changed = await changeBookState(env.DB, unread.id, state)
 
     // Assert
-    expect(changed).toMatchObject({ id: unread.id, state })
-    expect(await findBook(env.DB, unread.id)).toEqual({ ...unread, reading: { state } })
+    expect(changed).toMatchObject({ value: { id: unread.id, state } })
+    expect(await findBook(env.DB, unread.id)).toEqual(some({ ...unread, reading: { state } }))
   },
 )
 
@@ -166,16 +167,16 @@ test('読んだ本の状態は変えず、感想と評価を残す', async () =>
   const changed = await changeBookState(env.DB, finished.id, 'あとで読む')
 
   // Assert
-  expect(changed).toBeNull()
-  expect(await findBook(env.DB, finished.id)).toEqual(finished)
+  expect(changed).toEqual(none)
+  expect(await findBook(env.DB, finished.id)).toEqual(some(finished))
 })
 
-test('ない識別子を読むと、null になる', async () => {
+test('ない識別子を読むと、none になる', async () => {
   // Act
   const found = await findBook(env.DB, newBookId())
 
   // Assert
-  expect(found).toBeNull()
+  expect(found).toEqual(none)
 })
 
 test.each([
