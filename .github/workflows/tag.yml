@@ -1,0 +1,38 @@
+name: tag
+# mainのいちばん新しいコミットにタグを付け、GitHubにリリースノートを作らせる。Cloudflareには出さない。
+# ふだんは release.yml から呼ぶ
+run-name: ${{ inputs.tag }} を付ける
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 新しい番号(例 v0.1.0)
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+permissions:
+  contents: write
+  checks: read
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: 番号の形が正しく、検査の通ったmainのコミットかを見る
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::番号は v0.1.0 の形にしてください"; exit 1; }
+          [[ $GITHUB_REF == refs/heads/main ]] || { echo "::error::mainを選んで動かしてください"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=check" --jq '.check_runs[].conclusion' | grep -qx success ||
+            { echo "::error::$GITHUB_SHA は、検査(check)がまだ通っていません"; exit 1; }
+      - name: タグを付ける
+        # 同じ番号のタグがあれば、ここで止まる。リリースノートと一緒に作ると、前のタグをそのまま使ってしまう
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+      - name: 前のタグから入ったPRの題名を並べて、リリースノートにする
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
