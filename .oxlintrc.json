@@ -5,13 +5,14 @@
   "options": {
     "typeAware": true
   },
-  // 初めから付いている決まりは使わず、CLAUDE.md に書いた5つだけを止める
+  // 初めから付いている決まりは使わず、CLAUDE.md に書いた6つだけを止める
   "categories": {
     "correctness": "off"
   },
   "rules": {
     "typescript/no-floating-promises": "error",
     "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-condition": "error",
     "tsumiki/no-unpacking": "error"
   },
   "overrides": [
