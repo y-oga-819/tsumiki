@@ -1,0 +1,26 @@
+name: open-pr
+# ClaudeのPRを、GitHub Actionsの名前(github-actions)で出す。作成者が本人ではなくなるので、本人がApproveできる。
+# open-pr/<好きな名前> というブランチに、PRの中身(open-pr.json)をpushすると動く
+on:
+  push:
+    branches: ['open-pr/**']
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: PRを出す
+        # 題名と本文は、シェルの文に埋め込まず、JSONのまま渡す。埋め込むと、書いてある文字がコマンドとして動くことがある
+        run: |
+          jq '{title, head, base, body, draft}' open-pr.json |
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls" --input - --jq '"\(.html_url) を \(.user.login) が出しました"'
+        env:
+          GH_TOKEN: ${{ github.token }}
