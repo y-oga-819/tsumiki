@@ -10,7 +10,7 @@ const diary = {
 
 test('日記の種類、日付、題名、ひとことを出す', () => {
   // Act
-  const list = journalList({ entries: [diary], hasMore: false }).html
+  const list = journalList('すべて', { entries: [diary], hasMore: false }).html
 
   // Assert
   expect(list).toContain('>日記</span>')
@@ -21,7 +21,7 @@ test('日記の種類、日付、題名、ひとことを出す', () => {
 
 test('同じ日曜日の週報は、日記とは別のURLを開く', () => {
   // Act
-  const list = journalList({ entries: [{ ...diary, kind: '週報' }], hasMore: false }).html
+  const list = journalList('すべて', { entries: [{ ...diary, kind: '週報' }], hasMore: false }).html
 
   // Assert
   expect(list).toContain('<a href="/journal/weekly/2027-01-03">')
@@ -29,8 +29,19 @@ test('同じ日曜日の週報は、日記とは別のURLを開く', () => {
 
 test('1本もなければ、まだないと書く', () => {
   // Act
-  const list = journalList({ entries: [], hasMore: false }).html
+  const list = journalList('すべて', { entries: [], hasMore: false }).html
 
   // Assert
   expect(list).toContain('日記と週報は、まだありません。')
+})
+
+test('今の絞り込みと、日記のタブに印を付ける', () => {
+  // Act
+  const list = journalList('週報', { entries: [], hasMore: false }).html
+
+  // Assert
+  expect(list).toContain('<a href="/journal" aria-current="page">日記</a>')
+  expect(list).toContain('<a href="/journal/weekly" aria-current="page">週報</a>')
+  expect(list).toContain('<a href="/journal">すべて</a>')
+  expect(list).toContain('週報は、まだありません。')
 })

@@ -8,10 +8,13 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['name']
 
-const tab = (current: Tab) => (each: (typeof TABS)[number]) =>
-  each.name === current
-    ? html`<a href="${each.path}" aria-current="page">${each.name}</a>`
-    : html`<a href="${each.path}">${each.name}</a>`
+// 切り替えのリンクを並べ、今見ているものに印を付ける
+export const links = (current: string, choices: readonly { name: string; path: string }[]) =>
+  choices.map((each) =>
+    each.name === current
+      ? html`<a href="${each.path}" aria-current="page">${each.name}</a>`
+      : html`<a href="${each.path}">${each.name}</a>`,
+  )
 
 // 値がなければ、何も出さない
 export const label = (kind: string, text: string | null) =>
@@ -35,6 +38,8 @@ const card = (shown: Card) =>
 type CardPage = {
   current: Tab
   heading: string
+  // タブの下に出す、絞り込みの切り替え
+  choices: Html | null
   cards: readonly Card[]
   // カードが1枚もないときに出す文
   empty: string
@@ -44,7 +49,8 @@ type CardPage = {
 // 上にタブ、下にカードを並べるページ
 export const cardPage = (shown: CardPage) =>
   html`<h1 class="unseen">${shown.heading}</h1>
-    <nav class="tabs">${TABS.map(tab(shown.current))}</nav>
+    <nav class="tabs">${links(shown.current, TABS)}</nav>
+    ${shown.choices}
     ${
       shown.cards.length === 0
         ? html`<p class="empty">${shown.empty}</p>`

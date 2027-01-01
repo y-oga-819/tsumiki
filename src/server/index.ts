@@ -2,7 +2,16 @@ import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { authorize } from './authorize'
 import { answerClaude } from './connector'
 import { callback } from './login'
-import { article, diary, finished, journal, readLater, weeklyReview } from './screens'
+import {
+  article,
+  diaries,
+  diary,
+  finished,
+  journal,
+  readLater,
+  weeklyReview,
+  weeklyReviews,
+} from './screens'
 
 const DAY = 24 * 60 * 60
 
@@ -24,6 +33,10 @@ const open = {
         return finished(request, env)
       case '/journal':
         return journal(request, env)
+      case '/journal/daily':
+        return diaries(request, env)
+      case '/journal/weekly':
+        return weeklyReviews(request, env)
       case '/health':
         return new Response('tsumikiは動いています')
       case '/authorize':

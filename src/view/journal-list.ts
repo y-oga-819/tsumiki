@@ -1,6 +1,6 @@
 import type { JournalEntry } from '../domain/journal'
 import { html } from '../html'
-import { cardPage, label } from './cards'
+import { cardPage, label, links } from './cards'
 import { shortDate } from './date'
 import { journalPath } from './journal-path'
 
@@ -14,11 +14,21 @@ const card = (item: Item) => ({
   details: html`${label('kind', item.kind)} <span>${shortDate(item.day)}</span>`,
 })
 
-export const journalList = (found: { entries: readonly Item[]; hasMore: boolean }) =>
+const CHOICES = [
+  { name: 'すべて', path: '/journal' },
+  { name: '日記', path: '/journal/daily' },
+  { name: '週報', path: '/journal/weekly' },
+] as const
+
+export const journalList = (
+  chosen: (typeof CHOICES)[number]['name'],
+  found: { entries: readonly Item[]; hasMore: boolean },
+) =>
   cardPage({
     current: '日記',
     heading: '日記と週報',
+    choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
     cards: found.entries.map(card),
-    empty: '日記と週報は、まだありません。',
+    empty: `${chosen === 'すべて' ? '日記と週報' : chosen}は、まだありません。`,
     hasMore: found.hasMore,
   })

@@ -33,6 +33,19 @@ button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5re
   text-decoration: none;
 }
 .tabs a[aria-current] { color: var(--text); background: var(--chosen); font-weight: 600; }
+/* タブより小さく見せて、タブの中を絞るものだと分かるようにする */
+.choices { display: flex; gap: .375rem; margin-bottom: .5rem; font-size: .8125rem; }
+.choices a {
+  min-height: 40px;
+  padding: 0 1rem;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--quiet);
+  text-decoration: none;
+}
+.choices a[aria-current] { color: var(--text); background: var(--card); font-weight: 600; }
 /* 一覧のページ。机のように色を敷き、その上にカードを並べる */
 body:has(.tabs) { background: var(--table); padding: .5rem .75rem 4rem; }
 body:has(.tabs) .tabs a[aria-current] { background: var(--card); }

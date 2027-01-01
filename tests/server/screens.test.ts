@@ -161,7 +161,11 @@ test.each([
   expect(response.status).toBe(expected)
 })
 
-test('日記のタブを開くと、日記と週報が日付の新しい順に並ぶ', async () => {
+test.each([
+  ['/journal', ['月曜日の日記', 'その週の週報', '土曜日の日記']],
+  ['/journal/daily', ['月曜日の日記', '土曜日の日記']],
+  ['/journal/weekly', ['その週の週報']],
+])('%s を開くと、%j が日付の新しい順に並ぶ', async (path, titles) => {
   // Arrange
   const entry = {
     headline: '作り物のひとこと',
@@ -188,14 +192,10 @@ test('日記のタブを開くと、日記と週報が日付の新しい順に�
   })
 
   // Act
-  const response = await exports.default.fetch('https://tsumiki.example/journal', {
+  const response = await exports.default.fetch(`https://tsumiki.example${path}`, {
     headers: { cookie: await ownerCookie(env, new Date()) },
   })
 
   // Assert
-  expect((await response.text()).match(/月曜日の日記|その週の週報|土曜日の日記/g)).toEqual([
-    '月曜日の日記',
-    'その週の週報',
-    '土曜日の日記',
-  ])
+  expect((await response.text()).match(/月曜日の日記|その週の週報|土曜日の日記/g)).toEqual(titles)
 })

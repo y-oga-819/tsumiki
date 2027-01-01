@@ -75,9 +75,19 @@ export const article = forOwner(
       .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
 )
 
-export const journal = forOwner((_, env) =>
-  listJournal(env.DB, ALL, LIMIT).then((found) => ({ body: journalList(found), status: 200 })),
-)
+const journalOf = (kind: JournalEntry['kind'] | typeof ALL) =>
+  forOwner((_, env) =>
+    listJournal(env.DB, kind, LIMIT).then((found) => ({
+      body: journalList(kind, found),
+      status: 200,
+    })),
+  )
+
+export const journal = journalOf(ALL)
+
+export const diaries = journalOf('日記')
+
+export const weeklyReviews = journalOf('週報')
 
 const journalEntry = (kind: JournalEntry['kind']) =>
   forOwner(
