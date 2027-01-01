@@ -1,0 +1,30 @@
+name: release
+# タグを付け、そのタグをCloudflareに出す。ふだんは、これだけを使う
+run-name: ${{ inputs.tag }} を付けて出す
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 新しい番号(例 v0.1.0)。上げ方は docs/deploy.md
+        required: true
+        type: string
+# 呼ぶ先のworkflowは、ここで渡した権限までしか使えない
+permissions:
+  contents: read
+  checks: read
+jobs:
+  tag:
+    permissions:
+      contents: write
+      checks: read
+    uses: ./.github/workflows/tag.yml
+    with:
+      tag: ${{ inputs.tag }}
+  # GitHub Actionsが付けたタグは、ほかのworkflowを起こさない。だから「タグが付いたら動く」とは書かず、ここから呼ぶ
+  deploy:
+    needs: tag
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ inputs.tag }}
+    # environmentに入れた鍵も、渡さないと空になる
+    secrets: inherit

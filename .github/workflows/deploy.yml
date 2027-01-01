@@ -1,7 +1,19 @@
 name: deploy
-# 押したときだけ動く。マージでは動かない
+# タグの版をCloudflareに出す。前のタグを渡すと、前のコードに戻る。マージでは動かない。
+# 新しい版は release.yml から出す
+run-name: ${{ inputs.tag }} を出す
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 出す版のタグ(例 v0.1.0)
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
 permissions:
   contents: read
   checks: read
@@ -10,15 +22,24 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    # 鍵はここに入れてある。mainからしか使えない
+    # 鍵はここに入れてある。mainを選んで動かしたときしか使えないので、タグは選ばずに、番号で受け取る
     environment: production
     timeout-minutes: 10
     steps:
-      - name: このコミットの検査が、もう通っているかを見る
-        run: gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=check" --jq '.check_runs[].conclusion' | grep -qx success
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          # mainに入ったコミットかを見るために、履歴も取る
+          fetch-depth: 0
+      - name: 検査の通った、mainのコミットかを見る
+        run: |
+          commit=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$commit" origin/main ||
+            { echo "::error::$commit は、mainに入っていません"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?check_name=check" --jq '.check_runs[].conclusion' | grep -qx success ||
+            { echo "::error::$commit は、検査(check)が通っていません"; exit 1; }
         env:
           GH_TOKEN: ${{ github.token }}
-      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
