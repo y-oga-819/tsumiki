@@ -11,6 +11,7 @@
 | ツール | `registerTool` | ClaudeがMCPで呼べる機能の1つ。`add_article` など。「道具」とは呼ばない |
 | 本人 | `owner` | tsumikiを使える、ただ1人の人 |
 | セッション | `Session` | GitHubで本人だと分かったことを、ブラウザのcookieに覚えさせるもの。期限と署名が入っている。サーバーには何も置かない |
+| ブラウザを動かすテスト | `e2e` | iPhoneのSafariと同じ土台のブラウザ(WebKit)で画面を開き、本人と同じように押して確かめるテスト。`tests/e2e/` に置く |
 | リリース | `release` | `v0.1.0` のような番号のタグを付けて、その版をCloudflareに出すこと |
 
 ## つなぐ部品
