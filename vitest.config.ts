@@ -15,5 +15,5 @@ export default defineConfig({
       },
     }),
   ],
-  test: { setupFiles: './tests/server/database.ts' },
+  test: { include: ['tests/**/*.test.ts'], setupFiles: './tests/server/database.ts' },
 })
