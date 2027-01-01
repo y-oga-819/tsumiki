@@ -69,13 +69,13 @@ const fromNotion = {
 
 test('Notionから移したまとめは、作った日と直した日が元のまま入る', async () => {
   // Arrange
-  const id = toDigestId(idIn(await call('import_digest', fromNotion)) ?? '')
+  const digestId = toDigestId(idIn(await call('import_digest', fromNotion)) ?? '')
 
   // Act
-  const found = await option(id).andThen((known) => findDigest(env.DB, known)).value
+  const found = await option(digestId).andThen((known) => findDigest(env.DB, known)).value
 
   // Assert
-  expect(found).toEqual({ id, ...fromNotion })
+  expect(found).toEqual({ id: digestId, ...fromNotion })
 })
 
 test('ない識別子を読むと、ないと答える', async () => {
