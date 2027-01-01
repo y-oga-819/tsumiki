@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tsumikiのメニューとフリックの見本</title>
+<meta name="claude:search" content="tsumiki(記事、本、日記、タスクをためる自作アプリ)の下のメニューの3案と、行のフリックの2案を、iPhoneで触って比べるページ。案を切り替えると行き先のまとまりが動く図と、タブを押し行をフリックできる画面の見本がある。中身は作り物。UIプロトタイプ、ナビゲーションの比較、スワイプ操作の試作。">
+<style>
+:root{color-scheme:light dark;
+--text:light-dark(#1b1b1d,#ececee);--quiet:light-dark(#66666b,#a2a2a8);--line:light-dark(#dededf,#37373b);
+--chosen:light-dark(#ececee,#303034);--link:light-dark(#0b5cad,#7db7ff);--table:light-dark(#f1f2f4,#0e0e10);--card:light-dark(#fff,#1d1d20);
+--done:light-dark(#1d7a4c,#2c8a5b);--del:light-dark(#c62f36,#c9454b);--on:#fff;
+--green:light-dark(#17603c,#9adbb5);--greenb:light-dark(#d5efdf,#1b4030);--blue:light-dark(#1d4b8a,#a9cbf7);--blueb:light-dark(#dbe8fb,#1f3a5c);
+--violet:light-dark(#5b35a0,#cdb6f5);--violetb:light-dark(#e8defa,#3b2c5c);--orange:light-dark(#8f4309,#f5bd92);--orangeb:light-dark(#fde3cf,#55311a);
+--gold:light-dark(#6e5600,#ecd57e);--goldb:light-dark(#fbedb8,#4a3e12);--pink:light-dark(#8a2457,#f3adcb);--pinkb:light-dark(#fbdcea,#54213a);
+--gray:light-dark(#4a4a50,#c8c8ce);--grayb:light-dark(#e9e9ec,#38383d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--table);color:var(--text);font:17px/1.7 system-ui;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+
+/* くらべるページ */
+#compare{max-width:44rem;margin:0 auto;padding:1.25rem .75rem 4rem;display:grid;grid-template-columns:minmax(0,1fr);gap:2.25rem}
+#compare h1{font-size:1.625rem;line-height:1.35}
+#compare h2{font-size:1.25rem;line-height:1.5;margin-bottom:.5rem}
+#compare section>p{font-size:1rem}
+.small{font-size:.875rem!important;line-height:1.6;color:var(--quiet)}
+.seg{display:flex;gap:4px;background:var(--chosen);border-radius:12px;padding:4px;margin:.75rem 0}
+.seg button{flex:1;min-height:44px;border-radius:9px;color:var(--quiet);font-size:.9375rem;line-height:1.25}
+.seg [aria-pressed=true]{background:var(--card);color:var(--text);font-weight:600}
+.fig{background:var(--card);border-radius:28px;max-width:25rem;height:21.5rem;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+.fig .say{padding:1rem 1.125rem 0;font-size:.875rem;line-height:1.55;color:var(--quiet)}
+.groups{flex:1;display:grid;gap:4px;padding:10px 6px;align-items:end}
+.fig.top .groups{align-items:start}
+.group{display:flex;flex-direction:column;gap:4px}
+.wrap .group{flex-flow:row wrap;justify-content:center;gap:6px;max-width:19rem;margin:auto auto 0}
+.top .group{margin:0 auto auto}
+.dest{font-size:.8125rem;line-height:1.3;font-weight:600;text-align:center;border-radius:8px;padding:.5rem .125rem;transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+.wrap .dest{padding:.5rem .625rem}
+.dest.new{outline:2px dashed currentColor;outline-offset:-2px}
+.figbar{display:grid;border-top:1px solid var(--line);padding:6px 6px 10px;height:64px}
+.figbar span{display:flex;flex-direction:column;align-items:center;font-size:.75rem;line-height:1.3;color:var(--quiet)}
+.figbar .one{flex-direction:row;justify-content:center;gap:.5rem;font-size:.9375rem;color:var(--text);background:var(--chosen);border-radius:12px;margin:0 1rem}
+.trade{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:.25rem .5rem;font-size:1rem;line-height:1.6;margin:1rem 0}
+.trade dt{font-weight:600}.trade dd{margin:0}
+.go{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;background:var(--text);color:var(--card);border-radius:14px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:.9375rem;line-height:1.45}
+th,td{padding:.5rem .25rem;border-bottom:1px solid var(--line);text-align:center;font-weight:400}
+tr>:first-child{text-align:left;width:46%}
+thead th{color:var(--quiet);font-size:.875rem}
+td.pick,th.pick{background:var(--card);font-weight:600;color:var(--text)}
+.dots{display:inline-flex;gap:4px;vertical-align:middle}.dots i{width:12px;height:12px;border-radius:50%;background:var(--text)}
+.dots.two i{background:var(--quiet)}
+.try{max-width:26rem;margin:0 auto}
+.zones{display:grid;grid-template-columns:24px 1fr 1fr 24px;font-size:.8125rem;line-height:1.4;text-align:center;color:var(--quiet);margin-top:.5rem}
+.zones span{border-top:3px solid var(--line);padding:.25rem .125rem}
+.zones .dead{border-color:var(--del)}
+ol.asks{margin:0;padding-left:1.5rem}ol.asks li{margin:.375rem 0}
+
+/* 触る見本。大きさと色は今のtsumikiに合わせる */
+#mock{max-width:420px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 .75rem calc(96px + env(safe-area-inset-bottom))}
+.demo{display:flex;align-items:center;gap:6px;margin:0 -.75rem .5rem;padding:4px .75rem;border-bottom:1px dashed var(--quiet);font-size:.8125rem;line-height:1.2}
+.demo button{min-height:44px;min-width:44px;padding:0 .5rem;border-radius:8px;color:var(--quiet);white-space:nowrap}
+.demo [aria-pressed=true]{background:var(--chosen);color:var(--text);font-weight:600}
+.demo .f{margin-left:auto;border:1px solid var(--line)}
+.choices{display:flex;gap:.375rem;margin-bottom:.5rem;font-size:.8125rem;overflow-x:auto;scrollbar-width:none}
+.choices button{flex:none;min-height:44px;padding:0 .875rem;border:1px solid var(--line);border-radius:22px;color:var(--quiet);white-space:nowrap}
+.choices [aria-pressed=true]{color:var(--text);background:var(--card);font-weight:600}
+.cap{display:flex;align-items:center;justify-content:space-between;font-size:.8125rem;line-height:1.5;font-weight:600;color:var(--quiet);padding:0 .25rem}
+.cap button{min-height:44px;padding:0 .25rem;color:var(--link);font-weight:400}
+.shelf{display:flex;gap:.625rem;overflow-x:auto;margin:0 -.75rem .25rem;padding:0 .75rem .5rem;scrollbar-width:none}
+.shelf::-webkit-scrollbar,.choices::-webkit-scrollbar{display:none}
+.shelf button{flex:none;width:62px;text-align:center;font-size:.75rem;line-height:1.5;color:var(--quiet)}
+.cover{width:62px;height:86px;border-radius:4px;padding:.375rem .25rem;font-size:.75rem;line-height:1.35;font-weight:600;text-align:left;color:#fff;overflow:hidden;display:block}
+.rows{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.row{position:relative;border-radius:12px;overflow:hidden;background:var(--card)}
+.row.going{transition:height .2s,opacity .2s;opacity:0}
+.front{position:relative;background:var(--card);padding:.625rem .875rem .75rem;border-radius:12px;touch-action:pan-y pinch-zoom;transition:transform .2s;cursor:pointer}
+.drag .front{transition:none;-webkit-user-select:none;user-select:none}
+.task .front{display:flex;padding-left:.25rem;cursor:default}
+.task .front>div{flex:1}
+.booked .front{padding-left:4.75rem;min-height:98px}
+.booked .cover{position:absolute;left:.625rem;top:.625rem;width:56px;height:78px}
+.details{display:flex;align-items:center;gap:.5rem;font-size:.75rem;line-height:1.5;color:var(--quiet);white-space:nowrap}
+.details .end{margin-left:auto}
+.tag{padding:0 .375rem;border-radius:5px;font-weight:600}
+.row h3{font-size:1rem;line-height:1.4;margin-top:.25rem}
+.sum{font-size:.875rem;line-height:1.5;color:var(--quiet);margin-top:.125rem}
+.clip h3,.clip .sum{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.check{flex:none;width:44px;min-height:44px}
+.check::before{content:'';display:block;width:24px;height:24px;margin:auto;border:2px solid var(--quiet);border-radius:50%;font:700 14px/20px system-ui;text-align:center}
+.check.on::before{content:'✓';color:var(--card);background:var(--quiet)}
+.under{position:absolute;inset:0;display:flex;color:var(--on);font-size:.875rem;line-height:1.3;font-weight:600;visibility:hidden}
+.under button{width:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:width .15s;touch-action:pan-y pinch-zoom}
+.under.r{background:var(--done)}.under.l{background:var(--del);justify-content:flex-end}
+.row[data-side=r] .r,.row[data-side=l] .l{visibility:visible}
+.row.armed .under button{width:62%}
+.row.armed svg{transform:scale(1.25)}
+.list{background:var(--card);border-radius:12px}
+.list button{display:flex;width:100%;min-height:56px;align-items:center;gap:.75rem;padding:0 1rem;border-bottom:1px solid var(--line);text-align:left}
+.list button:last-child{border:0}.list .end{margin-left:auto;color:var(--quiet);font-size:.875rem}
+.empty{color:var(--quiet);font-size:1rem;padding:.5rem .25rem}
+.reset{min-height:44px;color:var(--link);font-size:.875rem;padding:0 .25rem;margin-top:.5rem}
+.bar{position:fixed;z-index:3;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bar>div{max-width:420px;margin:0 auto;display:flex}
+.bar .tab{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:.75rem;line-height:1.3;color:var(--quiet)}
+.tab span{padding:1px 14px;border-radius:14px}
+.tab[aria-current]{color:var(--text);font-weight:600}.tab[aria-current] span{background:var(--chosen)}
+.place{flex:1;margin:6px .75rem;min-height:48px;border-radius:14px;background:var(--chosen);display:flex;align-items:center;justify-content:center;gap:.5rem;font-size:1rem;font-weight:600}
+.place svg{transition:transform .2s}.place[aria-expanded=true] svg{transform:rotate(180deg)}
+.shade{position:fixed;z-index:2;inset:0;background:#0006}
+.panel{position:fixed;z-index:2;inset:auto 0 calc(61px + env(safe-area-inset-bottom));background:var(--card);border-radius:18px 18px 0 0;animation:up .2s}
+.panel>div{max-width:420px;margin:0 auto;padding:1rem .75rem;display:grid;grid-template-columns:3.25em repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:.875rem;line-height:1.3}
+.panel b{font-weight:600;color:var(--quiet);font-size:.8125rem}
+.panel button{min-height:52px;border-radius:10px;background:var(--table)}
+.panel [aria-current]{background:var(--text);color:var(--card);font-weight:600}
+@keyframes up{from{transform:translateY(30%);opacity:0}}
+.toast{position:fixed;z-index:4;inset:auto .75rem calc(70px + env(safe-area-inset-bottom));max-width:396px;margin:0 auto;display:flex;align-items:center;background:light-dark(#2b2b2f,#ececee);color:light-dark(#fff,#1b1b1d);border-radius:12px;padding:.25rem .5rem .25rem 1rem;min-height:52px;font-size:.9375rem;line-height:1.4}
+#compare:not([hidden])~.toast{bottom:1rem}
+.toast button{margin-left:auto;flex:none;min-height:44px;padding:0 .75rem;font-weight:600;color:light-dark(#9fcbff,#0b5cad)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+
+<main id="compare">
+  <header><h1>下のメニューとフリックを、触って選ぶ</h1>
+  <p class="small">中身は全部作り物です。iPhoneで開いて、片手で試してください。</p></header>
+
+  <section aria-labelledby="m"><h2 id="m">1. メニューの形</h2>
+    <p>7つの行き先(点線は、これから足す「Xで紹介」)が、どこに入るか。</p>
+    <div class="seg" id="plans"></div>
+    <div class="fig" id="fig"></div>
+    <dl class="trade" id="trade"></dl>
+    <button class="go" id="go"></button>
+  </section>
+
+  <section aria-labelledby="n"><h2 id="n">別の画面から、何回押すと見えるか</h2>
+    <table><thead id="th"></thead><tbody id="tb"></tbody></table>
+    <p class="small" style="margin-top:.5rem">黒い丸1つが1回。AとBの回数は近く、差が出るのは「読んだ記事」と、本と記事を1画面で見られるかどうかです。</p>
+  </section>
+
+  <section aria-labelledby="f"><h2 id="f">2. フリック</h2>
+    <p>右は片付ける、左は消す。タスクも記事も同じ向きにします。</p>
+    <div class="seg" id="flicks"></div>
+    <div class="try"><ul class="rows" id="tryrows"></ul>
+      <div class="zones" aria-hidden="true"><span class="dead">端</span><span>軽く動かすと<br>ボタンが出る</span><span>半分をこえて離すと<br>そのまま動く</span><span class="dead">端</span></div></div>
+    <dl class="trade" id="ftrade"></dl>
+  </section>
+
+  <section aria-labelledby="k"><h2 id="k">ほかの動きとぶつからないか</h2>
+    <dl class="trade" style="grid-template-columns:8em minmax(0,1fr)">
+      <dt>縦のスクロール</dt><dd>最初の10pxが縦なら、行は動きません。</dd>
+      <dt>Safariの「戻る」</dt><dd>画面の両端24pxから始めた指には、行が反応しません。</dd>
+      <dt>書影の棚</dt><dd>棚は横に動くだけで、フリックの操作は付けません。</dd>
+      <dt>押して開く</dt><dd>横に動かした指を離しても、記事は開きません。</dd></dl>
+    <p class="small">Safariの「戻る」とスクロールの手触りは、本物のiPhoneでしか分かりません。見本の画面で、左端からのスワイプも試してください。</p>
+  </section>
+
+  <section aria-labelledby="q"><h2 id="q">選んでほしいこと</h2>
+    <ol class="asks"><li><b>メニュー:</b> A、B、C のどれか。おすすめはA。</li><li><b>フリック:</b> 1 か 2。おすすめは1。</li></ol>
+    <p class="small">「Aがいいけど、ここは違う」も歓迎です。会話で教えてください。</p>
+  </section>
+</main>
+
+<main id="mock" hidden></main>
+<div id="over"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), h=(a,f)=>a.map(f).join('')
+const I={
+  read:'<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zm0 0v13"/>',
+  done:'<path d="M7 3.5h11.5v17H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM9 11l2.2 2.2L15.2 9"/>',
+  note:'<path d="M6 3.5h12v17H6zM9 3.5v17M12 8.5h3.5M12 12h3.5"/>',
+  task:'<circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.2 2.6 2.6 4.8-5.3"/>',
+  later:'<path d="M6.5 4h11v16.5L12 16.3l-5.5 4.2z"/>',
+  book:'<path d="M4 4.5h4v15H4zM8 4.5h4v15H8zM13.3 5.6l3.6-1 3.8 14.2-3.6 1z"/>',
+  more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
+  up:'<path d="m6 15 6-6 6 6"/>',
+  skip:'<path d="M5 12h11M11.5 7l5 5-5 5M19.5 6v12"/>',
+  bin:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.3 10.5v6M13.7 10.5v6"/>',
+  back:'<path d="M5 12a7.5 7.5 0 1 1 2.3 5.4M5 17.5V12h5.5"/>'}
+const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`
+
+// ---- 作り物の中身
+const G={開発:'green',仕事:'blue',ゲーム:'violet',家族:'orange',学習:'gold',日記:'gray',週報:'pink',まとめ:'blue',Macが要る:'gray'}
+const tag=t=>t?`<span class="tag" style="color:var(--${G[t]});background:var(--${G[t]}b)">${t}</span>`:''
+const C=['#2f5d50','#7a3b2e','#2c4a78','#6b5a1e','#5a3a70','#24606b']
+const art=(genre,site,day,title,sum,end='')=>({kind:'article',genre,site,day,title,sum,end})
+const bok=(title,c,state,genre,sum,end=state)=>({kind:'book',title,c,state,genre,sum,end})
+const fresh=()=>{let n=0;const id=a=>a.map(x=>({...x,id:'i'+n++}));return{
+  later:id([
+    art('開発','blog.example.com','1月1日','小さなアプリの画面を、作り直さずに育てる','部品を足す前に、いらない画面を1つ減らす話。次に画面を足すときに読む。'),
+    art('ゲーム','games.example.net','12月31日','「あと1回だけ」と思わせる報酬の置き方','短い周回で、次の目標が見える並べ方を5つの例で比べている。'),
+    art('学習','note.example.org','12月30日','家計簿で覚える貸借対照表','身近な買い物を例に、右と左がそろう理由を説明する。'),
+    art('仕事','pm.example.com','12月29日','会議を半分にした3週間の記録','減らした会議と、残した会議の見分け方。'),
+    art('開発','dev.example.jp','12月28日','テストの名前だけで仕様が分かるようにする','名前の付け方を変えただけで、読む順番が変わった例。'),
+    art('家族','kids.example.com','12月27日','雪の日にできる室内あそび20','準備が5分で終わるものだけを集めた一覧。'),
+    art('開発','data.example.net','12月26日','索引を1本消したら速くなった','書き込みが多い表で、読む速さと引き換えにしていたもの。')]),
+  doneA:id([
+    art('開発','blog.example.com','12月25日','依存を減らすと、直す所が見えてくる','使っていない部品を3つ外した記録。','勧めたい'),
+    art('ゲーム','games.example.net','12月24日','負けても続けたくなる難しさ','失敗の理由が分かることを、いちばん大事にしている。','よかった'),
+    art('仕事','pm.example.com','12月22日','見積もりを幅で話す','1つの数字で答えない伝え方。','よかった')]),
+  books:id([
+    bok('小さな設計','0','読んでいる','開発','部品の分け方を、台所の片付けにたとえて説明する本。'),
+    bok('数える会計','1','読んでいる','学習','手を動かして覚える会計の入門。'),
+    bok('遊びの骨組み','2','あとで読む','ゲーム','ルールを1枚の紙に書いてから作る。'),
+    bok('夜の観測','3','あとで読む','開発','動いているサービスの見張り方。'),
+    bok('伝わる図','4','あとで読む','仕事','四角と矢印だけで伝える練習帳。'),
+    bok('森の地図','5','あとで読む','家族','親子で歩く森の案内。'),
+    bok('短い会議','1','読んだ','仕事','15分で終わらせる進め方。','勧めたい'),
+    bok('はじめての型','2','読んだ','開発','間違いを、動かす前に見つける。','よかった')]),
+  x:id([
+    art('開発','blog.example.com','12月25日','依存を減らすと、直す所が見えてくる','紹介文: 外す前より、外したあとのほうが読みやすい。'),
+    art('ゲーム','games.example.net','12月21日','地図を広げたくなる霧の晴らし方','紹介文: 見えない所があるだけで、歩きたくなる。'),
+    art('学習','note.example.org','12月18日','電気代のグラフを毎日見た結果','紹介文: 数字より、続けた工夫が面白い。'),
+    art('開発','dev.example.jp','12月15日','ログを日本語で書く','紹介文: 読む人が自分なら、これでいい。')]),
+  note:id([
+    {kind:'note',k:'日記',day:'1月1日',title:'棚を1段だけ片付けた日',sum:'小さく終わらせて、早く寝た。'},
+    {kind:'note',k:'まとめ',day:'12月31日',title:'写真の整理のしかた',sum:'3つの方法を比べた。アルバムを作るときに見返す。'},
+    {kind:'note',k:'日記',day:'12月31日',title:'大掃除と、古いケーブルの山',sum:'使うものだけを箱に残した。'},
+    {kind:'note',k:'週報',day:'12月27日',title:'道具をそろえた1週間',sum:'買う前に、家にあるもので試した。'},
+    {kind:'note',k:'まとめ',day:'12月25日',title:'防災リュックの中身',sum:'家族4人分の一覧。入れ替えの月に見返す。'},
+    {kind:'note',k:'日記',day:'12月26日',title:'長い散歩',sum:'川沿いを2時間歩いた。'}]),
+  task:id([
+    {kind:'task',title:'プリンターのインクを買う',sum:'黒だけ。型番は本体のふたの裏。',end:'今日登録'},
+    {kind:'task',title:'写真を外付けのディスクに写す',sum:'12月の分だけでよい。',mac:1,end:'3日前に登録'},
+    {kind:'task',title:'図書館の本を返す',sum:'駅前の返却ポストでもよい。',due:'期限 1月10日',end:'5日前に登録'},
+    {kind:'task',title:'自転車の空気を入れる',sum:'',end:'8日前に登録'},
+    {kind:'task',title:'使っていないアプリを消す',sum:'空きが少なくなってきたため。',mac:1,end:'12日前に登録'}]),
+  fin:id([{kind:'task',fin:1,title:'年賀状の住所を直す',sum:'',due:'12月28日に終わった',end:'登録から4日'}])}}
+let D=fresh()
+
+// ---- 行き先(図と見本の両方で使う)
+const is=s=>()=>D.books.filter(b=>b.state===s), kind=k=>()=>D.note.filter(n=>n.k===k)
+const V={
+  later:{n:'あとで読む',of:()=>D.later}, doneA:{n:'読んだ',of:()=>D.doneA}, x:{n:'Xで紹介',of:()=>D.x,more:'293本を、新しい順に続けて出します。'},
+  reading:{n:'読んでいる',of:is('読んでいる')}, laterB:{n:'あとで読む',of:is('あとで読む')}, doneB:{n:'読んだ',of:is('読んだ')}, allB:{n:'すべて',of:()=>D.books},
+  allN:{n:'すべて',of:()=>D.note}, jn:{n:'すべて',of:()=>D.note.filter(n=>n.k!=='まとめ')}, day:{n:'日記',of:kind('日記')}, week:{n:'週報',of:kind('週報')}, dig:{n:'まとめ',of:kind('まとめ')},
+  task:{n:'残り',of:()=>D.task}, mac:{n:'Macが要る',of:()=>D.task.filter(t=>t.mac)}, fin:{n:'終わった',of:()=>D.fin}}
+const DEST=[['later','あとで読む','green'],['doneA','読んだ','green'],['books','本','gold'],['note','日記','pink'],['dig','まとめ','blue'],['task','タスク','violet'],['x','Xで紹介','orange',1]]
+const PLANS={
+  now:{t:'今',say:'上に6つ並び、幅はもういっぱい。7つ目を足すと、字をさらに小さくするか、横に動かすことになります。',groups:[['','',['later','doneA','books','note','dig','task','x']]],
+    good:'行き先が全部見えていて、1回で移れる。',bad:'片手だと上に届きにくい。次の行き先が入らない。'},
+  a:{t:'A',say:'することで4つに分けます。本は書影だけの棚にして、記事のカードと混ぜません。',
+    groups:[['読む','read',['later','books']],['読んだ','done',['doneA','x']],['記録','note',['note','dig']],['タスク','task',['task']]],
+    good:'読みかけの本と、あとで読む記事が1画面に出て、絞り込みがいらない。これから行き先が増えても、下の4つは変わらない。',
+    bad:'「Xで紹介」と「読んだ本」は、もう1回押す。本の棚の分、最初に見える記事が1枚ほど減る。'},
+  b:{t:'B',say:'今の名前のまま、よく使う4つを下に出し、残りは「その他」に入れます。',
+    groups:[['あとで読む','later',['later']],['本','book',['books']],['日記','note',['note']],['タスク','task',['task']],['その他','more',['doneA','dig','x']]],
+    good:'名前が変わらないので、覚え直しがいらない。本と記事も混ざらない。',
+    bad:'「その他」の中は必ず2回。本の絞り込みは、今と同じだけ押す。'},
+  c:{t:'C',say:'下のボタンを押すと、絞り込んだあとの一覧まで全部並びます。絞り込みの段はなくなります。',groups:[['','',['later','doneA','x','books','note','dig','task']]],
+    good:'どこへでも必ず2回で、絞り込みを別に押すことがない。画面の上が空いて、記事が多く見える。',
+    bad:'いちばんよく行く所にも2回かかる。開くまで、どこへ行けるか見えない。'}}
+const TABS={
+  a:[{n:'読む',i:'read',v:['later'],shelf:1},{n:'読んだ',i:'done',v:['doneA','doneB','x'],names:['記事','本','Xで紹介']},{n:'記録',i:'note',v:['allN','day','week','dig']},{n:'タスク',i:'task',v:['task','mac','fin']}],
+  b:[{n:'あとで読む',i:'later',v:['later']},{n:'本',i:'book',v:['reading','laterB','doneB','allB']},{n:'日記',i:'note',v:['jn','day','week']},{n:'タスク',i:'task',v:['task','mac','fin']},{n:'その他',i:'more',v:['hub'],hub:['doneA','dig','x']}]}
+const PANEL=[['記事',['later','doneA','x']],['本',['laterB','reading','doneB']],['記録',['day','week','dig']],['タスク',['task','mac','fin']]]
+const COUNT=[['あとで読む記事',1,1,1,2],['読みかけの本',2,1,1,2],['昨日の日記',1,1,1,2],['残りのタスク',1,1,1,2],['読んだ記事',1,1,2,2],['読んだ本',2,2,2,2],['まとめだけの一覧',1,2,2,2],['Xで紹介',0,2,2,2]]
+const FL={1:{t:'1 消すのはボタンだけ',good:'終わらせるのは振り切りで速く、消すのは見て押すので、間違えて消えない。',bad:'消すときは「軽く動かす、押す」の2手になる。'},
+  2:{t:'2 消すのも振り切り',good:'どちらの向きも同じ手つきで、いちばん速い。',bad:'勢いで消えることがある。6秒の「元に戻す」を逃すと戻らない。'}}
+
+// ---- 状態。案ごとに、最後に見ていた絞り込みを覚える
+let plan='a', mock=false, flick=1, tab=0, at={a:[0,0,0,0],b:[0,0,0,0,0]}, placeC='later', open=false, sub=null
+const now=()=>plan==='c'?placeC:sub||TABS[plan][tab].v[at[plan][tab]]
+
+// ---- くらべるページ
+const figure=()=>{const f=$('fig'), was={}
+  f.querySelectorAll('[data-d]').forEach(e=>was[e.dataset.d]=e.getBoundingClientRect())
+  const p=PLANS[plan], one=p.groups.length===1, cols=`grid-template-columns:repeat(${p.groups.length},minmax(0,1fr))`
+  const chip=d=>{const[k,n,c,nw]=DEST.find(x=>x[0]===d);return`<div class="dest${nw?' new':''}" data-d="${k}" style="color:var(--${c});background:var(--${c}b)">${n}</div>`}
+  f.className='fig'+(one?' wrap':'')+(plan==='now'?' top':'')
+  f.innerHTML=`<p class="say">${p.say}</p><div class="groups" style="${cols}">${h(p.groups,g=>`<div class="group">${h(g[2],chip)}</div>`)}</div>`
+    +(plan==='now'?'':`<div class="figbar" style="${cols}">${one?`<span class="one">あとで読む ${icon('up')}</span>`:h(p.groups,g=>`<span>${icon(g[1])}${g[0]}</span>`)}</div>`)
+  f.querySelectorAll('[data-d]').forEach(e=>{const w=was[e.dataset.d];if(!w)return
+    const r=e.getBoundingClientRect();e.style.transition='none';e.style.transform=`translate(${w.x-r.x}px,${w.y-r.y}px)`
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition='';e.style.transform=''}))})
+  $('plans').innerHTML=h(Object.entries(PLANS),([k,x])=>`<button data-plan="${k}" aria-pressed="${k===plan}">${x.t}${k==='a'?'<br>おすすめ':''}</button>`)
+  $('trade').innerHTML=`<dt>良くなる</dt><dd>${p.good}</dd><dt>諦める</dt><dd>${p.bad}</dd>`
+  if(plan==='now')$('trade').innerHTML=`<dt>良い所</dt><dd>${p.good}</dd><dt>困る所</dt><dd>${p.bad}</dd>`
+  $('go').hidden=plan==='now';$('go').textContent=`案${p.t}を触る`
+  const col=['now','a','b','c'].indexOf(plan)
+  $('th').innerHTML=`<tr><th scope="col">見たいもの</th>${h(['今','A','B','C'],(x,i)=>`<th scope="col" class="${i===col?'pick':''}">${x}</th>`)}</tr>`
+  $('tb').innerHTML=h(COUNT,r=>`<tr><th scope="row">${r[0]}</th>${r.slice(1).map((n,i)=>`<td class="${i===col?'pick':''}">${n?`<span class="dots${n>1?' two':''}" role="img" aria-label="${n}回">${'<i></i>'.repeat(n)}</span>`:'なし'}</td>`).join('')}</tr>`)}
+const flicks=()=>{
+  $('flicks').innerHTML=h([1,2],k=>`<button data-flick="${k}" aria-pressed="${k===flick}">${FL[k].t}${k===1?'<br>おすすめ':''}</button>`)
+  $('ftrade').innerHTML=`<dt>良くなる</dt><dd>${FL[flick].good}</dd><dt>諦める</dt><dd>${FL[flick].bad}</dd>`
+  const a=[D.task[0],D.later[0]].filter(Boolean)
+  $('tryrows').innerHTML=h(a,x=>row(x,true))||`<li><button class="reset" data-reset>見本を最初に戻す</button></li>`}
+
+// ---- 1行。タスクと、あとで読む記事だけがフリックできる
+const row=(x,swipe)=>{
+  const right=x.kind==='task'?(x.fin?['残りに戻す','back']:['終わらせる','task']):['見送る','skip']
+  const acts=swipe?`<div class="under r"><button data-act="r" tabindex="-1">${icon(right[1])}${right[0]}</button></div><div class="under l"><button data-act="l" tabindex="-1">${icon('bin')}消す</button></div>`:''
+  const det=x.kind==='task'?`${x.mac?tag('Macが要る'):''}${x.due?`<span>${x.due}</span>`:''}<span class="end">${x.end}</span>`
+    :x.kind==='note'?`${tag(x.k)}<span>${x.day}</span>`
+    :x.kind==='book'?`${tag(x.genre)}<span class="end">${x.end}</span>`
+    :`${tag(x.genre)}<span>${x.site}</span><span>${x.day}</span>${x.end?`<b class="end" style="color:var(--text)">${x.end}</b>`:''}`
+  const body=`<div><p class="details">${det}</p><h3>${x.title}</h3>${x.sum?`<p class="sum">${x.sum}</p>`:''}</div>`
+  return`<li class="row ${x.kind==='task'?'task':'clip'}${x.kind==='book'?' booked':''}" data-id="${x.id}"${swipe?' data-swipe':''}>${acts}<div class="front">${
+    x.kind==='task'?`<button class="check${x.fin?' on':''}" data-check aria-label="「${x.title}」を${x.fin?'残りに戻す':'終わらせる'}"></button>`:x.kind==='book'?cover(x):''}${body}</div></li>`}
+const cover=b=>`<span class="cover" style="background:${C[b.c]}">${b.title}</span>`
+
+// ---- 触る見本
+const draw=()=>{
+  $('compare').hidden=mock;$('mock').hidden=!mock;$('over').innerHTML=''
+  if(!mock){figure();flicks();return}
+  const v=now(), view=V[v], T=plan==='c'?null:TABS[plan][tab], swipe=['later','task','mac','fin'].includes(v)
+  const top=`<div class="demo"><button data-compare>‹ くらべる</button>${h(['a','b','c'],k=>`<button data-plan="${k}" aria-pressed="${k===plan}" aria-label="案${PLANS[k].t}">${PLANS[k].t}</button>`)}<button class="f" data-flick="${3-flick}" aria-label="フリックを${3-flick}に変える">フリック ${flick}</button></div>`
+  let mid=''
+  if(sub)mid+=`<div class="cap"><button data-up>‹ ${T.n}</button></div>`
+  else if(T&&T.v.length>1)mid+=`<div class="choices" role="group" aria-label="絞り込み">${h(T.v.map((k,i)=>[k,i]),([k,i])=>`<button data-view="${i}" aria-pressed="${k===v}">${T.names?T.names[i]:V[k].n}</button>`)}</div>`
+  if(v==='hub')mid+=`<div class="list">${h(T.hub,k=>`<button data-sub="${k}">${icon({doneA:'done',dig:'note',x:'more'}[k])}${V[k].n}<span class="end">›</span></button>`)}</div>`
+  else{
+    if(T&&T.shelf&&!sub){const bs=[...V.reading.of(),...V.laterB.of()]
+      mid+=`<div class="cap">本<button data-sub="unread">すべて見る</button></div><div class="shelf">${h(bs,b=>`<button data-open="${b.title}">${cover(b)}${b.state}</button>`)}</div><div class="cap" style="min-height:32px">あとで読む記事</div>`}
+    const list=(view||{of:()=>[...V.reading.of(),...V.laterB.of()]}).of()
+    mid+=`<ul class="rows">${h(list,x=>row(x,swipe))}</ul>${list.length?'':'<p class="empty">ここには何もありません。</p>'}${view&&view.more?`<p class="empty">${view.more}</p>`:''}`
+      +(swipe?'<button class="reset" data-reset>見本を最初に戻す</button>':'')}
+  $('mock').innerHTML=top+mid
+  const label=plan==='c'&&PANEL.find(g=>g[1].includes(v))
+  $('over').innerHTML=plan==='c'
+    ?(open?`<div class="shade" data-close></div><nav class="panel"><div>${h(PANEL,([n,ks])=>`<b>${n}</b>${h(ks,k=>`<button data-place="${k}"${k===v?' aria-current="page"':''}>${V[k].n}</button>`)}`)}</div></nav>`:'')
+      +`<div class="bar"><div><button class="place" data-place-open aria-expanded="${open}">${label[0]}: ${view.n} ${icon('up')}</button></div></div>`
+    :`<nav class="bar"><div>${h(TABS[plan].map((t,i)=>[t,i]),([t,i])=>`<button class="tab" data-tab="${i}"${i===tab?' aria-current="page"':''}><span>${icon(t.i)}</span>${t.n}</button>`)}</div></nav>`}
+V.unread=null
+const show=()=>{draw();scrollTo(0,0)}
+
+// ---- 知らせと「元に戻す」
+let timer
+const say=(text,undo)=>{const t=$('toast');clearTimeout(timer);t.hidden=false;t.textContent=text
+  if(undo){const b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{undo();t.hidden=true;draw()};t.append(b)}
+  timer=setTimeout(()=>t.hidden=true,undo?6000:2200)}
+const act=(li,side)=>{
+  const id=li.dataset.id, was=structuredClone(D)
+  const from=['later','task','fin'].find(k=>D[k].some(x=>x.id===id)); if(!from)return
+  const x=D[from].find(x=>x.id===id); D[from]=D[from].filter(y=>y!==x)
+  if(side==='r'&&from==='task')D.fin=[{...x,fin:1,due:'今日終わった'},...D.fin]
+  if(side==='r'&&from==='fin')D.task=[...D.task,{...x,fin:0,due:''}]
+  const word=side==='l'?'消しました':from==='later'?'見送りました':from==='fin'?'残りに戻しました':'終わらせました'
+  li.querySelector('.front').style.transform=`translateX(${side==='r'?110:-110}%)`
+  li.style.height=li.offsetHeight+'px'
+  setTimeout(()=>{li.classList.add('going');li.style.height='0px'},120)
+  setTimeout(()=>{if(g)li.remove();else draw()},330) // 続けて動かしている最中は、並べ直さない
+  say(word,()=>{D=was})}
+
+// ---- フリック。縦はブラウザに任せ(touch-action: pan-y)、横だけを受け取る
+const EDGE=24, START=10, BUTTON=92
+let g=null, opened=null, swallow=false
+const shut=()=>{if(!opened)return;const li=opened;opened=null;li.querySelector('.front').style.transform='';li.querySelectorAll('.under button').forEach(b=>b.tabIndex=-1);setTimeout(()=>{if(opened!==li)delete li.dataset.side},200)}
+addEventListener('pointerdown',e=>{
+  swallow=false
+  const li=e.target.closest?.('[data-swipe]')
+  if(opened&&opened!==li)shut()
+  if(!li||!e.isPrimary||e.button||e.clientX<EDGE||e.clientX>innerWidth-EDGE)return
+  g={li,x:e.clientX,y:e.clientY,id:e.pointerId,from:li===opened?(li.dataset.side==='r'?BUTTON:-BUTTON):0,on:false,dx:0}})
+addEventListener('pointermove',e=>{
+  if(!g||e.pointerId!==g.id)return
+  const mx=e.clientX-g.x,my=e.clientY-g.y
+  if(!g.on){
+    if(Math.hypot(mx,my)<START)return
+    if(Math.abs(mx)<Math.abs(my)*1.2){g=null;return}
+    g.on=true;g.li.classList.add('drag');try{g.li.setPointerCapture(g.id)}catch{}}
+  let dx=g.from+mx;const w=g.li.offsetWidth,side=dx>0?'r':'l'
+  const full=side==='r'||flick===2
+  if(!full&&dx<-BUTTON)dx=-BUTTON+(dx+BUTTON)*.25 // 消すのがボタンだけのときは、それ以上は重くする
+  g.dx=dx;g.li.dataset.side=side
+  g.li.classList.toggle('armed',full&&Math.abs(dx)>w/2)
+  g.li.querySelector('.front').style.transform=`translateX(${dx}px)`})
+const end=e=>{
+  if(!g||e.pointerId!==g.id)return
+  const{li,on,dx}=g;g=null;if(!on)return
+  swallow=true;setTimeout(()=>swallow=false,350)
+  const armed=li.classList.contains('armed');li.classList.remove('drag','armed')
+  if(e.type==='pointerup'&&armed){opened=null;act(li,li.dataset.side);return}
+  opened=li
+  if(e.type==='pointerup'&&Math.abs(dx)>BUTTON/2){li.querySelector('.front').style.transform=`translateX(${dx>0?BUTTON:-BUTTON}px)`
+    li.querySelectorAll('.under button').forEach(b=>b.tabIndex=b.dataset.act===li.dataset.side?0:-1)}
+  else shut()}
+addEventListener('pointerup',end);addEventListener('pointercancel',end)
+addEventListener('scroll',()=>{if(!g?.on)shut()},{passive:true})
+
+// ---- 押したとき
+addEventListener('click',e=>{
+  if(swallow){swallow=false;e.preventDefault();e.stopPropagation();return}
+  const b=e.target.closest?.('button,.shade,.row');if(!b)return
+  const d=b.dataset
+  if('act'in d){const li=b.closest('.row');opened=null;act(li,d.act);return}
+  if('check'in d){act(b.closest('.row'),'r');return}
+  if(b.classList.contains('row')){if(opened){shut();return}
+    if(!b.classList.contains('task'))say('見本なので、ここで止まります');return}
+  if(d.plan){plan=d.plan;sub=null;tab=0;open=false;mock?(history.replaceState(null,'','#'+plan),show()):draw();return}
+  if(d.flick){flick=+d.flick;opened=null;mock?(draw(),say(FL[flick].t)):flicks();return}
+  if(b.id==='go'){sub=null;tab=0;location.hash=plan;return}
+  if('compare'in d){location.hash='compare';return}
+  if(d.tab){const i=+d.tab;sub=null;tab=i;show();return}
+  if(d.view){at[plan][tab]=+d.view;show();return}
+  if(d.sub){sub=d.sub;show();return}
+  if('up'in d){sub=null;show();return}
+  if('placeOpen'in d){open=!open;draw();return}
+  if('close'in d){open=false;draw();return}
+  if(d.place){placeC=d.place;open=false;show();return}
+  if('reset'in d){D=fresh();draw();return}
+  if(d.open)say('見本なので、ここで止まります')},true)
+
+const route=()=>{const k=location.hash.slice(1);mock=['a','b','c'].includes(k);if(mock)plan=k;$('toast').hidden=true;opened=null;show()}
+addEventListener('hashchange',route)
+route()
+}
+</script></body></html>
