@@ -1,4 +1,5 @@
 import { toArticleId } from '../domain/article-id'
+import { toBookId } from '../domain/book-id'
 import { toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
@@ -7,11 +8,13 @@ import { html, type Html } from '../html'
 import { option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
+import { bookPage } from '../view/book-page'
 import { digestList } from '../view/digest-list'
 import { digestPage } from '../view/digest-page'
 import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
 import { ALL, findArticle, listArticles } from './articles'
+import { findBook } from './books'
 import { findDigest, listDigests } from './digests'
 import { findImage } from './images'
 import { findJournalEntry, listJournal } from './journal'
@@ -126,6 +129,14 @@ export const digest = pageForOwner(
       .andThen((id) => findDigest(env.DB, id))
       .andThen((found) => ({ body: digestPage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })).value,
+)
+
+export const book = pageForOwner(
+  (request, env) =>
+    option(toBookId(lastPart(request)))
+      .andThen((id) => findBook(env.DB, id))
+      .andThen((found) => ({ body: bookPage(found), status: 200 }))
+      .orElse(() => ({ body: html`<p>この本はありません。</p>`, status: 404 })).value,
 )
 
 // 文章の中に出す画像

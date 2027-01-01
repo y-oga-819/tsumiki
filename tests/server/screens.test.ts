@@ -3,6 +3,9 @@ import { expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
 import { createArticle } from '../../src/domain/article'
 import { addArticle } from '../../src/server/articles'
+import type { Book } from '../../src/domain/book'
+import { type BookId, newBookId } from '../../src/domain/book-id'
+import { addBook } from '../../src/server/books'
 import { createDigest } from '../../src/domain/digest'
 import { newDigestId } from '../../src/domain/digest-id'
 import { addDigest } from '../../src/server/digests'
@@ -262,4 +265,49 @@ test('まとめの一覧を開くと、足したまとめが並ぶ', async () =>
 
   // Assert
   expect(await response.text()).toContain('一覧に並ぶまとめ')
+})
+
+const madeUpBook = (id: BookId, title: string): Book => ({
+  id,
+  title,
+  genre: '開発',
+  summary: null,
+  url: null,
+  guide: null,
+  boughtAt: null,
+  boughtOn: null,
+  format: null,
+  contentsFrom: null,
+  addedAt: '2026-12-30T00:00:00.000Z',
+  reading: { state: '読んでいる' },
+  chapters: [{ title: '第1章', summary: null, thoughts: '章の感想', readOn: null, pages: null }],
+})
+
+test('本人は、本を開いて、章の感想まで読める', async () => {
+  // Arrange
+  const bookId = newBookId()
+  await addBook(env.DB, madeUpBook(bookId, '画面で読む本'))
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/books/${bookId}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect(response.status).toBe(200)
+  expect(await response.text()).toContain('章の感想')
+})
+
+test.each([
+  ['本人には、ないと答える', true, 404],
+  ['ほかの人には、あるかどうかを教えず、ログインへ送る', false, 302],
+])('ない本を開くと、%s', async (_, asOwner, expected) => {
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/books/${newBookId()}`, {
+    headers: asOwner ? { cookie: await ownerCookie(env, new Date()) } : {},
+    redirect: 'manual',
+  })
+
+  // Assert
+  expect(response.status).toBe(expected)
 })
