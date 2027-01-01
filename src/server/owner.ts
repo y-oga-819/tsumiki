@@ -1,4 +1,4 @@
-import { andThen } from '../option'
+import { option } from '../option'
 import { cookie, readCookie } from './cookie'
 
 type Env = Cloudflare.Env
@@ -35,10 +35,12 @@ export const ownerCookie = (env: Env, now: Date) => {
 
 // cookieに入れたセッションを読み解く。形が違えば null
 const readSession = (request: Request) =>
-  andThen(([, expiresAt = '', signature = '']: RegExpExecArray): Session => ({
-    expiresAt: Number(expiresAt),
-    signature: Uint8Array.fromHex(signature),
-  }))(/^(\d+)\.([0-9a-f]{64})$/.exec(readCookie(request, 'owner') ?? ''))
+  option(/^(\d+)\.([0-9a-f]{64})$/.exec(readCookie(request, 'owner') ?? '')).andThen(
+    ([, expiresAt = '', signature = '']): Session => ({
+      expiresAt: Number(expiresAt),
+      signature: Uint8Array.fromHex(signature),
+    }),
+  )
 
 // 期限が切れていれば null
 const notExpired = (now: Date) => (session: Session) =>
@@ -54,7 +56,7 @@ const signedBy = (env: Env) => (session: Session) =>
 
 // 読めたか、期限の内か、署名が合うかを、順に確かめる。1つでも外れたら、あとは確かめない
 export const isOwner = (request: Request, env: Env, now: Date) =>
-  Promise.resolve(readSession(request))
-    .then(andThen(notExpired(now)))
-    .then(andThen(signedBy(env)))
-    .then((session) => session !== null)
+  readSession(request)
+    .andThen(notExpired(now))
+    .andThen(signedBy(env))
+    .value.then((session) => session !== null)
