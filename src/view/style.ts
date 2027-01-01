@@ -89,6 +89,8 @@ article h2 { font-size: 1.25rem; line-height: 1.5; margin: 2.5rem 0 .5rem; }
 .entry h3 { font-size: 1.0625rem; }
 article :is(ul, ol) { padding-left: 1.5rem; }
 article li { margin: .25rem 0; }
+/* しまった画像。横幅に合わせて縮め、押すと元の大きさで開く */
+article img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border-radius: 8px; }
 blockquote { margin: 1rem 0; padding: 0 1rem; color: var(--quiet); }
 code { font: .875em ui-monospace, monospace; }
 /* 長い行と広い表は、折り返さずに横へ動かして読む */

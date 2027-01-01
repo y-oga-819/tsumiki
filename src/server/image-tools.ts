@@ -22,7 +22,7 @@ export const registerImageTools = (connector: McpServer, site: string) => {
     {
       title: '画像を送るURLを作る',
       description:
-        '画像を送るURLを、枚数の分だけ作る。1つのURLで送れるのは1枚で、10分で切れる。`curl --fail -T 画像のファイル "uploadUrl"` で送ると、image のURLで、本人だけが見られる。送れるのは、PNG、JPEG、WebPで、10MBまで。uploadUrl は、知っている人なら誰でも送れるので、会話やメモに書かない。',
+        '画像を送るURLを、枚数の分だけ作る。1つのURLで送れるのは1枚で、10分で切れる。`curl --fail -T 画像のファイル "uploadUrl"` で送ると、image のURLで、本人だけが見られる。まとめやガイドの文章に `![画像の説明](image のURL)` と書くと、そこに絵が出る。送れるのは、PNG、JPEG、WebPで、10MBまで。uploadUrl は、知っている人なら誰でも送れるので、会話やメモに書かない。',
       inputSchema: z.object({ count: z.int().min(1).max(30).describe('送る画像の枚数') }),
       // 呼ぶたびに新しいURLができる。URLを作るだけで、まだ何もしまわない
       annotations: { destructiveHint: false, openWorldHint: false },
