@@ -19,3 +19,19 @@ test.each([
   // Assert
   expect(result).toBe(expected)
 })
+
+test.each([
+  ['印がない', ''],
+  ['署名がない', '__Host-owner=1798675260000.'],
+  ['期限が数字ではない', `__Host-owner=abc.${'0'.repeat(64)}`],
+  ['署名が合わない', `__Host-owner=1798675260000.${'0'.repeat(64)}`],
+])('%sときは、本人とみなさない', async (_, cookie) => {
+  // Arrange
+  const request = new Request('https://tsumiki.example/', { headers: { cookie } })
+
+  // Act
+  const result = await isOwner(request, env, loggedInAt)
+
+  // Assert
+  expect(result).toBe(false)
+})
