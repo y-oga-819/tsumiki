@@ -50,7 +50,7 @@ const LINES = `${ONE_COLUMN}
   .articles { gap: 0; }
   .articles li { padding: 1.25rem 0; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }`
 
-const shot = (name, path, { dark = false, style = '', wait = '.articles .block' } = {}) =>
+const shot = (name, path, { dark = false, style = '/**/', wait = '.articles .block' } = {}) =>
   scene(fill, async ({ page, logIn, open, show }) => {
     await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' })
     await logIn()
