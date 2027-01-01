@@ -4,6 +4,7 @@ const TABS = [
   { name: 'あとで読む', path: '/' },
   { name: '読んだ', path: '/finished' },
   { name: '日記', path: '/journal' },
+  { name: 'まとめ', path: '/digests' },
 ] as const
 
 type Tab = (typeof TABS)[number]['name']

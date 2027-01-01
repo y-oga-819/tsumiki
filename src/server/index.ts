@@ -7,6 +7,7 @@ import {
   diaries,
   diary,
   digest,
+  digests,
   finished,
   journal,
   readLater,
@@ -39,6 +40,8 @@ const open = {
         return diaries(request, env)
       case '/journal/weekly':
         return weeklyReviews(request, env)
+      case '/digests':
+        return digests(request, env)
       case '/health':
         return new Response('tsumikiは動いています')
       case '/authorize':
