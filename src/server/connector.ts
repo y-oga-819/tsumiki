@@ -1,12 +1,17 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { createArticle, FINDERS, GENRES, STATES } from '../domain/article'
-import { addArticle, ALL, findArticle, listArticles } from './articles'
+import { createArticle, FINDERS, GENRES, RATINGS, STATES } from '../domain/article'
+import { dayInJapan } from '../domain/day'
+import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
 
 const answer = (value: object) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value) }],
 })
+
+const refuse = (error: string) => ({ ...answer({ error }), isError: true })
+
+const ID = z.uuid().describe('list_articles や add_article が返した id')
 
 const createConnector = () => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
@@ -78,14 +83,65 @@ const createConnector = () => {
     {
       title: '記事を1本読む',
       description: '記事を1本、ガイド、本人の感想、評価も含めて全部読む。',
-      inputSchema: z.object({ id: z.uuid().describe('list_articles や add_article が返した id') }),
+      inputSchema: z.object({ id: ID }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
       findArticle(env.DB, asked.id)
         .andThen(answer)
-        .orElse(() => ({ ...answer({ error: `${asked.id} の記事はありません` }), isError: true }))
-        .value,
+        .orElse(() => refuse(`${asked.id} の記事はありません`)).value,
+  )
+
+  connector.registerTool(
+    'add_thoughts',
+    {
+      title: '感想を書く',
+      description:
+        '本人の感想を記事に書き、「読んだ」にする。前の感想があれば、消さずに下に足す。書いたあとの記事を返すので、本人の言葉が変わっていないかを確かめる。評価は rate_article で付ける。',
+      inputSchema: z.object({
+        id: ID,
+        thoughts: z
+          .string()
+          .regex(/\S/)
+          .describe('今届いた分の感想。本人の言葉を、一字も変えずに渡す。前に書いた分は含めない'),
+        uses: z
+          .string()
+          .trim()
+          .min(1)
+          .describe(
+            '使えそうな場面。感想からClaudeが書く。前のものと置き換わるので、感想を足すときは、前の分も含めて書き直す。なければ「特になし」',
+          ),
+        wantsReread: z
+          .boolean()
+          .default(false)
+          .describe(
+            'また読みたいと、本人が言ったときだけ true。1度 true にすると、false を渡しても残る',
+          ),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      addThoughts(env.DB, written.id, written, dayInJapan(new Date()))
+        .andThen(answer)
+        .orElse(() => refuse(`${written.id} の記事はありません`)).value,
+  )
+
+  connector.registerTool(
+    'rate_article',
+    {
+      title: '評価を付ける',
+      description:
+        '読んだ記事に、本人が選んだ評価を付ける。前の評価があれば置き換わる。感想がまだない記事には付けられない。',
+      inputSchema: z.object({
+        id: ID,
+        rating: z.enum(RATINGS).describe('本人が選んだもの。Claudeが推測で決めない'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      rateArticle(env.DB, asked.id, asked.rating)
+        .andThen(answer)
+        .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,
   )
 
   return connector
