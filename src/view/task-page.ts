@@ -36,8 +36,12 @@ export const taskPage = (task: Task, fingerprint: string): Html =>
         task.body === null
           ? html`<p class="empty">本文はありません。</p>`
           : html`<form method="post" class="entry">
-              <input type="hidden" name="fingerprint" value="${fingerprint}" />
-              ${fromMarkdownWithChecks(task.body, checkButton)}
-            </form>`
+                <input type="hidden" name="fingerprint" value="${fingerprint}" />
+                ${fromMarkdownWithChecks(task.body, checkButton)}
+              </form>
+              <p class="notice" role="alert" hidden>
+                <span></span> <a href="/tasks/${task.id}">開き直す</a>
+              </p>
+              <script type="module" src="/check-body.js"></script>`
       }
     </article>`

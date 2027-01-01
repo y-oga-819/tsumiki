@@ -82,10 +82,10 @@ div.cover { display: grid; place-content: center; font-size: .75rem; line-height
 .kind:is([data-label='日記'], [data-label='Macが要る']) { color: light-dark(#4a4a50, #c8c8ce); background: light-dark(#e9e9ec, #38383d); }
 .kind[data-label='週報'] { color: light-dark(#8a2457, #f3adcb); background: light-dark(#fbdcea, #54213a); }
 .tasks .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
-/* タスク。左の丸を押すと終わる。丸は小さく見せて、指で押せる広さは44pxにする */
+/* タスク。左の丸を押すと終わる。丸は小さく見せて、指で押せる広さは44pxにする。続けて押しても、画面が拡大しないようにする */
 .tasks > li { display: flex; padding-left: .25rem; }
 .tasks > li > div { flex: 1; min-width: 0; }
-.check { flex: none; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.check { flex: none; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .check::before {
   content: '';
   display: block;
@@ -137,6 +137,9 @@ li:has(> .check, > p:first-child > .check) { position: relative; list-style: non
 ol > li:has(> .check, > p:first-child > .check) { list-style: decimal; padding-left: 44px; }
 ol > li > .check, ol > li > p:first-child > .check { left: 0; }
 li > p:first-child:has(> .check) { margin-top: 0; }
+/* チェックを保存できなかったときの知らせ。長い本文の途中でも見えるように、画面の下に重ねる */
+.notice { position: fixed; inset: auto 1rem max(1rem, env(safe-area-inset-bottom)); margin: 0 auto; max-width: 38rem; box-sizing: border-box; padding: .75rem 1rem .25rem; background: var(--card); border: 1px solid var(--quiet); border-radius: 12px; }
+.notice a { display: flex; align-items: center; min-height: 44px; }
 /* しまった画像。横幅に合わせて縮め、押すと元の大きさで開く */
 article img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border-radius: 8px; }
 blockquote { margin: 1rem 0; padding: 0 1rem; color: var(--quiet); }

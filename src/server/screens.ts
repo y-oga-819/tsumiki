@@ -34,10 +34,14 @@ import { findTask, listTasks, type TaskListItem } from './tasks'
 type Env = Cloudflare.Env
 
 // 記事の文章には、ほかのサイトから来た文字が混ざる。タグが紛れ込んでも、
-// スクリプトを動かせず、ほかのサイトから何も読み込めないように、ブラウザに止めさせる
-const ONLY_TEXT = [
+// 動かせず、ほかのサイトから何も読み込めないように、ブラウザに止めさせる
+const ONLY_OURS = [
   "default-src 'none'",
   "style-src 'unsafe-inline'",
+  // スクリプトは、public/ に置いたファイルだけを動かす。HTMLの中に直接書いたものは動かない
+  "script-src 'self'",
+  // スクリプトが送れる先も、tsumikiだけにする
+  "connect-src 'self'",
   // 画像は、tsumikiにしまったものだけを出す
   "img-src 'self'",
   "base-uri 'none'",
@@ -60,7 +64,7 @@ const show =
         screen.status,
         new Headers({
           'set-cookie': session,
-          'content-security-policy': ONLY_TEXT,
+          'content-security-policy': ONLY_OURS,
           // ブラウザに中身を残さない
           'cache-control': 'no-store',
           // 元の記事へ進むとき、どこから来たかを伝えない

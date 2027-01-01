@@ -121,3 +121,19 @@ test('ログインしていない人のチェックは、書かずに、ログ�
   expect(response.headers.get('location')).toMatch('https://github.com/login/oauth/authorize?')
   expect(await bodyOf(id)).toBe(BODY)
 })
+
+test('画面のスクリプトから届いたときは、開き直させずに、付いたことだけを返す', async () => {
+  // Arrange
+  const id = await addMadeUpTask('開き直さずにチェックするタスク')
+
+  // Act
+  const response = await press(
+    id,
+    { check: '0' },
+    { ...(await loggedIn()), ...FROM_TSUMIKI, 'sec-fetch-mode': 'cors' },
+  )
+
+  // Assert
+  expect(response.status).toBe(204)
+  expect(await bodyOf(id)).toBe('- [x] 写す\n- [ ] 数える\n- [x] 開く')
+})
