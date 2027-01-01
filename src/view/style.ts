@@ -38,13 +38,13 @@ body:has(.tabs) { background: var(--table); padding: .5rem .75rem 4rem; }
 body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 /* 画面には出さず、読み上げにだけ使う */
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.articles { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.articles li { position: relative; padding: .625rem .875rem .75rem; background: var(--card); border-radius: 12px; }
-.articles h2 { font-size: 1rem; line-height: 1.4; margin: .25rem 0 0; }
-.articles .summary { font-size: .875rem; line-height: 1.5; color: var(--quiet); margin: .125rem 0 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.cards li { position: relative; padding: .625rem .875rem .75rem; background: var(--card); border-radius: 12px; }
+.cards h2 { font-size: 1rem; line-height: 1.4; margin: .25rem 0 0; }
+.cards .summary { font-size: .875rem; line-height: 1.5; color: var(--quiet); margin: .125rem 0 0; }
 /* 長い題名と概要は、2行で切る */
-.articles :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.articles .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
+.cards :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cards .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rating { margin-left: auto; font-weight: 600; color: var(--text); }
 .genre { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }
@@ -54,8 +54,8 @@ body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 .genre[data-label='家族'] { color: light-dark(#8f4309, #f5bd92); background: light-dark(#fde3cf, #55311a); }
 .genre[data-label='学習'] { color: light-dark(#6e5600, #ecd57e); background: light-dark(#fbedb8, #4a3e12); }
 /* カードのどこを押しても開く */
-.articles a { color: inherit; text-decoration: none; }
-.articles a::after { content: ''; position: absolute; inset: 0; }
+.cards a { color: inherit; text-decoration: none; }
+.cards a::after { content: ''; position: absolute; inset: 0; }
 .details { font-size: .8125rem; color: var(--quiet); }
 a { color: var(--link); }
 .back { display: inline-flex; align-items: center; min-height: 44px; }
