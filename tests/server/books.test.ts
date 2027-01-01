@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import type { Book, Chapter } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
-import { addBook, findBook } from '../../src/server/books'
+import { addBook, addChapters, findBook } from '../../src/server/books'
 
 const chapter = (changes: Partial<Chapter>): Chapter => ({
   title: '作り物の章',
@@ -97,6 +97,41 @@ test('題名が同じ本がもうあれば、章も書き換えずに、前の1�
   // Assert
   expect(result).toEqual({ added: false, book: before })
   expect(await findBook(env.DB, before.id)).toEqual(before)
+})
+
+test('目次がない本に章を足すと、目次の順に入り、出典も残る', async () => {
+  // Arrange
+  const empty = book({ summary: '作り物の概要' })
+  const chapters = [chapter({ title: 'はじめに' }), chapter({ title: '第1章' })]
+  await addBook(env.DB, empty)
+
+  // Act
+  const result = await addChapters(env.DB, empty.id, chapters, '作り物の目次')
+
+  // Assert
+  const filled = { ...empty, chapters, contentsFrom: '作り物の目次' }
+  expect(result).toEqual({ added: true, book: filled })
+  expect(await findBook(env.DB, empty.id)).toEqual(filled)
+})
+
+test('章がもうある本に足しても、章も出典も変わらない', async () => {
+  // Arrange
+  const before = book({ contentsFrom: '前の出典', chapters: [chapter({ thoughts: '前の感想' })] })
+  await addBook(env.DB, before)
+
+  // Act
+  const result = await addChapters(env.DB, before.id, [chapter({}), chapter({})], '新しい出典')
+
+  // Assert
+  expect(result).toEqual({ added: false, book: before })
+})
+
+test('ない本に章を足すと、null になる', async () => {
+  // Act
+  const result = await addChapters(env.DB, newBookId(), [chapter({})], null)
+
+  // Assert
+  expect(result).toBeNull()
 })
 
 test('ない識別子を読むと、null になる', async () => {

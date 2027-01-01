@@ -2,12 +2,12 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import { type Day, GENRES, RATINGS } from '../domain/article'
-import { type Book, BOOK_FORMATS, BOOK_STATES, createBook } from '../domain/book'
+import { type Book, BOOK_FORMATS, BOOK_STATES, createBook, createChapter } from '../domain/book'
 import { newBookId, toBookId } from '../domain/book-id'
 import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
-import { addBook, findBook, listBooks } from './books'
+import { addBook, addChapters, findBook, listBooks } from './books'
 
 const TEXT = z.string().trim().min(1)
 
@@ -64,6 +64,8 @@ const READING = z.discriminatedUnion('state', [
   }),
 ])
 
+const BOOK_ID = z.uuid().describe('list_books や add_book が返した id')
+
 // 本に、画面で開くURLを付ける。会話で話すときに、リンクにできる
 const withPage =
   (site: string) =>
@@ -91,6 +93,31 @@ export const registerBookTools = (connector: McpServer, site: string) => {
       addBook(env.DB, createBook(newBookId(), new Date(), written)).then((result) =>
         answer({ ...result, book: withPage(site)(result.book) }),
       ),
+  )
+
+  connector.registerTool(
+    'add_chapters',
+    {
+      title: '目次を足す',
+      description:
+        '目次がまだない本に、章をまとめて足す。買ったときには目次が分からなかった本を、読み始めるときに使う。章がもう1つでもあれば足さず、added: false と今の本を返す。',
+      inputSchema: z.object({
+        id: BOOK_ID,
+        contentsFrom: WRITTEN.contentsFrom,
+        chapters: z
+          .array(z.object(NEW_CHAPTER))
+          .min(1)
+          .describe('目次の順に、全部の章。「はじめに」や付録も入れる'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      Option.chain(toBookId(written.id))
+        .andThen((id) =>
+          addChapters(env.DB, id, written.chapters.map(createChapter), written.contentsFrom),
+        )
+        .andThen((result) => answer({ ...result, book: withPage(site)(result.book) }))
+        .orElse(() => refuse(`${written.id} の本はありません`)).value,
   )
 
   connector.registerTool(
@@ -141,9 +168,7 @@ export const registerBookTools = (connector: McpServer, site: string) => {
     {
       title: '本を1冊読む',
       description: '本を1冊、ガイド、章ごとの要約と感想、全体の感想、評価も含めて全部読む。',
-      inputSchema: z.object({
-        id: z.uuid().describe('list_books や add_book が返した id'),
-      }),
+      inputSchema: z.object({ id: BOOK_ID }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>

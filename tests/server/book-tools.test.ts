@@ -99,6 +99,23 @@ test.each([
   expect(text).toContain('"isError":true')
 })
 
+test('目次が分からないまま足した本に、あとから目次を足せる', async () => {
+  // Arrange
+  const unknown = { ...newBook, title: '目次があとから分かる本', contentsFrom: null, chapters: [] }
+  const bookId = idIn(await call('add_book', unknown))
+
+  // Act
+  const text = await call('add_chapters', {
+    id: bookId,
+    contentsFrom: '作り物の目次',
+    chapters: [{ title: 'はじめに' }],
+  })
+
+  // Assert
+  expect(text).toContain(String.raw`\"added\":true`)
+  expect(text).toContain('はじめに')
+})
+
 test('Notionから移した本は、足した日も、章と全体の感想も、元のまま入る', async () => {
   // Arrange
   const bookId = toBookId(idIn(await call('import_book', book)))
