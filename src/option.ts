@@ -62,15 +62,21 @@ export class AsyncOption<T> extends Promise<Option<T>> {
     return new AsyncOption<T>((resolve) => resolve(later))
   }
 
-  // あれば、値を作り替える。作り替える関数は、計算でも待つ処理でもよい
-  map<U>(change: (value: T) => U | PromiseLike<U>) {
-    return AsyncOption.from<U>(
-      this.then((found) => (found.some ? Promise.resolve(change(found.value)).then(some) : none)),
-    )
+  // あれば、値を作り替える。待つ処理で作り替えるときは、asyncAndThen を使う
+  map<U>(change: (value: T) => U) {
+    return AsyncOption.from<U>(this.then((found) => found.map(change)))
   }
-  // あれば、次へ渡す。次も、ないかもしれない。RustのOptionの and_then に当たる
-  andThen<U>(next: (value: T) => Option<U> | PromiseLike<Option<U>>) {
+  // あれば、次の計算へ渡す。次も、ないかもしれない。RustのOptionの and_then に当たる
+  andThen<U>(next: (value: T) => Option<U>) {
     return AsyncOption.from<U>(this.then((found) => (found.some ? next(found.value) : none)))
+  }
+  // あれば、次の待つ処理へ渡す。andThen と分ける理由は、AsyncResult と同じ
+  asyncAndThen<U>(next: (value: T) => PromiseLike<Option<U>>) {
+    return AsyncOption.from<U>(
+      this.then((found): Option<U> | PromiseLike<Option<U>> =>
+        found.some ? next(found.value) : none,
+      ),
+    )
   }
   // なければ、ほかを探す。RustのOptionの or_else に当たる
   orElse(next: () => PromiseLike<Option<T>>) {

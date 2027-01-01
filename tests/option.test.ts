@@ -33,7 +33,7 @@ test('none なら、次の関数を呼ばない', async () => {
 
   // Act
   none.map(next)
-  await none.asyncAndThen(later).map(next)
+  await none.asyncAndThen(later).andThen(next).asyncAndThen(later).map(next)
 
   // Assert
   expect(next).not.toHaveBeenCalled()
@@ -44,10 +44,11 @@ test('待たない所から始めても、待つ処理へつなげる', async ()
   // Act
   const found = await some(2)
     .asyncAndThen((value) => Promise.resolve(some(value + 1)))
-    .map((value) => Promise.resolve(value * 2))
+    .asyncAndThen((value) => Promise.resolve(some(value * 2)))
+    .map((value) => value + 1)
 
   // Assert
-  expect(found).toEqual(some(6))
+  expect(found).toEqual(some(7))
 })
 
 test.each([
