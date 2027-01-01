@@ -66,14 +66,14 @@ const readImage = (bytes: ArrayBuffer): Result<Image, 'notImage'> =>
 
 const saveAs =
   (env: Env, id: ImageId) =>
-  (image: Image): AsyncResult<ImageId, never> =>
-    AsyncResult.from(saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id)))
+  (image: Image): Promise<ImageId> =>
+    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => id)
 
 const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
   AsyncResult.from(request.arrayBuffer().then(notTooLarge))
     // 大きさと種類を確かめて、どちらも通ったらしまう
     .andThen(readImage)
-    .asyncAndThen(saveAs(env, permit.id))
+    .asyncMap(saveAs(env, permit.id))
 
 const refuse = (status: number, text: string) => new Response(text, { status })
 

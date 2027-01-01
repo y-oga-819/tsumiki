@@ -90,6 +90,19 @@ test('AsyncResult の orElse: うまくいっていれば、ほかのやり方�
   expect(next).not.toHaveBeenCalled()
 })
 
+test.each([
+  ['うまくいっていれば、待って作り替えた値を ok で包む', ok(2), ok(3)],
+  ['止まっていれば、理由をそのまま運ぶ', fail('やめた'), fail('やめた')],
+])('AsyncResult の asyncMap: %s', async (_, start: Result<number, 'やめた'>, expected) => {
+  // Act
+  const changed = await AsyncResult.from(Promise.resolve(start)).asyncMap((value) =>
+    Promise.resolve(value + 1),
+  )
+
+  // Assert
+  expect(changed).toEqual(expected)
+})
+
 const shown = {
   ok: (value: number) => `${value}になった`,
   小さすぎる: () => '小さくて止めた',

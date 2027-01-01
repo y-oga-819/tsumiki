@@ -91,6 +91,7 @@ findStarted(request) // Result
 | したいこと | メソッド | 使える型 |
 |---|---|---|
 | 値を変える | `.map` | `Option`、`AsyncOption`、`Result` |
+| 待つ処理で、値を変える | `.asyncMap` | `AsyncOption`、`AsyncResult` |
 | 当てはまれば、その理由で止める | `.failIf` | `Result` |
 | 次に呼ぶのが、計算 | `.andThen` | `AsyncOption`、`Result`、`AsyncResult` |
 | 次に呼ぶのが、待つ処理 | `.asyncAndThen` | 4つとも。答えは、名前に `Async` が付く型になる |
@@ -103,6 +104,7 @@ findStarted(request) // Result
 - 関数の答えの型には、その関数が返す理由だけを書く。
 - 待つ関数の答えの型は、`Promise<Option<…>>` や `Promise<Result<…>>` ではなく、`AsyncOption<…>` や `AsyncResult<…>` と書く。
 - `.asyncAndThen` は「次に呼ぶ処理が待つ」という意味で、その前が待っていたかどうかは表さない。`.andThen` と取り違えると、型の検査が止める。
+- なくなることも、止まることもない処理は、`some(…)` や `ok(…)` で包まずに返し、`.map` か `.asyncMap` で渡す。包むのはメソッドがする。
 - 理由の名前に `ok` は使わない。`.match` の `ok` の行と重なる。
 - TypeScriptにない部品は、使う所が2つ以上できたときに、小さい関数で足す。
 

@@ -52,6 +52,19 @@ test('待たない所から始めても、待つ処理へつなげる', async ()
 })
 
 test.each([
+  ['値があれば、待って作り替えた値を some で包む', some(2), some(3)],
+  ['none なら、none のまま運ぶ', none, none],
+])('asyncMap: %s', async (_, start: Option<number>, expected) => {
+  // Act
+  const changed = await AsyncOption.from(Promise.resolve(start)).asyncMap((value) =>
+    Promise.resolve(value + 1),
+  )
+
+  // Assert
+  expect(changed).toEqual(expected)
+})
+
+test.each([
   ['値があれば、その値を返す', some(2), 2],
   ['0は、値があるとみなす', some(0), 0],
   ['none なら、次に探したものを返す', none, 1],
