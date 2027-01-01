@@ -1,22 +1,22 @@
 import { env, exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
-import type { Task } from '../../src/domain/task'
 import { newTaskId } from '../../src/domain/task-id'
 import { ownerCookie } from '../../src/server/owner'
-import { addTask, listTasks } from '../../src/server/tasks'
+import { addTask, listTasks, type TaskListItem } from '../../src/server/tasks'
 
 const addMadeUpTask = (title: string, finishedAt: string | null = null) =>
   addTask(env.DB, {
     id: newTaskId(),
     title,
     memo: null,
+    body: null,
     dueOn: null,
     needsMac: false,
     addedAt: '2026-12-20T00:00:00.000Z',
     finishedAt,
   }).then((result) => result.task)
 
-const isFinished = (task: Task) =>
+const isFinished = (task: TaskListItem) =>
   listTasks(env.DB, { state: '終わった', onlyNeedsMac: false }, 100).then((found) =>
     found.tasks.some((each) => each.id === task.id),
   )

@@ -2,7 +2,8 @@ import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import type { Task } from '../../src/domain/task'
 import { newTaskId } from '../../src/domain/task-id'
-import { addTask, listTasks } from '../../src/server/tasks'
+import { some } from '../../src/option'
+import { addTask, findTask, listTasks } from '../../src/server/tasks'
 import { callFromClaude, connectAsOwner } from './claude'
 
 // Claudeとしてつなぎ、ツールを1つ呼んで、返事の文字を受け取る
@@ -11,7 +12,13 @@ const call = (name: string, asked: object) =>
     .then((tokens) => callFromClaude(tokens.access_token, 'tools/call', { name, arguments: asked }))
     .then((response) => response.text())
 
-const written = { title: '作り物のタスク', memo: '作り物のメモ', dueOn: null, needsMac: false }
+const written = {
+  title: '作り物のタスク',
+  memo: '作り物のメモ',
+  body: null,
+  dueOn: null,
+  needsMac: false,
+}
 
 const findByTitle = (title: string, state: '残っている' | '終わった' = '残っている') =>
   listTasks(env.DB, { state, onlyNeedsMac: false }, 100).then((found) =>
@@ -64,6 +71,23 @@ test('足したタスクは、一覧にメモまで出る', async () => {
   expect(text).toContain('一覧に出すメモ')
 })
 
+test('長い本文は、一覧には出ず、1つを読むと出る', async () => {
+  // Arrange
+  const task = { ...madeUpTask('本文のあるタスク'), body: '作り物の長い手順' }
+  await addTask(env.DB, task)
+
+  // Act
+  const [list, one] = await Promise.all([
+    call('list_tasks', {}),
+    call('read_task', { id: task.id }),
+  ])
+
+  // Assert
+  expect(list).toContain('本文のあるタスク')
+  expect(list).not.toContain('作り物の長い手順')
+  expect(one).toContain('作り物の長い手順')
+})
+
 test('Claudeからタスクを終わらせると、終わった一覧へ移る', async () => {
   // Arrange
   const task = madeUpTask('終わらせるタスク')
@@ -102,12 +126,12 @@ test.each([
   expect((await findByTitle(title, '終わった'))?.finishedAt).toBe(expected)
 })
 
-test('ないタスクを終わらせようとすると、ないと答える', async () => {
+test.each(['read_task', 'finish_task'])('%s は、ないタスクには、ないと答える', async (name) => {
   // Arrange
   const id = newTaskId()
 
   // Act
-  const text = await call('finish_task', { id })
+  const text = await call(name, { id })
 
   // Assert
   expect(text).toContain(`${id} のタスクはありません`)
@@ -117,6 +141,7 @@ test('ないタスクを終わらせようとすると、ないと答える', as
 test.each([
   ['空の題名', { title: ' ' }],
   ['空のメモ', { memo: '' }],
+  ['空の本文', { body: ' ' }],
   ['暦にない期限', { dueOn: '2027-02-30' }],
   ['時刻のない登録日', { addedAt: '2026-12-20' }],
 ])('%sのタスクは、足さずに断る', async (_, broken) => {
@@ -131,6 +156,7 @@ test.each([
   ['期限を延ばす', { dueOn: '2027-01-31' }],
   ['期限を消す', { dueOn: null }],
   ['メモを書き換える', { memo: '新しいメモ' }],
+  ['本文を足す', { body: '作り物の手順' }],
   ['題名と印を直す', { title: '直したあとの題名', needsMac: true }],
 ])('%sと、ほかの項目は変わらない', async (title, change) => {
   // Arrange
@@ -141,8 +167,7 @@ test.each([
   await call('edit_task', { id: task.id, change })
 
   // Assert
-  const found = await listTasks(env.DB, { state: '残っている', onlyNeedsMac: false }, 100)
-  expect(found.tasks).toContainEqual({ ...task, ...change })
+  expect(await findTask(env.DB, task.id)).toEqual(some({ ...task, ...change }))
 })
 
 test('ほかに残っているタスクと同じ題名には、直さずに断る', async () => {
@@ -156,7 +181,7 @@ test('ほかに残っているタスクと同じ題名には、直さずに断�
 
   // Assert
   expect(text).toContain('同じ題名のタスクがほかに残っています')
-  expect(await findByTitle('題名を直すタスク')).toEqual(task)
+  expect(await findTask(env.DB, task.id)).toEqual(some(task))
 })
 
 test.each([

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { newTaskId, toTaskId } from '../domain/task-id'
 import { answer, refuse } from './answer'
 import { DAY, TEXT } from './book-tools'
-import { addTask, editTask, finishTask, listTasks } from './tasks'
+import { addTask, editTask, findTask, finishTask, listTasks } from './tasks'
 
 const TASK_ID = z.uuid().describe('list_tasks や add_task が返した id')
 
@@ -15,7 +15,10 @@ const TIME = z.iso.datetime({ precision: 3 })
 const WRITTEN = {
   title: TEXT.describe('題名。何をするかが分かるように、「〜する」の形で書く'),
   memo: TEXT.nullable().describe(
-    'やり方や理由を1〜3文で。Markdownで書ける。画面の一覧にそのまま出るので、長い手順は別に置いて、リンクにする。なければ null',
+    'やり方や理由を1〜3文で。Markdownで書ける。画面の一覧にそのまま出る。長い手順は body に書く。なければ null',
+  ),
+  body: TEXT.nullable().describe(
+    '細かい手順や、調べたこと。Markdownで書き、長くてよい。一覧には出ない。なければ null',
   ),
   dueOn: DAY.nullable().describe(
     '期限(日本の日付)。本人が言った日か、元のお知らせにある日だけを入れ、Claudeが推測で決めない。なければ null',
@@ -57,7 +60,7 @@ export const registerTaskTools = (connector: McpServer): void => {
     {
       title: 'タスクの一覧を読む',
       description:
-        '本人が1人でするタスクを、メモも含めて読む。残っているタスクは、期限が近い順で、期限のないものはそのあとに、足したのが新しい順。終わったタスクは、終わらせたのが新しい順。hasMore が true なら、続きがある。',
+        '本人が1人でするタスクを、メモも含めて読む。本文は長いので入らず、hasBody が true なら必要な場合のみ read_task で読む。残っているタスクは、期限が近い順で、期限のないものはそのあとに、足したのが新しい順。終わったタスクは、終わらせたのが新しい順。hasMore が true なら、続きがある。',
       inputSchema: z.object({
         state: z.enum(['残っている', '終わった']).default('残っている'),
         onlyNeedsMac: z
@@ -69,6 +72,22 @@ export const registerTaskTools = (connector: McpServer): void => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) => listTasks(env.DB, asked, asked.limit).then(answer),
+  )
+
+  connector.registerTool(
+    'read_task',
+    {
+      title: 'タスクを1つ読む',
+      description:
+        'タスクを1つ、本文も含めて全部読む。本人が手順や中身を聞いたとき、本文を直すときのように、本文が必要な場合だけ使う。一覧を読むたびには呼ばない。',
+      inputSchema: z.object({ id: TASK_ID }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      toTaskId(asked.id)
+        .asyncAndThen((id) => findTask(env.DB, id))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.id} のタスクはありません`)),
   )
 
   connector.registerTool(
@@ -97,7 +116,7 @@ export const registerTaskTools = (connector: McpServer): void => {
     {
       title: 'タスクを直す',
       description:
-        'タスクの題名、メモ、期限、Macが要るかを直す。直す項目だけを渡し、渡さなかった項目は変わらない。メモと期限は、null を渡すと消える。メモは全体が置き換わるので、書き足すときは、先に list_tasks で今のメモを読み、その分も含めて渡す。登録日と、終わらせた日は直せない。',
+        'タスクの題名、メモ、本文、期限、Macが要るかを直す。直す項目だけを渡し、渡さなかった項目は変わらない。メモ、本文、期限は、null を渡すと消える。メモと本文は全体が置き換わるので、書き足すときは、先に read_task で今の文章を読み、その分も含めて渡す。登録日と、終わらせた日は直せない。',
       // どの項目も省けるようにする
       inputSchema: z.object({ id: TASK_ID, change: z.object(WRITTEN).partial() }),
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },

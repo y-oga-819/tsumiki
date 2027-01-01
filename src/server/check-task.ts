@@ -1,9 +1,8 @@
-import type { Task } from '../domain/task'
 import { toTaskId } from '../domain/task-id'
 import { html } from '../html'
 import type { AsyncOption } from '../option'
 import { page } from './page'
-import { finishTask, reopenTask } from './tasks'
+import { finishTask, reopenTask, type TaskListItem } from './tasks'
 
 type Env = Cloudflare.Env
 
@@ -14,7 +13,7 @@ const isFromTsumiki = (request: Request): boolean =>
   request.headers.get('sec-fetch-site') === 'same-origin'
 
 // 押したボタンの名前が finish なら終わらせ、reopen なら戻す。値はタスクの識別子
-const press = (env: Env, form: FormData): AsyncOption<Task> =>
+const press = (env: Env, form: FormData): AsyncOption<TaskListItem> =>
   toTaskId(String(form.get('finish')))
     .asyncAndThen((id) => finishTask(env.DB, id, new Date().toISOString()))
     .orElse(() => toTaskId(String(form.get('reopen'))).asyncAndThen((id) => reopenTask(env.DB, id)))
