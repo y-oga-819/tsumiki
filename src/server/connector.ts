@@ -1,13 +1,45 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { type Article, createArticle, FINDERS, GENRES, RATINGS, STATES } from '../domain/article'
+import {
+  type Article,
+  createArticle,
+  FINDERS,
+  GENRES,
+  RATINGS,
+  type ReadingState,
+  STATES,
+} from '../domain/article'
 import { newArticleId, toArticleId } from '../domain/article-id'
 import { dayInJapan } from '../domain/day'
 import { option } from '../option'
 import { answer, refuse } from './answer'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
 import { registerJournalTools } from './journal-tools'
+
+// 記事を入れるときに、Claudeが渡す文章
+const WRITTEN = {
+  url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
+  title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
+  genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
+  foundBy: z.enum(FINDERS).describe('見つけた人。本人がURLを送ったものは「自分」'),
+  summary: z.string().trim().min(1).describe('1、2行の概要'),
+  guide: z.string().trim().min(1).describe('読む前のガイド。Markdownで書く'),
+}
+
+// Notionにある記事の状態。感想や評価を持てるのは、読んだ記事だけ
+const READING = z.discriminatedUnion('state', [
+  z.object({ state: z.literal('あとで読む') }),
+  z.object({ state: z.literal('見送り') }),
+  z.object({
+    state: z.literal('読んだ'),
+    thoughts: z.string().regex(/\S/).describe('本人の感想。一字も変えずに渡す'),
+    uses: z.string().trim().min(1).describe('使えそうな場面。なければ「特になし」'),
+    rating: z.enum(RATINGS).nullable().describe('評価。付いていなければ null'),
+    readOn: z.iso.date().nullable().describe('読了日。空なら null'),
+    wantsReread: z.boolean().describe('読み返したいか'),
+  }),
+])
 
 const ID = z.uuid().describe('list_articles や add_article が返した id')
 
@@ -40,12 +72,7 @@ const createConnector = (site: string) => {
       description:
         '記事を「あとで読む」に1本足す。URLか題名が同じ記事がもうあれば足さず、added: false と、前の記事(感想と評価も)を返す。題名だけが同じときは、同じ記事かを本人に聞く。page は、本人が画面で読むURL。',
       inputSchema: z.object({
-        url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
-        title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
-        genre: z.enum(GENRES).nullable().describe('ジャンル。決められなければ null'),
-        foundBy: z.enum(FINDERS).describe('見つけた人。本人がURLを送ったものは「自分」'),
-        summary: z.string().trim().min(1).describe('1、2行の概要'),
-        guide: z.string().trim().min(1).describe('読む前のガイド。Markdownで書く'),
+        ...WRITTEN,
         allowSameTitle: z
           .boolean()
           .default(false)
@@ -59,6 +86,30 @@ const createConnector = (site: string) => {
         createArticle(newArticleId(), new Date(), asked),
         asked.allowSameTitle,
       ).then((result) => answer({ ...result, article: withPage(site)(result.article) })),
+  )
+
+  connector.registerTool(
+    'import_article',
+    {
+      title: 'Notionの記事を移す',
+      description:
+        'Notionにある記事を1本、足した日、状態、感想、評価、読了日を変えずに移す。引っ越しだけに使い、新しい記事は add_article で足す。URLか題名が同じ記事がもうあれば移さず、added: false と前の記事を返す。',
+      inputSchema: z.object({
+        ...WRITTEN,
+        addedAt: z.iso
+          .datetime({ precision: 3 })
+          .describe('Notionの作成日時。例: 2026-12-20T13:05:40.000Z'),
+        reading: READING,
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (moved) =>
+      addArticle(env.DB, {
+        id: newArticleId(),
+        ...moved,
+        // 読了日が暦にある日付だと、上の z.iso.date() で確かめてある
+        reading: moved.reading as ReadingState,
+      }).then((result) => answer({ ...result, article: withPage(site)(result.article) })),
   )
 
   connector.registerTool(

@@ -24,6 +24,7 @@
 | 見つけた人 | `foundBy` | 自分か、Claudeか。Notionでは「出どころ」 |
 | 概要 | `summary` | Claudeが書く、1、2行の説明。Notionでは「要約」 |
 | 読む前のガイド | `guide` | Claudeが書く、著者が伝えたいこと、論点、用語 |
+| 移す | `import_article` | Notionにある記事を、足した日や感想を変えずに入れる。新しい記事を入れるのは「足す」 |
 
 ## 記事の状態
 
