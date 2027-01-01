@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { none, some } from '../../src/option'
 import type { Digest } from '../../src/domain/digest'
 import { newDigestId } from '../../src/domain/digest-id'
 import { addDigest, editDigest, findDigest } from '../../src/server/digests'
@@ -27,15 +28,15 @@ test.each([
 
   // Assert
   expect(result).toEqual({ added: true, digest: added })
-  expect(await findDigest(env.DB, added.id)).toEqual(added)
+  expect(await findDigest(env.DB, added.id)).toEqual(some(added))
 })
 
-test('ない識別子を読むと、null になる', async () => {
+test('ない識別子を読むと、none になる', async () => {
   // Act
   const found = await findDigest(env.DB, newDigestId())
 
   // Assert
-  expect(found).toBeNull()
+  expect(found).toEqual(none)
 })
 
 test.each([
@@ -77,11 +78,13 @@ test('本文を直すと、直したあとの本文と日時が残る', async ()
   await editDigest(env.DB, before.id, { before: '2行目', after: '直した行' }, NOW)
 
   // Assert
-  expect(await findDigest(env.DB, before.id)).toEqual({
-    ...before,
-    body: '1行目\n直した行',
-    updatedAt: NOW.toISOString(),
-  })
+  expect(await findDigest(env.DB, before.id)).toEqual(
+    some({
+      ...before,
+      body: '1行目\n直した行',
+      updatedAt: NOW.toISOString(),
+    }),
+  )
 })
 
 test('2つの書き足しが同時に届いても、両方が残る', async () => {
@@ -96,8 +99,8 @@ test('2つの書き足しが同時に届いても、両方が残る', async () =
   ])
 
   // Assert
-  expect((await findDigest(env.DB, before.id))?.body).toBe(
-    '1つ目の表\n足した行\n\n2つ目の表\n足した行',
+  expect(await findDigest(env.DB, before.id).map((found) => found.body)).toEqual(
+    some('1つ目の表\n足した行\n\n2つ目の表\n足した行'),
   )
 })
 

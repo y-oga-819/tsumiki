@@ -1,3 +1,4 @@
+import { none, type Option, some } from '../option'
 import { createUuid, isUuid } from './uuid'
 
 declare const digestId: unique symbol
@@ -8,6 +9,6 @@ export type DigestId = string & { readonly [digestId]: true }
 
 export const newDigestId = () => createUuid() as DigestId
 
-// URLやツールから届いた文字が、識別子の形でなければ null。そのまとめがあるかどうかまでは見ない
-export const toDigestId = (text: string): DigestId | null =>
-  isUuid(text) ? (text as DigestId) : null
+// URLやツールから届いた文字が、識別子の形でなければ none。そのまとめがあるかどうかまでは見ない
+export const toDigestId = (text: string): Option<DigestId> =>
+  isUuid(text) ? some(text as DigestId) : none

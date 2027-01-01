@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import type { TextChangeRefusal } from '../domain/change-text'
 
 // 文章の1か所を直すツールに、Claudeが渡すもの
 export const TEXT_CHANGE = {
@@ -15,12 +14,10 @@ export const TEXT_CHANGE = {
     ),
 }
 
-// 直せなかったときに、次に何をすればよいかをClaudeに伝える
+// 次の2つは、直せなかったときに、次に何をすればよいかをClaudeに伝える文
 // place は直す文章の呼び名、reader は今の文章を読むツール
-export const changeRefusals = (
-  place: string,
-  reader: string,
-): Record<TextChangeRefusal, string> => ({
-  直す所がない: `before が${place}にありません。${reader} で今の${place}を読み、そのまま写してください`,
-  直す所が2つ以上ある: `before が${place}に2か所以上あります。前後の文章も含めて、1か所に決めてください`,
-})
+export const noPlaceIn = (place: string, reader: string): string =>
+  `before が${place}にありません。${reader} で今の${place}を読み、そのまま写してください`
+
+export const manyPlacesIn = (place: string): string =>
+  `before が${place}に2か所以上あります。前後の文章も含めて、1か所に決めてください`

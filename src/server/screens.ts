@@ -86,12 +86,11 @@ export const finished = list('読んだ')
 // URLの最後の部分。例: /articles/<識別子> なら識別子、/journal/daily/2027-01-01 なら日付
 const lastPart = (request: Request) => new URL(request.url).pathname.split('/').at(-1) ?? ''
 
-export const article = pageForOwner(
-  (request, env) =>
-    Option.chain(toArticleId(lastPart(request)))
-      .andThen((id) => findArticle(env.DB, id).value)
-      .andThen((found) => ({ body: articlePage(found), status: 200 }))
-      .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
+export const article = pageForOwner((request, env) =>
+  toArticleId(lastPart(request))
+    .asyncAndThen((id) => findArticle(env.DB, id))
+    .map((found) => ({ body: articlePage(found), status: 200 }))
+    .unwrapOrElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })),
 )
 
 const journalOf = (kind: JournalEntry['kind'] | typeof ALL) =>
@@ -124,12 +123,11 @@ export const digests = pageForOwner((_, env) =>
   listDigests(env.DB, LIMIT).then((found) => ({ body: digestList(found), status: 200 })),
 )
 
-export const digest = pageForOwner(
-  (request, env) =>
-    Option.chain(toDigestId(lastPart(request)))
-      .andThen((id) => findDigest(env.DB, id))
-      .andThen((found) => ({ body: digestPage(found), status: 200 }))
-      .orElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })).value,
+export const digest = pageForOwner((request, env) =>
+  toDigestId(lastPart(request))
+    .asyncAndThen((id) => findDigest(env.DB, id))
+    .map((found) => ({ body: digestPage(found), status: 200 }))
+    .unwrapOrElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })),
 )
 
 const booksOf = (state: Exclude<BookReading['state'], '見送り'> | typeof ALL) =>
