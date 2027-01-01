@@ -9,13 +9,13 @@ import { answer, refuse } from './answer'
 import { ALL } from './articles'
 import { addBook, addChapters, findBook, listBooks } from './books'
 
-const TEXT = z.string().trim().min(1)
+export const TEXT = z.string().trim().min(1)
 
 // 本人の言葉。前後の空白も、渡されたまま残す
-const AS_WRITTEN = z.string().regex(/\S/)
+export const AS_WRITTEN = z.string().regex(/\S/)
 
 // 暦にない日付は z.iso.date() が断るので、通ったものは Day として受け取る
-const DAY = z.iso.date() as z.ZodType<Day>
+export const DAY = z.iso.date() as z.ZodType<Day>
 
 // 本を入れるときに、Claudeが渡す文章
 const WRITTEN = {
@@ -64,10 +64,10 @@ const READING = z.discriminatedUnion('state', [
   }),
 ])
 
-const BOOK_ID = z.uuid().describe('list_books や add_book が返した id')
+export const BOOK_ID = z.uuid().describe('list_books や add_book が返した id')
 
 // 本に、画面で開くURLを付ける。会話で話すときに、リンクにできる
-const withPage =
+export const withPage =
   (site: string) =>
   <T extends Pick<Book, 'id'>>(book: T) => ({ page: `${site}/books/${book.id}`, ...book })
 
@@ -167,13 +167,19 @@ export const registerBookTools = (connector: McpServer, site: string) => {
     'read_book',
     {
       title: '本を1冊読む',
-      description: '本を1冊、ガイド、章ごとの要約と感想、全体の感想、評価も含めて全部読む。',
+      description:
+        '本を1冊、ガイド、章ごとの要約と感想、全体の感想、評価も含めて全部読む。position は、目次の何番目の章か。',
       inputSchema: z.object({ id: BOOK_ID }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
       Option.chain(toBookId(asked.id))
         .andThen((id) => findBook(env.DB, id))
+        .andThen((book) => ({
+          ...book,
+          // 章に書くときに、どの章かを番号と題名で渡せるようにする
+          chapters: book.chapters.map((chapter, index) => ({ position: index + 1, ...chapter })),
+        }))
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の本はありません`)).value,

@@ -25,6 +25,7 @@ import {
   rateArticle,
 } from './articles'
 import { registerBookTools } from './book-tools'
+import { registerChapterTools } from './chapter-tools'
 import { registerDigestTools } from './digest-tools'
 import { registerImageTools } from './image-tools'
 import { registerJournalTools } from './journal-tools'
@@ -252,6 +253,7 @@ const createConnector = (site: string) => {
   registerJournalTools(connector, site)
   registerDigestTools(connector, site)
   registerBookTools(connector, site)
+  registerChapterTools(connector, site)
   registerImageTools(connector, site)
 
   return connector

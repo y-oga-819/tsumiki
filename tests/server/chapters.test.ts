@@ -1,0 +1,161 @@
+import { env } from 'cloudflare:workers'
+import { expect, test } from 'vitest'
+import { createBook, type NewBook } from '../../src/domain/book'
+import { newBookId } from '../../src/domain/book-id'
+import { addBook, findBook } from '../../src/server/books'
+import { addChapterThoughts } from '../../src/server/chapters'
+
+// 「第1章」が目次の2番目にあり、「まとめ」が2つある本
+const addBookWith = (state: NewBook['state'] = 'あとで読む') =>
+  addBook(
+    env.DB,
+    createBook(newBookId(), new Date('2026-12-31'), {
+      title: crypto.randomUUID(),
+      genre: null,
+      summary: null,
+      url: null,
+      guide: null,
+      boughtAt: null,
+      boughtOn: null,
+      format: null,
+      contentsFrom: null,
+      state,
+      chapters: ['はじめに', '第1章', 'まとめ', 'まとめ'].map((title) => ({
+        title,
+        summary: '作り物の要約',
+      })),
+    }),
+  ).then((result) => result.book)
+
+const FIRST = { position: 2, title: '第1章' }
+
+const notes = { thoughts: '作り物の感想', readOn: '2027-01-01', pages: '1〜10' } as const
+
+test('章の感想を書くと、その章だけに入り、本は「読んでいる」になる', async () => {
+  // Arrange
+  const book = await addBookWith()
+
+  // Act
+  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+
+  // Assert
+  expect(written).toEqual({ id: book.id, ...FIRST, ...notes })
+  expect(await findBook(env.DB, book.id)).toEqual({
+    ...book,
+    reading: { state: '読んでいる' },
+    chapters: book.chapters.map((chapter, index) =>
+      index === 1 ? { ...chapter, ...notes } : chapter,
+    ),
+  })
+})
+
+test('感想の空白や改行は、そのまま残す', async () => {
+  // Arrange
+  const book = await addBookWith()
+  const thoughts = '  - 1行目\n\n\n2行目。 \n'
+
+  // Act
+  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes, thoughts })
+
+  // Assert
+  expect(written?.thoughts).toBe(thoughts)
+})
+
+test.each([
+  [
+    '感想だけを足すと、前の感想の下に入り、読み終えた日とページは残る',
+    { thoughts: '2つ目', readOn: null, pages: null },
+    { ...notes, thoughts: '作り物の感想\n\n2つ目' },
+  ],
+  [
+    '日とページだけを書くと、前の感想は残る',
+    { thoughts: null, readOn: '2027-01-02', pages: '1〜12' } as const,
+    { thoughts: '作り物の感想', readOn: '2027-01-02', pages: '1〜12' },
+  ],
+  ['同じ呼び出しがもう1度届いても、感想を2つにしない', notes, notes],
+])('%s', async (_, arrived, expected) => {
+  // Arrange
+  const book = await addBookWith()
+  await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+
+  // Act
+  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...arrived })
+
+  // Assert
+  expect(written).toEqual({ id: book.id, ...FIRST, ...expected })
+})
+
+test('同時に届いた感想は、どちらも残る', async () => {
+  // Arrange
+  const book = await addBookWith()
+
+  // Act
+  await Promise.all(
+    ['朝の感想', '夜の感想'].map((thoughts) =>
+      addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes, thoughts }),
+    ),
+  )
+
+  // Assert
+  const thoughts = (await findBook(env.DB, book.id))?.chapters[1]?.thoughts
+  expect(thoughts).toContain('朝の感想')
+  expect(thoughts).toContain('夜の感想')
+})
+
+test('同じ題名の章が2つあっても、番号の合うほうだけに書く', async () => {
+  // Arrange
+  const book = await addBookWith()
+
+  // Act
+  await addChapterThoughts(env.DB, book.id, { ...notes, position: 4, title: 'まとめ' })
+
+  // Assert
+  const found = await findBook(env.DB, book.id)
+  expect(found?.chapters.map((chapter) => chapter.thoughts)).toEqual([
+    null,
+    null,
+    null,
+    '作り物の感想',
+  ])
+})
+
+test('番号と題名が違う章を指していれば、章にも本にも何も書かない', async () => {
+  // Arrange
+  const book = await addBookWith()
+
+  // Act
+  const written = await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes, position: 1 })
+
+  // Assert
+  expect(written).toBeNull()
+  expect(await findBook(env.DB, book.id)).toEqual(book)
+})
+
+test('見送った本でも、章の感想を書くと「読んでいる」に戻る', async () => {
+  // Arrange
+  const book = await addBookWith('見送り')
+
+  // Act
+  await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+
+  // Assert
+  expect((await findBook(env.DB, book.id))?.reading).toEqual({ state: '読んでいる' })
+})
+
+test('読んだ本の章に感想を足しても、「読んだ」と全体の感想は変わらない', async () => {
+  // Arrange
+  const reading = {
+    state: '読んだ',
+    thoughts: '全体の感想',
+    rating: '人に勧めたい',
+    readOn: '2026-12-30',
+  } as const
+  const book = { ...(await addBookWith()), id: newBookId(), title: crypto.randomUUID(), reading }
+  await addBook(env.DB, book)
+
+  // Act
+  await addChapterThoughts(env.DB, book.id, { ...FIRST, ...notes })
+
+  // Assert
+  expect((await findBook(env.DB, book.id))?.reading).toEqual(reading)
+})
