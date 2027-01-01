@@ -1,0 +1,67 @@
+import type { Digest } from '../domain/digest'
+import type { DigestId } from '../domain/digest-id'
+import { option } from '../option'
+
+// 一覧で見せるまとめ。長い本文は入れない
+export type DigestListItem = Omit<Digest, 'body'>
+
+// 列の名前を、Digestの項目と同じにして読む
+const LIST_COLUMNS =
+  'id, title, genre, summary, claude_page AS claudePage, created_at AS createdAt, updated_at AS updatedAt'
+
+export type AddDigestResult = { added: boolean; digest: Digest }
+
+// 題名かClaudeのページが同じまとめがもうあれば null
+const insertDigest = (db: D1Database, digest: Digest) =>
+  db
+    .prepare(
+      `INSERT INTO digests (id, title, genre, summary, body, claude_page, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT DO NOTHING`,
+    )
+    .bind(
+      digest.id,
+      digest.title,
+      digest.genre,
+      digest.summary,
+      digest.body,
+      digest.claudePage,
+      digest.createdAt,
+      digest.updatedAt,
+    )
+    .run()
+    .then((inserted) => (inserted.meta.changes === 0 ? null : { added: true, digest }))
+
+const findSameDigest = (db: D1Database, digest: Digest) =>
+  option(
+    db
+      .prepare(
+        `SELECT ${LIST_COLUMNS}, body FROM digests
+         WHERE title = ?1 OR claude_page = ?2
+         ORDER BY claude_page IS ?2 DESC
+         LIMIT 1`,
+      )
+      .bind(digest.title, digest.claudePage)
+      .first<Digest>(),
+  ).andThen((before) => ({ added: false, digest: before })).value
+
+// まとめを足す。もうあれば、書き換えずに前の1本を返す。その間に前の1本が消えていたら、もう1度足す
+export const addDigest = (db: D1Database, digest: Digest): Promise<AddDigestResult> =>
+  option(insertDigest(db, digest))
+    .orElse(() => findSameDigest(db, digest))
+    .orElse(() => addDigest(db, digest)).value
+
+export const findDigest = (db: D1Database, id: DigestId): Promise<Digest | null> =>
+  db.prepare(`SELECT ${LIST_COLUMNS}, body FROM digests WHERE id = ?`).bind(id).first<Digest>()
+
+// 最後に直したのが新しい順に読む
+export const listDigests = (db: D1Database, limit: number) =>
+  db
+    .prepare(`SELECT ${LIST_COLUMNS} FROM digests ORDER BY updated_at DESC, id DESC LIMIT ?`)
+    // 続きがあるかを知るために、1本多く読む
+    .bind(limit + 1)
+    .all<DigestListItem>()
+    .then((found) => ({
+      digests: found.results.slice(0, limit),
+      hasMore: found.results.length > limit,
+    }))
