@@ -1,6 +1,6 @@
 import type { Chapter } from '../domain/book'
 import type { BookId } from '../domain/book-id'
-import { Option } from '../option'
+import { AsyncOption, optionOf } from '../option'
 import { appendThoughts } from './append-thoughts'
 
 // 章を1つに決めるもの。番号だけだと、「はじめに」を数えるかで、となりの章に書くことがある。
@@ -14,13 +14,13 @@ export type ChapterPlace = Pick<Chapter, 'title'> & {
 export type ChapterNotes = Pick<Chapter, 'thoughts' | 'readOn' | 'pages'>
 
 // 章の感想、読み終えた日、ページを書き、本を「読んでいる」にする。読んだ本は「読んだ」のまま変えない
-// 番号と題名の両方が合う章がなければ、何も書かずに null。返す id は、本の識別子
+// 番号と題名の両方が合う章がなければ、何も書かずに none。返す id は、本の識別子
 export const addChapterThoughts = (
   db: D1Database,
   id: BookId,
   written: ChapterNotes & { chapter: ChapterPlace },
-): Promise<{ id: BookId; chapter: ChapterPlace & ChapterNotes } | null> =>
-  Option.chain(
+): AsyncOption<{ id: BookId; chapter: ChapterPlace & ChapterNotes }> =>
+  AsyncOption.from(
     db
       .batch<ChapterPlace & ChapterNotes>([
         db
@@ -48,17 +48,17 @@ export const addChapterThoughts = (
           )
           .bind(id, written.chapter.position, written.chapter.title),
       ])
-      .then(([updated]) => updated?.results[0] ?? null),
-  ).andThen((chapter) => ({ id, chapter })).value
+      .then(([updated]) => optionOf(updated?.results[0])),
+  ).map((chapter) => ({ id, chapter }))
 
 // 章の要約を書く。本人の言葉ではなく、Claudeが作り直すものなので、前の要約は置き換える
-// 番号と題名の両方が合う章がなければ、何も書かずに null。返す id は、本の識別子
+// 番号と題名の両方が合う章がなければ、何も書かずに none。返す id は、本の識別子
 export const writeChapterSummary = (
   db: D1Database,
   id: BookId,
   written: { chapter: ChapterPlace; summary: string },
-): Promise<{ id: BookId; chapter: ChapterPlace & { summary: string } } | null> =>
-  Option.chain(
+): AsyncOption<{ id: BookId; chapter: ChapterPlace & { summary: string } }> =>
+  AsyncOption.from(
     db
       .prepare(
         `UPDATE chapters SET summary = ?4
@@ -66,5 +66,6 @@ export const writeChapterSummary = (
          RETURNING position, title, summary`,
       )
       .bind(id, written.chapter.position, written.chapter.title, written.summary)
-      .first<ChapterPlace & { summary: string }>(),
-  ).andThen((chapter) => ({ id, chapter })).value
+      .first<ChapterPlace & { summary: string }>()
+      .then(optionOf),
+  ).map((chapter) => ({ id, chapter }))

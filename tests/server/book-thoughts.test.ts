@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { none, some } from '../../src/option'
 import { createBook } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
 import { addBook, addBookThoughts, findBook, rateBook } from '../../src/server/books'
@@ -32,11 +33,13 @@ test('全体の感想を書くと、空白や改行もそのままで、「読�
   const result = await addBookThoughts(env.DB, book.id, written)
 
   // Assert
-  expect(result).toMatchObject({ id: book.id, state: '読んだ', ...written })
-  expect(await findBook(env.DB, book.id)).toEqual({
-    ...book,
-    reading: { state: '読んだ', rating: null, ...written },
-  })
+  expect(result).toMatchObject({ value: { id: book.id, state: '読んだ', ...written } })
+  expect(await findBook(env.DB, book.id)).toEqual(
+    some({
+      ...book,
+      reading: { state: '読んだ', rating: null, ...written },
+    }),
+  )
 })
 
 test('感想も日も渡さなくても、「読んだ」にできる', async () => {
@@ -47,12 +50,14 @@ test('感想も日も渡さなくても、「読んだ」にできる', async ()
   await addBookThoughts(env.DB, book.id, { thoughts: null, readOn: null })
 
   // Assert
-  expect((await findBook(env.DB, book.id))?.reading).toEqual({
-    state: '読んだ',
-    thoughts: null,
-    rating: null,
-    readOn: null,
-  })
+  expect(await findBook(env.DB, book.id).map((found) => found.reading)).toEqual(
+    some({
+      state: '読んだ',
+      thoughts: null,
+      rating: null,
+      readOn: null,
+    }),
+  )
 })
 
 test('感想を足すと、前の感想の下に入り、評価と読了日は残る', async () => {
@@ -65,12 +70,14 @@ test('感想を足すと、前の感想の下に入り、評価と読了日は�
   await addBookThoughts(env.DB, book.id, { thoughts: '2つ目', readOn: null })
 
   // Assert
-  expect((await findBook(env.DB, book.id))?.reading).toEqual({
-    state: '読んだ',
-    thoughts: '1つ目\n\n2つ目',
-    rating: '人に勧めたい',
-    readOn: '2027-01-01',
-  })
+  expect(await findBook(env.DB, book.id).map((found) => found.reading)).toEqual(
+    some({
+      state: '読んだ',
+      thoughts: '1つ目\n\n2つ目',
+      rating: '人に勧めたい',
+      readOn: '2027-01-01',
+    }),
+  )
 })
 
 test('評価を付け直すと、置き換わる', async () => {
@@ -83,7 +90,7 @@ test('評価を付け直すと、置き換わる', async () => {
   const result = await rateBook(env.DB, book.id, '読んでよかった')
 
   // Assert
-  expect(result).toMatchObject({ id: book.id, rating: '読んでよかった' })
+  expect(result).toMatchObject({ value: { id: book.id, rating: '読んでよかった' } })
 })
 
 test('まだ読み終えていない本に、評価は付けられない', async () => {
@@ -94,14 +101,14 @@ test('まだ読み終えていない本に、評価は付けられない', async
   const result = await rateBook(env.DB, book.id, '人に勧めたい')
 
   // Assert
-  expect(result).toBeNull()
-  expect(await findBook(env.DB, book.id)).toEqual(book)
+  expect(result).toEqual(none)
+  expect(await findBook(env.DB, book.id)).toEqual(some(book))
 })
 
-test('ない本に感想を書くと、null を返す', async () => {
+test('ない本に感想を書くと、none を返す', async () => {
   // Act
   const result = await addBookThoughts(env.DB, newBookId(), written)
 
   // Assert
-  expect(result).toBeNull()
+  expect(result).toEqual(none)
 })

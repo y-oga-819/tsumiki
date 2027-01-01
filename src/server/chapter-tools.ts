@@ -2,7 +2,6 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import { toBookId } from '../domain/book-id'
-import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { AS_WRITTEN, BOOK_ID, CHAPTER_SUMMARY, DAY, TEXT, withPage } from './book-tools'
 import { addChapterThoughts, writeChapterSummary } from './chapters'
@@ -44,11 +43,11 @@ export const registerChapterTools = (connector: McpServer, site: string): void =
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      Option.chain(toBookId(written.id))
-        .andThen((id) => addChapterThoughts(env.DB, id, written))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(NO_CHAPTER)).value,
+      toBookId(written.id)
+        .asyncAndThen((id) => addChapterThoughts(env.DB, id, written))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(NO_CHAPTER)),
   )
 
   connector.registerTool(
@@ -61,10 +60,10 @@ export const registerChapterTools = (connector: McpServer, site: string): void =
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      Option.chain(toBookId(written.id))
-        .andThen((id) => writeChapterSummary(env.DB, id, written))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(NO_CHAPTER)).value,
+      toBookId(written.id)
+        .asyncAndThen((id) => writeChapterSummary(env.DB, id, written))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(NO_CHAPTER)),
   )
 }
