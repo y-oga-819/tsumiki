@@ -10,6 +10,9 @@ import { addDigest, findDigest, listDigests } from './digests'
 
 const TEXT = z.string().trim().min(1)
 
+// Notionが返す日時の形
+const TIME = z.iso.datetime({ precision: 3 })
+
 // まとめを入れるときに、Claudeが渡す文章
 const WRITTEN = {
   title: TEXT.describe('題名'),
@@ -44,6 +47,25 @@ export const registerDigestTools = (connector: McpServer, site: string) => {
     },
     (written) =>
       addDigest(env.DB, createDigest(newDigestId(), new Date(), written)).then((result) =>
+        answer({ ...result, digest: withPage(site)(result.digest) }),
+      ),
+  )
+
+  connector.registerTool(
+    'import_digest',
+    {
+      title: 'Notionのまとめを移す',
+      description:
+        'Notionにあるまとめを1本、作った日と直した日を変えずに移す。引っ越しだけに使い、新しいまとめは add_digest で足す。題名かClaudeのページが同じまとめがもうあれば移さず、added: false と前のまとめを返す。',
+      inputSchema: z.object({
+        ...WRITTEN,
+        createdAt: TIME.describe('Notionの作成日時。例: 2026-12-20T13:05:40.000Z'),
+        updatedAt: TIME.describe('Notionの最終更新日時'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (moved) =>
+      addDigest(env.DB, { id: newDigestId(), ...moved }).then((result) =>
         answer({ ...result, digest: withPage(site)(result.digest) }),
       ),
   )

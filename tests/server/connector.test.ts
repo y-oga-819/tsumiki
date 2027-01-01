@@ -41,6 +41,7 @@ test('Claudeに、MCPで使えるツールの一覧を返す', async () => {
     '"name":"list_journal"',
     '"name":"read_journal_entry"',
     '"name":"add_digest"',
+    '"name":"import_digest"',
     '"name":"list_digests"',
     '"name":"read_digest"',
   ])
