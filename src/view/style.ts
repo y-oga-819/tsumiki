@@ -81,6 +81,25 @@ div.cover { display: grid; place-content: center; font-size: .75rem; line-height
 .kind:is([data-label='日記'], [data-label='Macが要る']) { color: light-dark(#4a4a50, #c8c8ce); background: light-dark(#e9e9ec, #38383d); }
 .kind[data-label='週報'] { color: light-dark(#8a2457, #f3adcb); background: light-dark(#fbdcea, #54213a); }
 .tasks .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
+/* タスク。左の丸を押すと終わる。丸は小さく見せて、指で押せる広さは44pxにする */
+.tasks > li { display: flex; padding-left: .25rem; }
+.tasks > li > div { flex: 1; min-width: 0; }
+.check { flex: none; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.check::before {
+  content: '';
+  display: block;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  border: 2px solid var(--quiet);
+  border-radius: 50%;
+  font: 700 14px/20px system-ui;
+  text-align: center;
+}
+.check[name='reopen']::before { content: '✓'; color: var(--card); background: var(--quiet); }
+.tasks > li:has([name='reopen']) h2 { color: var(--quiet); }
+.finished-today > h2 { font-size: .8125rem; color: var(--quiet); margin: 1.5rem 0 .5rem .25rem; }
 /* 登録してからの日数。右の端に、ほかと同じ色で小さく出す */
 .age { margin-left: auto; }
 /* タスクのメモ。開くページがないので、途中で切らずに全部出す */

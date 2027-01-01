@@ -2,7 +2,8 @@ import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import type { Task } from '../../src/domain/task'
 import { newTaskId } from '../../src/domain/task-id'
-import { addTask, listTasks } from '../../src/server/tasks'
+import { none, some } from '../../src/option'
+import { addTask, listTasks, reopenTask } from '../../src/server/tasks'
 
 const madeUpTask = (title: string, changed: Partial<Task> = {}): Task => ({
   id: newTaskId(),
@@ -52,4 +53,29 @@ test('同じ題名のタスクが終わっていれば、もう1度足す', asyn
 
   // Assert
   expect(result.added).toBe(true)
+})
+
+test('終わったタスクを戻すと、登録日は変わらずに、残っているタスクになる', async () => {
+  // Arrange
+  const task = madeUpTask('窓を拭く', { finishedAt: '2027-01-01T00:00:00.000Z' })
+  await addTask(env.DB, task)
+
+  // Act
+  const reopened = await reopenTask(env.DB, task.id)
+
+  // Assert
+  expect(reopened).toEqual(some({ ...task, finishedAt: null }))
+})
+
+test('同じ題名のタスクがもう残っていれば、戻さない', async () => {
+  // Arrange
+  const finished = madeUpTask('花に水をやる', { finishedAt: '2027-01-01T00:00:00.000Z' })
+  await addTask(env.DB, finished)
+  await addTask(env.DB, madeUpTask('花に水をやる'))
+
+  // Act
+  const reopened = await reopenTask(env.DB, finished.id)
+
+  // Assert
+  expect(reopened).toEqual(none)
 })

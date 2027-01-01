@@ -87,3 +87,14 @@ export const finishTask = (db: D1Database, id: TaskId, finishedAt: string): Asyn
       .first<TaskRow>()
       .then(optionOf),
   ).map(toTask)
+
+// 終わったタスクを、残っているタスクに戻す。タスクがなければ none
+// 同じ題名のタスクがもう残っていれば、戻さずに none。2つ並べても、することは同じ
+export const reopenTask = (db: D1Database, id: TaskId): AsyncOption<Task> =>
+  AsyncOption.from(
+    db
+      .prepare(`UPDATE OR IGNORE tasks SET finished_at = NULL WHERE id = ? RETURNING ${COLUMNS}`)
+      .bind(id)
+      .first<TaskRow>()
+      .then(optionOf),
+  ).map(toTask)
