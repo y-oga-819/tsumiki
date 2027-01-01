@@ -9,6 +9,7 @@ const answer = (value: object) => ({
 })
 
 const createConnector = () => {
+  // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   const connector = new McpServer({ name: 'tsumiki', version: '0.1.0' })
 
   connector.registerTool(
@@ -41,14 +42,12 @@ const createConnector = () => {
       }),
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async (asked) =>
-      answer(
-        await addArticle(
-          env.DB,
-          createArticle(crypto.randomUUID(), new Date(), asked),
-          asked.allowSameTitle,
-        ),
-      ),
+    (asked) =>
+      addArticle(
+        env.DB,
+        createArticle(crypto.randomUUID(), new Date(), asked),
+        asked.allowSameTitle,
+      ).then(answer),
   )
 
   connector.registerTool(
@@ -71,7 +70,7 @@ const createConnector = () => {
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (conditions) => answer(await listArticles(env.DB, conditions, conditions.limit)),
+    (conditions) => listArticles(env.DB, conditions, conditions.limit).then(answer),
   )
 
   connector.registerTool(
@@ -82,12 +81,11 @@ const createConnector = () => {
       inputSchema: z.object({ id: z.uuid().describe('list_articles や add_article が返した id') }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (asked) => {
-      const article = await findArticle(env.DB, asked.id).value
-      return article
-        ? answer(article)
-        : { ...answer({ error: `${asked.id} の記事はありません` }), isError: true }
-    },
+    (asked) =>
+      findArticle(env.DB, asked.id)
+        .andThen(answer)
+        .orElse(() => ({ ...answer({ error: `${asked.id} の記事はありません` }), isError: true }))
+        .value,
   )
 
   return connector
