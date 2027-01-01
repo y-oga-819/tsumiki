@@ -214,6 +214,21 @@ test('Claudeから本文に書き足すと、前の文章は変わらない', as
   )
 })
 
+test.each<[string, Partial<Pick<Task, 'memo'>>]>([
+  ['メモも一緒に直す', { memo: '本文に合わせて直したメモ' }],
+  ['メモを一緒に消す', { memo: null }],
+])('Claudeから本文を直すときに、%s', async (title, change) => {
+  // Arrange
+  const task = { ...madeUpTask(title), memo: '前のメモ', body: '前の手順' }
+  await addTask(env.DB, task)
+
+  // Act
+  await call('edit_task_body', { id: task.id, before: '前の', after: '新しい', ...change })
+
+  // Assert
+  expect(await findTask(env.DB, task.id)).toEqual(some({ ...task, ...change, body: '新しい手順' }))
+})
+
 test('2つの作業が同時に書き足しても、どちらも残る', async () => {
   // Arrange
   const task = { ...madeUpTask('同時に書き足すタスク'), body: '甲\n\n乙' }
@@ -221,8 +236,16 @@ test('2つの作業が同時に書き足しても、どちらも残る', async (
 
   // Act
   await Promise.all([
-    editTaskBody(env.DB, task.id, { before: '甲', after: '甲、足した分' }),
-    editTaskBody(env.DB, task.id, { before: '乙', after: '乙、足した分' }),
+    editTaskBody(env.DB, task.id, {
+      before: '甲',
+      after: '甲、足した分',
+      memo: { how: '更新しない' },
+    }),
+    editTaskBody(env.DB, task.id, {
+      before: '乙',
+      after: '乙、足した分',
+      memo: { how: '更新しない' },
+    }),
   ])
 
   // Assert

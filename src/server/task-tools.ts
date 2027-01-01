@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
+import { toEdit } from '../domain/edit'
 import { newTaskId, toTaskId } from '../domain/task-id'
 import { answer, refuse } from './answer'
 import { DAY, TEXT } from './book-tools'
@@ -141,14 +142,22 @@ export const registerTaskTools = (connector: McpServer): void => {
     {
       title: 'タスクの本文の一部を直す',
       description:
-        'タスクの本文の1か所を、before から after に置き換える。ほかの所は一字も変わらない。先に read_task で今の本文を読む。書き足すときは、すぐ上の文章を before に、その文章と足す文章をつなげたものを after に入れる。本文がまだないタスクには、edit_task で本文を入れる。',
-      inputSchema: z.object({ id: TASK_ID, ...TEXT_CHANGE }),
+        'タスクの本文の1か所を、before から after に置き換える。ほかの所は一字も変わらない。先に read_task で今の本文を読む。書き足すときは、すぐ上の文章を before に、その文章と足す文章をつなげたものを after に入れる。本文が変わって、今のメモと合わなくなるときは、memo も一緒に渡す。本文がまだないタスクには、edit_task で本文を入れる。',
+      inputSchema: z.object({
+        id: TASK_ID,
+        ...TEXT_CHANGE,
+        memo: WRITTEN.memo
+          .optional()
+          .describe(
+            'メモも直すときだけ渡す。メモは全体が置き換わる。省くと変わらず、null を渡すと消える',
+          ),
+      }),
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
       toTaskId(asked.id)
         .okOr('タスクがない')
-        .asyncAndThen((id) => editTaskBody(env.DB, id, asked))
+        .asyncAndThen((id) => editTaskBody(env.DB, id, { ...asked, memo: toEdit(asked.memo) }))
         .match({
           ok: answer,
           タスクがない: () => refuse(`${asked.id} のタスクはありません`),

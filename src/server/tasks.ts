@@ -1,4 +1,5 @@
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
+import type { Edit } from '../domain/edit'
 import type { Task } from '../domain/task'
 import type { TaskId } from '../domain/task-id'
 import { AsyncOption, optionOf } from '../option'
@@ -160,16 +161,28 @@ export const editTask = (
     .okOr('タスクがない')
     .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))
 
-// 本文を書く。読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
+// 直し方ごとの、SQLの SET に書く文
+const SQL_OF = {
+  更新しない: (column: string): string => `${column} = ${column}`,
+  更新する: (column: string): string => `${column} = ?`,
+  消す: (column: string): string => `${column} = NULL`,
+}
+
+// 上の文の ? に入れる値
+const valuesOf = <T>(edit: Edit<T>): T[] => (edit.how === '更新する' ? [edit.value] : [])
+
+// 本文を書き、メモを直し方のとおりに直す
+// 読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
 const saveBody = (
   db: D1Database,
   before: Task,
   body: string,
+  memo: Edit<string>,
 ): AsyncResult<Pick<Task, 'id' | 'title'>, '先に直されていた'> =>
   AsyncResult.from(
     db
-      .prepare('UPDATE tasks SET body = ?3 WHERE id = ?1 AND body = ?2')
-      .bind(before.id, before.body, body)
+      .prepare(`UPDATE tasks SET body = ?, ${SQL_OF[memo.how]('memo')} WHERE id = ? AND body = ?`)
+      .bind(body, ...valuesOf(memo), before.id, before.body)
       .run()
       .then((updated) =>
         updated.meta.changes === 0
@@ -178,17 +191,20 @@ const saveBody = (
       ),
   )
 
+// 本文の直す所と、本文に合わせてメモをどう直すか
+export type TaskBodyChange = TextChange & { memo: Edit<string> }
+
 // 本文を1か所だけ直す。本文がないときは、直す所がない
 export const editTaskBody = (
   db: D1Database,
   id: TaskId,
-  change: TextChange,
+  change: TaskBodyChange,
 ): AsyncResult<Pick<Task, 'id' | 'title'>, 'タスクがない' | TextChangeRefusal> =>
   findTask(db, id)
     .okOr('タスクがない')
     .asyncAndThen((found) =>
       changeText(found.body ?? '', change).asyncAndThen((body) =>
-        saveBody(db, found, body)
+        saveBody(db, found, body, change.memo)
           // ほかの作業が先に直していたら、もう1度読む所からやり直す
           // 外側につなぐと、直す所がないときまで、やり直してしまう
           .orElse(() => editTaskBody(db, id, change)),
