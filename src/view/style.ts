@@ -105,6 +105,8 @@ div.cover { display: grid; place-content: center; font-size: .75rem; line-height
 /* タスクのメモ。開くページがないので、途中で切らずに全部出す */
 .memo { font-size: .875rem; line-height: 1.5; color: var(--quiet); }
 .memo > * { margin: .25rem 0 0; }
+/* タスクを開いた画面では、線の上の余白が空きすぎないようにする */
+.headline > p { margin: 0; }
 .memo :is(ul, ol) { padding-left: 1.25rem; }
 /* カードのどこを押しても開く */
 .cards a { color: inherit; text-decoration: none; }

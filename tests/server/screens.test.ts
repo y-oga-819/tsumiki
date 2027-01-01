@@ -371,3 +371,41 @@ test.each([
   const shown = [...(await response.text()).matchAll(/<h2>(.+)<\/h2>/g)].map((found) => found[1])
   expect([...new Set(shown)]).toEqual(titles)
 })
+
+test('本人は、タスクを開いて、本文を読める', async () => {
+  // Arrange
+  const id = newTaskId()
+  await addTask(env.DB, {
+    id,
+    title: '開いて読むタスク',
+    memo: null,
+    body: '作り物の長い手順',
+    dueOn: null,
+    needsMac: false,
+    addedAt: '2026-12-01T00:00:00.000Z',
+    finishedAt: null,
+  })
+
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/tasks/${id}`, {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect(response.status).toBe(200)
+  expect(await response.text()).toContain('作り物の長い手順')
+})
+
+test.each([
+  ['本人には、ないと答える', true, 404],
+  ['ほかの人には、あるかどうかを教えず、ログインへ送る', false, 302],
+])('ないタスクを開くと、%s', async (_, asOwner, expected) => {
+  // Act
+  const response = await exports.default.fetch(`https://tsumiki.example/tasks/${newTaskId()}`, {
+    headers: asOwner ? { cookie: await ownerCookie(env, new Date()) } : {},
+    redirect: 'manual',
+  })
+
+  // Assert
+  expect(response.status).toBe(expected)
+})
