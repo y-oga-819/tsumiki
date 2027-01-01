@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { GENRES, RATINGS } from '../domain/article'
+import { type Day, GENRES, RATINGS } from '../domain/article'
 import { type Book, BOOK_FORMATS, BOOK_STATES } from '../domain/book'
 import { newBookId, toBookId } from '../domain/book-id'
 import { Option } from '../option'
@@ -14,6 +14,9 @@ const TEXT = z.string().trim().min(1)
 // 本人の言葉。前後の空白も、渡されたまま残す
 const AS_WRITTEN = z.string().regex(/\S/)
 
+// 暦にない日付は z.iso.date() が断るので、通ったものは Day として受け取る
+const DAY = z.iso.date() as z.ZodType<Day>
+
 // 本を入れるときに、Claudeが渡す文章
 const WRITTEN = {
   title: TEXT.describe('本の題名。変えない'),
@@ -25,7 +28,7 @@ const WRITTEN = {
     .describe('本を紹介しているページのURL'),
   guide: TEXT.nullable().describe('読む前のガイド。Markdownで書く。なければ null'),
   boughtAt: TEXT.nullable().describe('買った所。店か、即売会の回。例: 技術書典21、SEshop、Kindle'),
-  boughtOn: z.iso.date().nullable().describe('買った日'),
+  boughtOn: DAY.nullable().describe('買った日'),
   format: z.enum(BOOK_FORMATS).nullable().describe('紙か電子か'),
   contentsFrom: TEXT.nullable().describe('目次の出典。Markdownで書ける'),
 }
@@ -40,7 +43,7 @@ const CHAPTER = z.object({
   thoughts: AS_WRITTEN.nullable()
     .default(null)
     .describe('章を読んだ本人の感想。一字も変えずに渡す'),
-  readOn: z.iso.date().nullable().default(null).describe('章を読み終えた日'),
+  readOn: DAY.nullable().default(null).describe('章を読み終えた日'),
   pages: TEXT.nullable().default(null).describe('読んだページ。例: 39〜48'),
 })
 
@@ -51,7 +54,7 @@ const READING = z.discriminatedUnion('state', [
     state: z.literal('読んだ'),
     thoughts: AS_WRITTEN.nullable().describe('本全体の感想。本人の言葉を、一字も変えずに渡す'),
     rating: z.enum(RATINGS).nullable().describe('評価。付いていなければ null'),
-    readOn: z.iso.date().nullable().describe('読了日。分からなければ null'),
+    readOn: DAY.nullable().describe('読了日。分からなければ null'),
   }),
 ])
 
@@ -80,8 +83,7 @@ export const registerBookTools = (connector: McpServer, site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (moved) =>
-      // 日付が暦にあることは、z.iso.date() で確かめてあるので、Day として扱う
-      addBook(env.DB, { id: newBookId(), ...moved } as Book).then((result) =>
+      addBook(env.DB, { id: newBookId(), ...moved }).then((result) =>
         answer({ ...result, book: withPage(site)(result.book) }),
       ),
   )
