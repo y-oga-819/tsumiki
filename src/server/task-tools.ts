@@ -60,7 +60,7 @@ export const registerTaskTools = (connector: McpServer): void => {
     {
       title: 'タスクの一覧を読む',
       description:
-        '本人が1人でするタスクを、メモも含めて読む。本文は長いので入らず、hasBody が true なら read_task で読む。残っているタスクは、期限が近い順で、期限のないものはそのあとに、足したのが新しい順。終わったタスクは、終わらせたのが新しい順。hasMore が true なら、続きがある。',
+        '本人が1人でするタスクを、メモも含めて読む。本文は長いので入らず、hasBody が true なら必要な場合のみ read_task で読む。残っているタスクは、期限が近い順で、期限のないものはそのあとに、足したのが新しい順。終わったタスクは、終わらせたのが新しい順。hasMore が true なら、続きがある。',
       inputSchema: z.object({
         state: z.enum(['残っている', '終わった']).default('残っている'),
         onlyNeedsMac: z
@@ -78,7 +78,8 @@ export const registerTaskTools = (connector: McpServer): void => {
     'read_task',
     {
       title: 'タスクを1つ読む',
-      description: 'タスクを1つ、本文も含めて全部読む。',
+      description:
+        'タスクを1つ、本文も含めて全部読む。本人が手順や中身を聞いたとき、本文を直すときのように、本文が必要な場合だけ使う。一覧を読むたびには呼ばない。',
       inputSchema: z.object({ id: TASK_ID }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
