@@ -7,6 +7,7 @@
 - `npm ci`: 依存をインストールする(Node 26以上)。
 - `npm run dev`: 手元で動かす。
 - `npm run check`: 整形、書き方(Oxlint)、型、テストをまとめて調べる。PRを出す前に通す。
+- `npm run e2e`: ブラウザ(WebKit)を動かすテスト。初めてのときは、先に `npx playwright install --with-deps webkit` でブラウザを入れる。
 - Cloudflareに出す: 本人が「リリースして」と言ったら、GitHub Actionsの「release」を動かす。マージでは出ない。番号の付け方と、前の版への戻し方は `docs/deploy.md`。
 
 | 場所 | 入れるもの |
@@ -20,7 +21,7 @@
 | `public/` | アイコンと、画面で動かすスクリプト(`check-body.js` は、タスクの本文のチェック欄)。ここに置いたファイルは、ログインしていない人にも、そのまま返る。記事や本の画像は置かない |
 | `migrations/` | 表の変更。番号の順に足していき、`main` に入ったものは書き換えない。前のサーバーがそのまま動く形にする |
 | `lint/` | Oxlintに足した、このリポジトリだけの決まり。どれを使うかは `.oxlintrc.json` に書く |
-| `tests/` | テスト。`src/` と同じ並びにする。`tests/site/` だけは、サーバーの外側の `public/` も含めて、本番と同じ設定で動かして確かめる |
+| `tests/` | テスト。`src/` と同じ並びにする。`tests/site/` だけは、サーバーの外側の `public/` も含めて、本番と同じ設定で動かして確かめる。`tests/e2e/` は、ブラウザを動かすテスト。画面のスクリプト(`public/` の `.js`)が動く所だけを確かめ、ほかは今までのテストに書く |
 | `scripts/` | 写真を撮る部品 `shoot.mjs` |
 | `wrangler.jsonc` | Cloudflareで動かすための設定 |
 
