@@ -42,6 +42,63 @@ const call = (name: string, asked: object) =>
 // 返事の中から、画面で開くURLの最後にある識別子を取り出す
 const idIn = (text: string) => /tsumiki\.example\/books\/([\da-f-]+)/.exec(text)?.[1] ?? ''
 
+// 新しい本を足すときに、Claudeが渡すもの
+const newBook = {
+  title: '新しく足す本',
+  genre: '開発',
+  summary: '作り物の概要',
+  url: 'https://example.com/books/1',
+  guide: null,
+  boughtAt: '作り物の店',
+  boughtOn: '2026-12-31',
+  format: '紙のみ',
+  contentsFrom: '作り物の目次',
+  chapters: [{ title: 'はじめに' }, { title: '第1章', summary: '作り物の要約' }],
+}
+
+test('新しい本は、状態を渡さなければ「あとで読む」で、感想のない章と一緒に入る', async () => {
+  // Arrange
+  const unread = { thoughts: null, readOn: null, pages: null }
+
+  // Act
+  const bookId = toBookId(idIn(await call('add_book', newBook)))
+
+  // Assert
+  expect(await Option.chain(bookId).andThen((known) => findBook(env.DB, known)).value).toEqual({
+    ...newBook,
+    id: bookId,
+    addedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    reading: { state: 'あとで読む' },
+    chapters: [
+      { title: 'はじめに', summary: null, ...unread },
+      { title: '第1章', summary: '作り物の要約', ...unread },
+    ],
+  })
+})
+
+test('題名が同じ本を足すと、足さずに、前の本を感想ごと返す', async () => {
+  // Arrange
+  await call('import_book', { ...book, title: '前からある本' })
+
+  // Act
+  const text = await call('add_book', { ...newBook, title: '前からある本' })
+
+  // Assert
+  expect(text).toContain(String.raw`\"added\":false`)
+  expect(text).toContain('章の感想')
+})
+
+test.each([
+  ['読んだ', { state: '読んだ' }],
+  ['暦にない日付', { boughtOn: '2026-02-30' }],
+])('%sの新しい本は、足さずに断る', async (_, broken) => {
+  // Act
+  const text = await call('add_book', { ...newBook, title: crypto.randomUUID(), ...broken })
+
+  // Assert
+  expect(text).toContain('"isError":true')
+})
+
 test('Notionから移した本は、足した日も、章と全体の感想も、元のまま入る', async () => {
   // Arrange
   const bookId = toBookId(idIn(await call('import_book', book)))
