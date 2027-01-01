@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { none, some } from '../../src/option'
 import type { JournalEntry } from '../../src/domain/journal'
 import { addJournalEntry, findJournalEntry } from '../../src/server/journal'
 
@@ -33,15 +34,15 @@ test('足した日記を、種類と日付で読める', async () => {
   const found = await findJournalEntry(env.DB, '日記', '2027-03-02')
 
   // Assert
-  expect(found).toEqual(added)
+  expect(found).toEqual(some(added))
 })
 
-test('ない日記を読むと、null になる', async () => {
+test('ない日記を読むと、none になる', async () => {
   // Act
   const found = await findJournalEntry(env.DB, '日記', '2020-01-01')
 
   // Assert
-  expect(found).toBeNull()
+  expect(found).toEqual(none)
 })
 
 test('同じ日の日記がもうあれば、書き換えずに、前の1本を返す', async () => {
@@ -54,7 +55,7 @@ test('同じ日の日記がもうあれば、書き換えずに、前の1本を�
 
   // Assert
   expect(result).toEqual({ added: false, entry: before })
-  expect(await findJournalEntry(env.DB, '日記', '2027-03-03')).toEqual(before)
+  expect(await findJournalEntry(env.DB, '日記', '2027-03-03')).toEqual(some(before))
 })
 
 test('同じ日曜日の日記と週報は、どちらも入る', async () => {

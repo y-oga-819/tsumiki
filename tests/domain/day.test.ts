@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { dayInJapan, isSunday, toDay } from '../../src/domain/day'
+import { none, some } from '../../src/option'
 
 test.each([
   ['日本の午前0時', '2027-01-01T15:00:00.000Z', '2027-01-02'],
@@ -19,14 +20,14 @@ test.each([
 })
 
 test.each([
-  ['暦にある日付', '2027-01-03', '2027-01-03'],
-  ['うるう日', '2028-02-29', '2028-02-29'],
-  ['暦にない日付', '2027-02-30', null],
-  ['0を省いた日付', '2027-1-3', null],
-  ['時刻の付いた日付', '2027-01-03T00:00:00Z', null],
-  ['日付ではない文字', 'no-such-day', null],
-  ['空の文字', '', null],
-])('%sを読むと、%s は %s になる', (_, text, expected) => {
+  ['暦にある日付', '2027-01-03', some('2027-01-03')],
+  ['うるう日', '2028-02-29', some('2028-02-29')],
+  ['暦にない日付', '2027-02-30', none],
+  ['0を省いた日付', '2027-1-3', none],
+  ['時刻の付いた日付', '2027-01-03T00:00:00Z', none],
+  ['日付ではない文字', 'no-such-day', none],
+  ['空の文字', '', none],
+])('%sを読む: %s', (_, text, expected) => {
   // Act & Assert
-  expect(toDay(text)).toBe(expected)
+  expect(toDay(text)).toEqual(expected)
 })
