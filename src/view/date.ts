@@ -5,5 +5,10 @@ const format = new Intl.DateTimeFormat('ja-JP', {
   day: 'numeric',
 })
 
+// 例: 2027/1/2
+const short = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo' })
+
+export const shortDate = (date: string) => short.format(new Date(date))
+
 // 例: 2027年1月2日
 export const japaneseDate = (date: string) => format.format(new Date(date))

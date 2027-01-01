@@ -8,6 +8,8 @@ export const STYLE = `
   --page: light-dark(#ffffff, #161618);
   --chosen: light-dark(#ececee, #303034);
   --link: light-dark(#0b5cad, #7db7ff);
+  --table: light-dark(#f1f2f4, #0e0e10);
+  --card: light-dark(#ffffff, #1d1d20);
 }
 body {
   font: 17px/1.7 system-ui;
@@ -31,15 +33,30 @@ button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5re
   text-decoration: none;
 }
 .tabs a[aria-current] { color: var(--text); background: var(--chosen); font-weight: 600; }
-.articles { list-style: none; margin: 0; padding: 0; }
-.articles li { position: relative; padding: 1rem 0; border-bottom: 1px solid var(--line); }
-.articles h2 { font-size: 1.0625rem; line-height: 1.5; margin: 0; }
-.articles p { font-size: .9375rem; margin: .25rem 0 0; }
-/* 行のどこを押しても開く */
+/* 一覧のページ。机のように色を敷き、その上にカードを並べる */
+body:has(.tabs) { background: var(--table); padding: .5rem .75rem 4rem; }
+body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
+/* 画面には出さず、読み上げにだけ使う */
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.articles { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.articles li { position: relative; padding: .625rem .875rem .75rem; background: var(--card); border-radius: 12px; }
+.articles h2 { font-size: 1rem; line-height: 1.4; margin: .25rem 0 0; }
+.articles .summary { font-size: .875rem; line-height: 1.5; color: var(--quiet); margin: .125rem 0 0; }
+/* 長い題名と概要は、2行で切る */
+.articles :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.articles .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
+.site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rating { margin-left: auto; font-weight: 600; color: var(--text); }
+.genre { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }
+.genre[data-label='仕事'] { color: light-dark(#1d4b8a, #a9cbf7); background: light-dark(#dbe8fb, #1f3a5c); }
+.genre[data-label='開発'] { color: light-dark(#17603c, #9adbb5); background: light-dark(#d5efdf, #1b4030); }
+.genre[data-label='ゲーム'] { color: light-dark(#5b35a0, #cdb6f5); background: light-dark(#e8defa, #3b2c5c); }
+.genre[data-label='家族'] { color: light-dark(#8f4309, #f5bd92); background: light-dark(#fde3cf, #55311a); }
+.genre[data-label='学習'] { color: light-dark(#6e5600, #ecd57e); background: light-dark(#fbedb8, #4a3e12); }
+/* カードのどこを押しても開く */
 .articles a { color: inherit; text-decoration: none; }
 .articles a::after { content: ''; position: absolute; inset: 0; }
 .details { font-size: .8125rem; color: var(--quiet); }
-.articles .details { font-size: .8125rem; }
 a { color: var(--link); }
 .back { display: inline-flex; align-items: center; min-height: 44px; }
 .as-written { white-space: pre-wrap; }
