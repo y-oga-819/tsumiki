@@ -24,7 +24,8 @@
            guide: '作り物のガイド',
          }),
        ),
-     async ({ page, open, show }) => {
+     async ({ page, logIn, open, show }) => {
+       await logIn()
        await open('/')
        await page.getByText('作り物の記事').waitFor()
        await show('1_記事が1本あるとき')

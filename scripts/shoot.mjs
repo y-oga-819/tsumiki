@@ -2,6 +2,7 @@
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { createTestHarness } from 'wrangler'
+import { ownerCookie } from '../src/server/owner'
 
 const dir = process.env.SHOTS_DIR
 mkdirSync(dir, { recursive: true })
@@ -24,7 +25,8 @@ export const scene = async (prepare, run) => {
   try {
     const site = (await server.listen()).url
     await server.getWorker().applyD1Migrations('DB')
-    await prepare(await server.getWorker().getEnv())
+    const env = await server.getWorker().getEnv()
+    await prepare(env)
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 2,
@@ -35,6 +37,11 @@ export const scene = async (prepare, run) => {
     await run({
       page,
       open: (path) => page.goto(new URL(path, site).href),
+      // 本人がGitHubでログインしたあとと同じ状態にする
+      logIn: async () => {
+        const [name, value] = (await ownerCookie(env, new Date())).split(/[=;]/)
+        await page.context().addCookies([{ name, value, url: site.href, secure: true }])
+      },
       show: (name) => page.screenshot({ path: `${dir}/${name}.png` }),
     })
   } catch (error) {
