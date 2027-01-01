@@ -7,7 +7,7 @@
 - `npm ci`: 依存をインストールする(Node 26以上)。
 - `npm run dev`: 手元で動かす。
 - `npm run check`: 整形、書き方(Oxlint)、型、テストをまとめて調べる。PRを出す前に通す。
-- Cloudflareに出す: `docs/deploy.md`。GitHub Actionsの「deploy」を押したときだけ出る。
+- Cloudflareに出す: 本人が「リリースして」と言ったら、GitHub Actionsの「release」を動かす。マージでは出ない。番号の付け方と、前の版への戻し方は `docs/deploy.md`。
 
 | 場所 | 入れるもの |
 |---|---|
