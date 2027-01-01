@@ -98,5 +98,13 @@ pre, table { display: block; max-width: 100%; overflow-x: auto; }
 pre { padding: .75rem 1rem; background: var(--chosen); border-radius: 8px; }
 table { border-collapse: collapse; font-size: .9375rem; }
 :is(th, td) { padding: .5rem .75rem; border: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 6rem; }
+/* 本の章。1章ごとに線で区切る */
+.chapter { padding: .75rem 0; border-top: 1px solid var(--line); }
+.chapter h3 { font-size: 1.0625rem; line-height: 1.5; margin: 0; }
+.chapter p { margin: .375rem 0 0; }
+summary { min-height: 44px; display: flex; align-items: center; color: var(--link); cursor: pointer; }
+summary::before { content: '＋'; margin-right: .5rem; }
+[open] > summary::before { content: '−'; }
+summary::-webkit-details-marker { display: none; }
 .empty { color: var(--quiet); }
 `

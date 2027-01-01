@@ -4,6 +4,7 @@ import { answerClaude } from './connector'
 import { callback } from './login'
 import {
   article,
+  book,
   diaries,
   diary,
   digest,
@@ -25,6 +26,7 @@ const PAGES = [
   { start: '/journal/daily/', open: diary },
   { start: '/journal/weekly/', open: weeklyReview },
   { start: '/digests/', open: digest },
+  { start: '/books/', open: book },
   { start: '/images/', open: image },
   { start: '/uploads/', open: receiveUpload },
 ]
