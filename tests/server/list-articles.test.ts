@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { beforeAll, expect, test } from 'vitest'
+import { newArticleId } from '../../src/domain/article-id'
 import { addArticle, ALL, listArticles } from '../../src/server/articles'
 
 const everything = { state: ALL, genre: ALL, foundBy: ALL } as const
@@ -12,7 +13,7 @@ const add = (
   state: 'あとで読む' | '見送り',
 ) =>
   addArticle(env.DB, {
-    id: crypto.randomUUID(),
+    id: newArticleId(),
     url: `https://example.com/${title}`,
     title,
     genre,

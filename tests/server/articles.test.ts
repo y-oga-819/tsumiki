@@ -1,10 +1,11 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { newArticleId } from '../../src/domain/article-id'
 import type { Article } from '../../src/domain/article'
 import { addArticle } from '../../src/server/articles'
 
 const article = (changes: Partial<Article>): Article => ({
-  id: crypto.randomUUID(),
+  id: newArticleId(),
   url: `https://example.com/${crypto.randomUUID()}`,
   title: crypto.randomUUID(),
   genre: '開発',

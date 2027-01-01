@@ -1,3 +1,5 @@
+import type { ArticleId } from './article-id'
+
 export const GENRES = ['仕事', '開発', 'ゲーム', '家族', '学習'] as const
 export const STATES = ['あとで読む', '読んだ', '見送り'] as const
 export const RATINGS = ['人に勧めたい', '読んでよかった', '合わなかった'] as const
@@ -9,7 +11,7 @@ export type Day = `${number}-${number}-${number}`
 // tsumikiに入っている記事
 export type Article = {
   // 足すときにtsumikiが決める。URLや題名を直しても変わらない
-  id: string
+  id: ArticleId
   url: string
   title: string
   genre: (typeof GENRES)[number] | null
@@ -41,7 +43,7 @@ export type Finished = {
 
 // 新しい記事は「あとで読む」から始まる
 export const createArticle = (
-  id: string,
+  id: ArticleId,
   now: Date,
   written: Omit<Article, 'id' | 'addedAt' | 'reading'>,
 ): Article => ({

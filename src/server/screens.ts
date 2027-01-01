@@ -1,3 +1,4 @@
+import { toArticleId } from '../domain/article-id'
 import { toDay } from '../domain/day'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
@@ -70,7 +71,8 @@ const lastPart = (request: Request) => new URL(request.url).pathname.split('/').
 
 export const article = forOwner(
   (request, env) =>
-    findArticle(env.DB, lastPart(request))
+    option(toArticleId(lastPart(request)))
+      .andThen((id) => findArticle(env.DB, id).value)
       .andThen((found) => ({ body: articlePage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
 )

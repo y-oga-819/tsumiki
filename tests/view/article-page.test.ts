@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest'
+import { newArticleId } from '../../src/domain/article-id'
 import type { Article } from '../../src/domain/article'
 import { articlePage } from '../../src/view/article-page'
 
 const article: Article = {
-  id: 'aaaaaaaa-0000-4000-8000-000000000000',
+  id: newArticleId(),
   url: 'https://example.com/posts/1',
   title: '作り物の記事',
   genre: '開発',

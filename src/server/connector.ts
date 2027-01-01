@@ -2,7 +2,9 @@ import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import { type Article, createArticle, FINDERS, GENRES, RATINGS, STATES } from '../domain/article'
+import { newArticleId, toArticleId } from '../domain/article-id'
 import { dayInJapan } from '../domain/day'
+import { option } from '../option'
 import { answer, refuse } from './answer'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
 import { registerJournalTools } from './journal-tools'
@@ -54,7 +56,7 @@ const createConnector = (site: string) => {
     (asked) =>
       addArticle(
         env.DB,
-        createArticle(crypto.randomUUID(), new Date(), asked),
+        createArticle(newArticleId(), new Date(), asked),
         asked.allowSameTitle,
       ).then((result) => answer({ ...result, article: withPage(site)(result.article) })),
   )
@@ -94,7 +96,8 @@ const createConnector = (site: string) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      findArticle(env.DB, asked.id)
+      option(toArticleId(asked.id))
+        .andThen((id) => findArticle(env.DB, id).value)
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の記事はありません`)).value,
@@ -129,7 +132,8 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      addThoughts(env.DB, written.id, written, dayInJapan(new Date()))
+      option(toArticleId(written.id))
+        .andThen((id) => addThoughts(env.DB, id, written, dayInJapan(new Date())).value)
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${written.id} の記事はありません`)).value,
@@ -148,7 +152,8 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      rateArticle(env.DB, asked.id, asked.rating)
+      option(toArticleId(asked.id))
+        .andThen((id) => rateArticle(env.DB, id, asked.rating).value)
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,

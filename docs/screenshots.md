@@ -8,6 +8,7 @@
 
    ```js
    import { createArticle } from '../src/domain/article'
+   import { newArticleId } from '../src/domain/article-id'
    import { addArticle } from '../src/server/articles'
    import { scene } from './shoot.mjs'
 
@@ -15,7 +16,7 @@
      (env) =>
        addArticle(
          env.DB,
-         createArticle(crypto.randomUUID(), new Date('2027-01-01'), {
+         createArticle(newArticleId(), new Date('2027-01-01'), {
            url: 'https://example.com/posts/1',
            title: '作り物の記事',
            genre: '開発',
