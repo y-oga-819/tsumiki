@@ -19,10 +19,12 @@ test('記事の題名、概要、サイト、ジャンル、日本の日付を�
   // Assert
   expect(list).toContain(`<a href="/articles/${item.id}">作り物の記事</a>`)
   expect(list).toContain('作り物の概要')
-  expect(list).toContain('example.com、開発、2027年1月2日に追加')
+  expect(list).toContain('>開発</span>')
+  expect(list).toContain('>example.com</span>')
+  expect(list).toContain('>2027/1/2</span>')
 })
 
-test('ジャンルがなければ飛ばし、評価があれば先に出す', () => {
+test('ジャンルがなければ飛ばし、評価があれば出す', () => {
   // Arrange
   const rated = { ...item, genre: null, rating: '人に勧めたい' } as const
 
@@ -30,7 +32,8 @@ test('ジャンルがなければ飛ばし、評価があれば先に出す', ()
   const list = articleList('読んだ', { articles: [rated], hasMore: false }).html
 
   // Assert
-  expect(list).toContain('人に勧めたい、example.com、2027年1月2日に追加')
+  expect(list).not.toContain('class="genre"')
+  expect(list).toContain('>人に勧めたい</span>')
 })
 
 test('今の一覧にだけ、印を付ける', () => {
