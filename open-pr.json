@@ -1,0 +1,7 @@
+{
+  "title": "【マージ禁止】ci: ClaudeのPRを、GitHub Actionsの名前で出せるかの確認",
+  "head": "chore/try-bot-pr",
+  "base": "main",
+  "draft": true,
+  "body": "**見てほしいこと: このPRで「Approve」を押せますか(確認用なので、マージしません)**\n\n|  | どうなるか |\n|---|---|\n| **Before** | Claudeが出すPRの作成者は、本人になる。GitHubの決まりで、本人はApproveできない |\n| **After** | GitHub Actionsが出すので、作成者は `github-actions` になる。本人がApproveできる見込みで、それをこのPRで確かめる |\n\n```mermaid\nflowchart TD\n  claude[\"Claudeが、PRの題名と本文を<br>open-pr/… のブランチにpush\"] --> actions[\"GitHub Actions(open-pr)<br>PRを出す\"]\n  actions --> pr[\"PR<br>作成者は github-actions\"]\n  pr --> approve[\"本人がApprove\"]\n```\n\n## 困る所と、まだ分からない所\n\n**1. <ins>検査(check)が、許可を押すまで動かない見込み</ins>**\n\nGitHub Actionsが出したPRの検査は、書き込みのできる人が「Approve workflows to run」を押すまで待たされると、GitHubの説明にあります。まず今の `check.yml` のままで出して、本当に待たされるか、何回押すことになるかを見ます。そのあと、pushで検査が動く形に変えて比べます。\n\n## 自分で決めたこと\n\n**1. <ins>題名と本文は、JSONのファイルで渡す</ins>**\n\nシェルの文に埋め込むと、本文に書いた文字がコマンドとして動くことがあります。JSONのまま渡せば、ただの文字として扱われます。\n\n**2. <ins>渡す権限は、PRを書くことだけ</ins>**\n\nこのworkflowは、コードを書き換えられず、リポジトリの鍵も使いません。動かせるのは、このリポジトリにpushできる人だけです。\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n"
+}
