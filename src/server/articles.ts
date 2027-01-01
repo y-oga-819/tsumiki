@@ -1,5 +1,5 @@
 import { option, type Option } from '../option'
-import type { Article, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
+import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import { normalizeUrl } from '../domain/normalize-url'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
@@ -152,4 +152,41 @@ export const listArticles = (db: D1Database, filter: ArticleFilter, limit: numbe
 export const findArticle = (db: D1Database, id: string) =>
   option(
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
+  ).andThen(toArticle)
+
+export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
+
+// 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ null
+// 読んでから書き戻すと、同時に届いたもう1つの感想を消すことがあるので、足す所までデータベースにさせる
+export const addThoughts = (db: D1Database, id: string, written: NewThoughts, today: Day) =>
+  option(
+    db
+      .prepare(
+        `UPDATE articles SET
+           thoughts = CASE
+             WHEN thoughts IS NULL THEN ?2
+             -- 同じ呼び出しがもう1度届いても、2つにしない
+             WHEN thoughts = ?2 OR substr(thoughts, -length(?2) - 2) = char(10, 10) || ?2 THEN thoughts
+             ELSE thoughts || char(10, 10) || ?2
+           END,
+           uses = ?3,
+           wants_reread = max(coalesce(wants_reread, 0), ?4),
+           read_on = CASE state WHEN '読んだ' THEN read_on ELSE ?5 END,
+           state = '読んだ'
+         WHERE id = ?1
+         RETURNING ${COLUMNS}`,
+      )
+      .bind(id, written.thoughts, written.uses, written.wantsReread ? 1 : 0, today)
+      .first<ArticleRow>(),
+  ).andThen(toArticle)
+
+// 読んだ記事に評価を付ける。記事がないか、まだ読んでいなければ null
+export const rateArticle = (db: D1Database, id: string, rating: NonNullable<Finished['rating']>) =>
+  option(
+    db
+      .prepare(
+        `UPDATE articles SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${COLUMNS}`,
+      )
+      .bind(id, rating)
+      .first<ArticleRow>(),
   ).andThen(toArticle)

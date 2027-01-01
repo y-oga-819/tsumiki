@@ -32,6 +32,8 @@ test('Claudeに、MCPで使えるツールの一覧を返す', async () => {
     '"name":"add_article"',
     '"name":"list_articles"',
     '"name":"read_article"',
+    '"name":"add_thoughts"',
+    '"name":"rate_article"',
   ])
 })
 
@@ -132,4 +134,53 @@ test('ない識別子を読むと、ないと答える', async () => {
 
   // Assert
   expect(await response.text()).toContain(`${id} の記事はありません`)
+})
+
+test('Claudeから感想を書いて評価を付けると、読んだ記事として読める', async () => {
+  // Arrange
+  const tokens = await connectAsOwner()
+  const id = crypto.randomUUID()
+  await addArticle(
+    env.DB,
+    createArticle(id, new Date(), {
+      ...article,
+      url: 'https://example.com/posts/to-read',
+      title: '感想を書く記事',
+      foundBy: 'Claude',
+    }),
+  )
+  await callFromClaude(tokens.access_token, 'tools/call', {
+    name: 'add_thoughts',
+    arguments: { id, thoughts: '作り物の感想', uses: '特になし' },
+  })
+
+  // Act
+  const response = await callFromClaude(tokens.access_token, 'tools/call', {
+    name: 'rate_article',
+    arguments: { id, rating: '読んでよかった' },
+  })
+
+  // Assert
+  const text = await response.text()
+  expect(text).toContain('作り物の感想')
+  expect(text).toContain('読んでよかった')
+})
+
+test.each([
+  ['空の感想', 'add_thoughts', { thoughts: ' \n', uses: '特になし' }],
+  ['決めていない評価', 'rate_article', { rating: '普通' }],
+  ['ない記事への感想', 'add_thoughts', { thoughts: '作り物の感想', uses: '特になし' }],
+  ['ない記事への評価', 'rate_article', { rating: '合わなかった' }],
+])('%sは、書かずに断る', async (_, name, written) => {
+  // Arrange
+  const tokens = await connectAsOwner()
+
+  // Act
+  const response = await callFromClaude(tokens.access_token, 'tools/call', {
+    name,
+    arguments: { id: crypto.randomUUID(), ...written },
+  })
+
+  // Assert
+  expect(await response.text()).toContain('"isError":true')
 })

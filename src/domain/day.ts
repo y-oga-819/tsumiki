@@ -1,0 +1,9 @@
+import type { Day } from './article'
+
+// 日本は世界標準時より9時間進んでいて、夏時間もない
+const JAPAN_IS_AHEAD = 9 * 60 * 60 * 1000
+
+// 日本での日付。サーバーの時計は世界標準時なので、そのまま切り取ると、朝9時までは前の日になる
+// toISOString の形(2027-01-02T03:04:05.000Z)は、JavaScriptの仕様で決まっていて変わらない
+export const dayInJapan = (now: Date) =>
+  new Date(now.getTime() + JAPAN_IS_AHEAD).toISOString().slice(0, 10) as Day
