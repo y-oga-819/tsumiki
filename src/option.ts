@@ -62,9 +62,13 @@ export class AsyncOption<T> extends Promise<Option<T>> {
     return new AsyncOption<T>((resolve) => resolve(later))
   }
 
-  // あれば、値を作り替える。待つ処理で作り替えるときは、asyncAndThen を使う
+  // あれば、値を作り替える。待つ処理で作り替えるときは、asyncMap を使う
   map<U>(change: (value: T) => U) {
     return AsyncOption.from<U>(this.then((found) => found.map(change)))
+  }
+  // あれば、待つ処理で値を作り替える。渡した関数は中身だけを返し、some で包むのはこのメソッドがする
+  asyncMap<U>(change: (value: T) => PromiseLike<U>) {
+    return this.asyncAndThen((value) => change(value).then(some))
   }
   // あれば、次の計算へ渡す。次も、ないかもしれない。RustのOptionの and_then に当たる
   andThen<U>(next: (value: T) => Option<U>) {

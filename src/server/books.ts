@@ -118,7 +118,7 @@ const findBookBy = (db: D1Database, column: 'id' | 'title', value: string) =>
       .bind(value)
       .first<BookRow>()
       .then(optionOf),
-  ).asyncAndThen((row) => readChapters(db, row.id).then((chapters) => some(toBook(row, chapters))))
+  ).asyncMap((row) => readChapters(db, row.id).then((chapters) => toBook(row, chapters)))
 
 export const findBook = (db: D1Database, id: BookId): AsyncOption<Book> => findBookBy(db, 'id', id)
 

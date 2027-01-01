@@ -84,6 +84,10 @@ export class AsyncResult<T, E extends string> extends Promise<Result<T, E>> {
       ),
     )
   }
+  // うまくいっていれば、待つ処理で値を作り替える。渡した関数は中身だけを返し、ok で包むのはこのメソッドがする
+  asyncMap<U>(change: (value: T) => PromiseLike<U>) {
+    return this.asyncAndThen((value) => change(value).then(ok))
+  }
   // うまくいかなければ、ほかのやり方を試す。RustのResultの or_else に当たる
   orElse<F extends string>(next: (reason: E) => PromiseLike<Result<T, F>>) {
     return AsyncResult.from<T, F>(
