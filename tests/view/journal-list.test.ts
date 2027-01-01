@@ -19,7 +19,7 @@ test('日記の種類、日付、題名、ひとことを出す', () => {
   expect(list).toContain('作り物のひとこと')
 })
 
-test('同じ日曜日の週報は、日記とは別の場所を開く', () => {
+test('同じ日曜日の週報は、日記とは別のURLを開く', () => {
   // Act
   const list = journalList({ entries: [{ ...diary, kind: '週報' }], hasMore: false }).html
 
