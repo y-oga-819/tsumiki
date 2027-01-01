@@ -37,6 +37,7 @@ test('Claudeに、MCPで使えるツールの一覧を返す', async () => {
     '"name":"read_article"',
     '"name":"add_thoughts"',
     '"name":"rate_article"',
+    '"name":"edit_guide"',
     '"name":"add_journal_entry"',
     '"name":"list_journal"',
     '"name":"read_journal_entry"',
@@ -306,11 +307,66 @@ test('Claudeから感想を書いて評価を付けると、読んだ記事と�
   expect(text).toContain('読んでよかった')
 })
 
+test('Claudeからガイドに図を入れると、ほかの文章と感想は変わらない', async () => {
+  // Arrange
+  const tokens = await connectAsOwner()
+  const moved = {
+    ...fromNotion,
+    url: 'https://example.com/posts/with-figure',
+    title: '図を入れる作り物の記事',
+    guide: '前の文章\n\n図の題\n\n後の文章',
+  } as const
+  const id = newArticleId()
+  await addArticle(env.DB, { ...moved, id } as Article)
+
+  // Act
+  const response = await callFromClaude(tokens.access_token, 'tools/call', {
+    name: 'edit_guide',
+    arguments: { id, before: '図の題', after: '![作り物の図](/images/made-up)\n\n図の題' },
+  })
+
+  // Assert
+  expect(await response.text()).toContain(`https://tsumiki.example/articles/${id}`)
+  expect(await findByUrl(moved.url)).toEqual({
+    ...moved,
+    id,
+    guide: '前の文章\n\n![作り物の図](/images/made-up)\n\n図の題\n\n後の文章',
+  })
+})
+
+test('ガイドに直す所が2つ以上あると、直さずに、前後の文章も含めるように答える', async () => {
+  // Arrange
+  const tokens = await connectAsOwner()
+  const id = newArticleId()
+  await addArticle(
+    env.DB,
+    createArticle(id, new Date(), {
+      ...article,
+      url: 'https://example.com/posts/same-words',
+      title: '同じ文章がある記事',
+      foundBy: 'Claude',
+      guide: '同じ、同じ',
+    }),
+  )
+
+  // Act
+  const response = await callFromClaude(tokens.access_token, 'tools/call', {
+    name: 'edit_guide',
+    arguments: { id, before: '同じ', after: '違う' },
+  })
+
+  // Assert
+  const text = await response.text()
+  expect(text).toContain('前後の文章も含めて')
+  expect(text).toContain('"isError":true')
+})
+
 test.each([
   ['空の感想', 'add_thoughts', { thoughts: ' \n', uses: '特になし' }],
   ['決めていない評価', 'rate_article', { rating: '普通' }],
   ['ない記事への感想', 'add_thoughts', { thoughts: '作り物の感想', uses: '特になし' }],
   ['ない記事への評価', 'rate_article', { rating: '合わなかった' }],
+  ['ない記事のガイド', 'edit_guide', { before: '前', after: '後' }],
 ])('%sは、書かずに断る', async (_, name, written) => {
   // Arrange
   const tokens = await connectAsOwner()

@@ -1,7 +1,9 @@
 import { option, type Option } from '../option'
 import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
+import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import { normalizeUrl } from '../domain/normalize-url'
+import { fail, ok, result, type Result } from '../result'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
 export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
@@ -154,6 +156,34 @@ export const findArticle = (db: D1Database, id: ArticleId) =>
   option(
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
   ).andThen(toArticle)
+
+// ガイドの列だけを書く。読んでから書くまでの間に、ほかの作業がガイドを直していたら null
+const saveGuide = (db: D1Database, before: Article, guide: string) =>
+  db
+    .prepare('UPDATE articles SET guide = ?3 WHERE id = ?1 AND guide = ?2')
+    .bind(before.id, before.guide, guide)
+    .run()
+    .then((updated) => (updated.meta.changes === 0 ? null : ok({ ...before, guide })))
+
+export type GuideRefusal = '記事がない' | TextChangeRefusal
+
+// 読む前のガイドを1か所だけ直す。書けなければ、もう1度読む所からやり直す
+export const editGuide = (
+  db: D1Database,
+  id: ArticleId,
+  change: TextChange,
+): Promise<Result<Article, GuideRefusal>> =>
+  result<Article, GuideRefusal>(
+    findArticle(db, id)
+      .andThen(ok)
+      .orElse(() => fail<GuideRefusal>('記事がない')).value,
+  ).andThen(
+    (found) =>
+      result<string, GuideRefusal>(changeText(found.guide, change)).andThen(
+        (guide) =>
+          option(saveGuide(db, found, guide)).orElse(() => editGuide(db, id, change)).value,
+      ).value,
+  ).value
 
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 
