@@ -121,6 +121,30 @@ test('足した記事を、一覧と識別子のどちらからも読める', as
   expect(await one.text()).toContain('作り物のガイド')
 })
 
+test('一覧の記事に、画面で開くURLを付ける', async () => {
+  // Arrange
+  const tokens = await connectAsOwner()
+  const id = crypto.randomUUID()
+  await addArticle(
+    env.DB,
+    createArticle(id, new Date(), {
+      ...article,
+      url: 'https://example.com/posts/with-page',
+      title: '画面で開く記事',
+      foundBy: 'Claude',
+    }),
+  )
+
+  // Act
+  const response = await callFromClaude(tokens.access_token, 'tools/call', {
+    name: 'list_articles',
+    arguments: {},
+  })
+
+  // Assert
+  expect(await response.text()).toContain(`https://tsumiki.example/articles/${id}`)
+})
+
 test('ない識別子を読むと、ないと答える', async () => {
   // Arrange
   const tokens = await connectAsOwner()

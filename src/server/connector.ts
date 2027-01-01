@@ -1,7 +1,7 @@
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
-import { createArticle, FINDERS, GENRES, RATINGS, STATES } from '../domain/article'
+import { type Article, createArticle, FINDERS, GENRES, RATINGS, STATES } from '../domain/article'
 import { dayInJapan } from '../domain/day'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
 
@@ -13,7 +13,15 @@ const refuse = (error: string) => ({ ...answer({ error }), isError: true })
 
 const ID = z.uuid().describe('list_articles や add_article が返した id')
 
-const createConnector = () => {
+// 記事に、画面で開くURLを付ける。会話で記事の話をするときに、リンクにできる
+const withPage =
+  (site: string) =>
+  <T extends Pick<Article, 'id'>>(article: T) => ({
+    page: `${site}/articles/${article.id}`,
+    ...article,
+  })
+
+const createConnector = (site: string) => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   const connector = new McpServer({ name: 'tsumiki', version: '0.1.0' })
 
@@ -32,7 +40,7 @@ const createConnector = () => {
     {
       title: '記事を足す',
       description:
-        '記事を「あとで読む」に1本足す。URLか題名が同じ記事がもうあれば足さず、added: false と、前の記事(感想と評価も)を返す。題名だけが同じときは、同じ記事かを本人に聞く。',
+        '記事を「あとで読む」に1本足す。URLか題名が同じ記事がもうあれば足さず、added: false と、前の記事(感想と評価も)を返す。題名だけが同じときは、同じ記事かを本人に聞く。page は、本人が画面で読むURL。',
       inputSchema: z.object({
         url: z.url({ protocol: /^https?$/ }).describe('元の記事のURL'),
         title: z.string().trim().min(1).describe('元の記事の題名。変えない'),
@@ -52,7 +60,7 @@ const createConnector = () => {
         env.DB,
         createArticle(crypto.randomUUID(), new Date(), asked),
         asked.allowSameTitle,
-      ).then(answer),
+      ).then((result) => answer({ ...result, article: withPage(site)(result.article) })),
   )
 
   connector.registerTool(
@@ -60,7 +68,7 @@ const createConnector = () => {
     {
       title: '記事の一覧を読む',
       description:
-        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。',
+        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。page は、本人が画面で読むURL。url は、元の記事のURL。',
       inputSchema: z.object({
         state: z.enum([...STATES, ALL]).default(ALL),
         genre: z
@@ -75,7 +83,10 @@ const createConnector = () => {
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    (conditions) => listArticles(env.DB, conditions, conditions.limit).then(answer),
+    (conditions) =>
+      listArticles(env.DB, conditions, conditions.limit).then((found) =>
+        answer({ ...found, articles: found.articles.map(withPage(site)) }),
+      ),
   )
 
   connector.registerTool(
@@ -88,6 +99,7 @@ const createConnector = () => {
     },
     (asked) =>
       findArticle(env.DB, asked.id)
+        .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の記事はありません`)).value,
   )
@@ -122,6 +134,7 @@ const createConnector = () => {
     },
     (written) =>
       addThoughts(env.DB, written.id, written, dayInJapan(new Date()))
+        .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${written.id} の記事はありません`)).value,
   )
@@ -140,6 +153,7 @@ const createConnector = () => {
     },
     (asked) =>
       rateArticle(env.DB, asked.id, asked.rating)
+        .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,
   )
@@ -148,4 +162,5 @@ const createConnector = () => {
 }
 
 // 呼び出しごとに新しく作る。前の呼び出しのことを覚えておく必要がない
-export const connector = createMcpHandler(createConnector)
+export const answerClaude = (request: Request) =>
+  createMcpHandler(() => createConnector(new URL(request.url).origin)).fetch(request)

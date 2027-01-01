@@ -1,6 +1,6 @@
 import { OAuthProvider } from '@cloudflare/workers-oauth-provider'
 import { authorize } from './authorize'
-import { connector } from './connector'
+import { answerClaude } from './connector'
 import { callback } from './login'
 import { article, finished, readLater } from './screens'
 
@@ -31,9 +31,9 @@ const open = {
 
 const withLogin = (origin: string) =>
   new OAuthProvider<Cloudflare.Env>({
-    // トークンがない呼び出しは、connectorまで届かない
+    // トークンがない呼び出しは、connector.ts まで届かない
     apiRoute: '/mcp',
-    apiHandler: { fetch: (request) => connector.fetch(request) },
+    apiHandler: { fetch: answerClaude },
     defaultHandler: open,
     authorizeEndpoint: '/authorize',
     tokenEndpoint: '/oauth/token',
