@@ -2,6 +2,8 @@ CREATE TABLE tasks (
   id TEXT PRIMARY KEY NOT NULL,
   title TEXT NOT NULL,
   memo TEXT,
+  -- 長いので、一覧では読まない
+  body TEXT,
   -- 暦にない日を入れない。期限がなければ、どちらも NULL になって通る
   due_on TEXT CHECK (due_on IS date(due_on)),
   -- 1なら、Macを開かないとできない
