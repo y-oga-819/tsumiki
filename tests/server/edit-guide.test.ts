@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { some } from '../../src/option'
 import type { Article } from '../../src/domain/article'
 import { newArticleId } from '../../src/domain/article-id'
 import { addArticle, editGuide, findArticle } from '../../src/server/articles'
@@ -35,7 +36,7 @@ test('ガイドを直すと、そこだけが変わり、感想と評価は残�
   // Assert
   const after = { ...before, guide: '1行目\n直した行' }
   expect(edited).toEqual({ ok: true, value: after })
-  expect(await findArticle(env.DB, before.id).value).toEqual(after)
+  expect(await findArticle(env.DB, before.id)).toEqual(some(after))
 })
 
 test('2つの書き足しが同時に届いても、両方が残る', async () => {
@@ -49,8 +50,8 @@ test('2つの書き足しが同時に届いても、両方が残る', async () =
   ])
 
   // Assert
-  expect((await findArticle(env.DB, before.id).value)?.guide).toBe(
-    '1つ目の図\n足した行\n\n2つ目の図\n足した行',
+  expect(await findArticle(env.DB, before.id).map((found) => found.guide)).toEqual(
+    some('1つ目の図\n足した行\n\n2つ目の図\n足した行'),
   )
 })
 

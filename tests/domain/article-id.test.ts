@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { newArticleId, toArticleId } from '../../src/domain/article-id'
+import { none, some } from '../../src/option'
 
 test('新しい識別子を文字にしても、もう1度識別子として読める', () => {
   // Arrange
@@ -9,7 +10,7 @@ test('新しい識別子を文字にしても、もう1度識別子として読�
   const read = toArticleId(String(id))
 
   // Assert
-  expect(read).toBe(id)
+  expect(read).toEqual(some(id))
 })
 
 test.each([
@@ -18,5 +19,5 @@ test.each([
   ['空の文字', ''],
 ])('%sは、識別子として読まない', (_, text) => {
   // Act & Assert
-  expect(toArticleId(text)).toBeNull()
+  expect(toArticleId(text)).toEqual(none)
 })

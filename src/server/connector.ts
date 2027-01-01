@@ -12,7 +12,6 @@ import {
 } from '../domain/article'
 import { newArticleId, toArticleId } from '../domain/article-id'
 import { dayInJapan } from '../domain/day'
-import { Option } from '../option'
 import { answer, refuse } from './answer'
 import {
   addArticle,
@@ -20,7 +19,6 @@ import {
   ALL,
   editGuide,
   findArticle,
-  type GuideRefusal,
   listArticles,
   rateArticle,
 } from './articles'
@@ -29,7 +27,7 @@ import { registerChapterTools } from './chapter-tools'
 import { registerDigestTools } from './digest-tools'
 import { registerImageTools } from './image-tools'
 import { registerJournalTools } from './journal-tools'
-import { changeRefusals, TEXT_CHANGE } from './text-change'
+import { manyPlacesIn, noPlaceIn, TEXT_CHANGE } from './text-change'
 
 // 記事を入れるときに、Claudeが渡す文章
 const WRITTEN = {
@@ -64,11 +62,6 @@ const withPage =
     page: `${site}/articles/${article.id}`,
     ...article,
   })
-
-const GUIDE_REFUSALS: Record<GuideRefusal, string> = {
-  記事がない: 'この id の記事はありません',
-  ...changeRefusals('ガイド', 'read_article'),
-}
 
 const createConnector = (site: string) => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
@@ -166,11 +159,11 @@ const createConnector = (site: string) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toArticleId(asked.id))
-        .andThen((id) => findArticle(env.DB, id).value)
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${asked.id} の記事はありません`)).value,
+      toArticleId(asked.id)
+        .asyncAndThen((id) => findArticle(env.DB, id))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.id} の記事はありません`)),
   )
 
   connector.registerTool(
@@ -202,11 +195,11 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      Option.chain(toArticleId(written.id))
-        .andThen((id) => addThoughts(env.DB, id, written, dayInJapan(new Date())).value)
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${written.id} の記事はありません`)).value,
+      toArticleId(written.id)
+        .asyncAndThen((id) => addThoughts(env.DB, id, written, dayInJapan(new Date())))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${written.id} の記事はありません`)),
   )
 
   connector.registerTool(
@@ -222,11 +215,11 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toArticleId(asked.id))
-        .andThen((id) => rateArticle(env.DB, id, asked.rating).value)
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,
+      toArticleId(asked.id)
+        .asyncAndThen((id) => rateArticle(env.DB, id, asked.rating))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.id} の、感想がある記事はありません`)),
   )
 
   connector.registerTool(
@@ -239,15 +232,16 @@ const createConnector = (site: string) => {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toArticleId(asked.id))
-        .andThen((id) => editGuide(env.DB, id, asked))
-        .andThen((edited) =>
-          edited.ok
-            ? // ガイドと感想は長いので返さない
-              answer(withPage(site)({ id: edited.value.id, title: edited.value.title }))
-            : refuse(GUIDE_REFUSALS[edited.reason]),
-        )
-        .orElse(() => refuse(GUIDE_REFUSALS['記事がない'])).value,
+      toArticleId(asked.id)
+        .okOr('記事がない')
+        .asyncAndThen((id) => editGuide(env.DB, id, asked))
+        .match({
+          // ガイドと感想は長いので返さない
+          ok: (edited) => answer(withPage(site)({ id: edited.id, title: edited.title })),
+          記事がない: () => refuse('この id の記事はありません'),
+          直す所がない: () => refuse(noPlaceIn('ガイド', 'read_article')),
+          直す所が2つ以上ある: () => refuse(manyPlacesIn('ガイド')),
+        }),
   )
 
   registerJournalTools(connector, site)

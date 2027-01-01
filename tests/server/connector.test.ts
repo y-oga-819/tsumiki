@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
 import { addArticle, findArticle } from '../../src/server/articles'
 import { type Article, createArticle } from '../../src/domain/article'
-import { Option } from '../../src/option'
+import { AsyncOption, optionOf, some } from '../../src/option'
 import { callFromClaude, connectAsOwner } from './claude'
 
 test('Claudeがつなぐと、tsumikiだと名乗る', async () => {
@@ -76,9 +76,12 @@ test('check_connection を呼ぶと、つながったと答える', async () => 
 
 // 表に入った記事を、URLから読む
 const findByUrl = (url: string) =>
-  Option.chain(
-    env.DB.prepare('SELECT id FROM articles WHERE url = ?').bind(url).first<Pick<Article, 'id'>>(),
-  ).andThen((row) => findArticle(env.DB, row.id).value).value
+  AsyncOption.from(
+    env.DB.prepare('SELECT id FROM articles WHERE url = ?')
+      .bind(url)
+      .first<Pick<Article, 'id'>>()
+      .then(optionOf),
+  ).asyncAndThen((row) => findArticle(env.DB, row.id))
 
 const article = {
   url: 'https://example.com/posts/from-claude',
@@ -170,7 +173,7 @@ test.each([
   // Assert
   // 返事は、ツールが動き終える前に届き始める。最後まで読んでから、表を見る
   expect(await response.text()).toContain(String.raw`\"added\":true`)
-  expect(await findByUrl(moved.url)).toEqual({ id: expect.any(String), ...moved })
+  expect(await findByUrl(moved.url)).toEqual(some({ id: expect.any(String), ...moved }))
 })
 
 test('同じURLの記事がもうあれば、移さずに前の記事を残す', async () => {
@@ -194,7 +197,7 @@ test('同じURLの記事がもうあれば、移さずに前の記事を残す',
 
   // Assert
   expect(await response.text()).toContain(String.raw`\"added\":false`)
-  expect(await findByUrl(before.article.url)).toEqual(before.article)
+  expect(await findByUrl(before.article.url)).toEqual(some(before.article))
 })
 
 test.each([
@@ -334,11 +337,13 @@ test('Claudeからガイドに図を入れると、ほかの文章と感想は�
 
   // Assert
   expect(await response.text()).toContain(`https://tsumiki.example/articles/${id}`)
-  expect(await findByUrl(moved.url)).toEqual({
-    ...moved,
-    id,
-    guide: '前の文章\n\n![作り物の図](/images/made-up)\n\n図の題\n\n後の文章',
-  })
+  expect(await findByUrl(moved.url)).toEqual(
+    some({
+      ...moved,
+      id,
+      guide: '前の文章\n\n![作り物の図](/images/made-up)\n\n図の題\n\n後の文章',
+    }),
+  )
 })
 
 test('ガイドに直す所が2つ以上あると、直さずに、前後の文章も含めるように答える', async () => {

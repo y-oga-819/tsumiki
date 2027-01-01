@@ -1,4 +1,4 @@
-import { Option, type OptionChain } from '../option'
+import { AsyncOption, none, optionOf, some } from '../option'
 import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
@@ -66,8 +66,8 @@ const findSameArticle = (
   db: D1Database,
   article: Article,
   allowSameTitle: boolean,
-): OptionChain<AddResult | null> =>
-  Option.chain(
+): AsyncOption<AddResult> =>
+  AsyncOption.from(
     db
       .prepare(
         `SELECT ${COLUMNS} FROM articles
@@ -76,37 +76,40 @@ const findSameArticle = (
        LIMIT 1`,
       )
       .bind(normalizeUrl(article.url), article.title, allowSameTitle ? 1 : 0)
-      .first<ArticleRow>(),
-  ).andThen((row) => ({
+      .first<ArticleRow>()
+      .then(optionOf),
+  ).map<AddResult>((row) => ({
     added: false,
     because: row.normalizedUrl === normalizeUrl(article.url) ? '同じURL' : '同じ題名',
     article: toArticle(row),
   }))
 
-// 探してから足すまでの間に、ほかの作業が同じURLを足していたら null
-const insertArticle = (db: D1Database, article: Article): Promise<AddResult | null> =>
-  db
-    .prepare(
-      `INSERT INTO articles (id, normalized_url, url, title, genre, found_by, summary, guide, added_at,
+// 探してから足すまでの間に、ほかの作業が同じURLを足していたら none
+const insertArticle = (db: D1Database, article: Article): AsyncOption<AddResult> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `INSERT INTO articles (id, normalized_url, url, title, genre, found_by, summary, guide, added_at,
          state, thoughts, uses, rating, read_on, wants_reread)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (normalized_url) DO NOTHING`,
-    )
-    .bind(
-      article.id,
-      normalizeUrl(article.url),
-      article.url,
-      article.title,
-      article.genre,
-      article.foundBy,
-      article.summary,
-      article.guide,
-      article.addedAt,
-      article.reading.state,
-      ...finishedColumns(article.reading),
-    )
-    .run()
-    .then((inserted) => (inserted.meta.changes === 0 ? null : { added: true, article }))
+      )
+      .bind(
+        article.id,
+        normalizeUrl(article.url),
+        article.url,
+        article.title,
+        article.genre,
+        article.foundBy,
+        article.summary,
+        article.guide,
+        article.addedAt,
+        article.reading.state,
+        ...finishedColumns(article.reading),
+      )
+      .run()
+      .then((inserted) => (inserted.meta.changes === 0 ? none : some({ added: true, article }))),
+  )
 
 // 同じ記事を探し、なければ足す。足せなければ、もう1度探す
 export const addArticle = (
@@ -116,7 +119,7 @@ export const addArticle = (
 ): Promise<AddResult> =>
   findSameArticle(db, article, allowSameTitle)
     .orElse(() => insertArticle(db, article))
-    .orElse(() => addArticle(db, article, allowSameTitle)).value
+    .unwrapOrElse(() => addArticle(db, article, allowSameTitle))
 
 export const ALL = 'すべて'
 
@@ -157,10 +160,14 @@ export const listArticles = (
       hasMore: found.results.length > limit,
     }))
 
-export const findArticle = (db: D1Database, id: ArticleId): OptionChain<Article | null> =>
-  Option.chain(
-    db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
-  ).andThen(toArticle)
+export const findArticle = (db: D1Database, id: ArticleId): AsyncOption<Article> =>
+  AsyncOption.from(
+    db
+      .prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`)
+      .bind(id)
+      .first<ArticleRow>()
+      .then(optionOf),
+  ).map(toArticle)
 
 // ガイドの列だけを書く。読んでから書くまでの間に、ほかの作業がガイドを直していたら、書かずに止まる
 const saveGuide = (
@@ -178,7 +185,7 @@ const saveGuide = (
       ),
   )
 
-export type GuideRefusal = '記事がない' | TextChangeRefusal
+type GuideRefusal = '記事がない' | TextChangeRefusal
 
 // 読んだ記事のガイドを直して書く
 const changeGuide = (db: D1Database, change: TextChange) => (found: Article) =>
@@ -197,22 +204,18 @@ export const editGuide = (
   id: ArticleId,
   change: TextChange,
 ): AsyncResult<Article, GuideRefusal> =>
-  AsyncResult.from(
-    findArticle(db, id)
-      .andThen(ok)
-      .orElse(() => fail('記事がない')).value,
-  ).asyncAndThen(changeGuide(db, change))
+  findArticle(db, id).okOr('記事がない').asyncAndThen(changeGuide(db, change))
 
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 
-// 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ null
+// 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ none
 export const addThoughts = (
   db: D1Database,
   id: ArticleId,
   written: NewThoughts,
   today: Day,
-): OptionChain<Article | null> =>
-  Option.chain(
+): AsyncOption<Article> =>
+  AsyncOption.from(
     db
       .prepare(
         `UPDATE articles SET
@@ -225,20 +228,22 @@ export const addThoughts = (
          RETURNING ${COLUMNS}`,
       )
       .bind(id, written.thoughts, written.uses, written.wantsReread ? 1 : 0, today)
-      .first<ArticleRow>(),
-  ).andThen(toArticle)
+      .first<ArticleRow>()
+      .then(optionOf),
+  ).map(toArticle)
 
-// 読んだ記事に評価を付ける。記事がないか、まだ読んでいなければ null
+// 読んだ記事に評価を付ける。記事がないか、まだ読んでいなければ none
 export const rateArticle = (
   db: D1Database,
   id: ArticleId,
   rating: NonNullable<Finished['rating']>,
-): OptionChain<Article | null> =>
-  Option.chain(
+): AsyncOption<Article> =>
+  AsyncOption.from(
     db
       .prepare(
         `UPDATE articles SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${COLUMNS}`,
       )
       .bind(id, rating)
-      .first<ArticleRow>(),
-  ).andThen(toArticle)
+      .first<ArticleRow>()
+      .then(optionOf),
+  ).map(toArticle)
