@@ -1,0 +1,48 @@
+name: try-e2e
+on:
+  push:
+    branches: ['try/**']
+permissions:
+  contents: read
+jobs:
+  break:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: bash break.sh
+  shoot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: script }
+      - uses: actions/checkout@v7
+        with: { path: before }
+      - uses: actions/checkout@v7
+        with: { path: after }
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: after/.node-version
+          cache: npm
+          cache-dependency-path: after/package-lock.json
+      - name: 撮る
+        run: |
+          # before と after の1つ上に入れると、どちらからも使える
+          npm install --no-save tsx@4.23.18
+          for version in before after; do
+            mkdir -p "$version/scripts"
+            cp script/scripts/{shoot,shot}.mjs "$version/scripts/"
+            npm --prefix "$version" ci
+            # package-lock.json に書いた版のPlaywrightに合う、ブラウザを入れる
+            (cd "$version" && npx playwright install --with-deps chromium)
+          done
+          shoot() (cd "$1" && SHOTS_DIR="$RUNNER_TEMP/$1" npx tsx scripts/shot.mjs)
+          shoot after
+          # 新しく足した画面は、直す前にはない
+          shoot before || echo "::warning::直す前は、撮れない画面がありました。撮れた写真だけを貼ります"
+      - run: ls -l "$RUNNER_TEMP"/{before,after}
