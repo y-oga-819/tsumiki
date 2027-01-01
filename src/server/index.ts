@@ -5,11 +5,15 @@ import { callback } from './login'
 import {
   article,
   book,
+  books,
+  booksInProgress,
+  booksToRead,
   diaries,
   diary,
   digest,
   digests,
   finished,
+  finishedBooks,
   image,
   journal,
   readLater,
@@ -47,6 +51,14 @@ const open = {
         return diaries(request, env)
       case '/journal/weekly':
         return weeklyReviews(request, env)
+      case '/books':
+        return books(request, env)
+      case '/books/reading':
+        return booksInProgress(request, env)
+      case '/books/later':
+        return booksToRead(request, env)
+      case '/books/finished':
+        return finishedBooks(request, env)
       case '/digests':
         return digests(request, env)
       case '/health':

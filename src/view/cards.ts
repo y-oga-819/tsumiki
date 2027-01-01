@@ -3,6 +3,7 @@ import { html, type Html } from '../html'
 const TABS = [
   { name: 'あとで読む', path: '/' },
   { name: '読んだ', path: '/finished' },
+  { name: '本', path: '/books' },
   { name: '日記', path: '/journal' },
   { name: 'まとめ', path: '/digests' },
 ] as const
@@ -24,7 +25,8 @@ export const label = (kind: string, text: string | null) =>
 type Card = {
   path: string
   title: string
-  summary: string
+  // なければ、行ごと出さない
+  summary: string | null
   // 題名の上に並べる、ラベルや日付
   details: Html
 }
@@ -33,7 +35,7 @@ const card = (shown: Card) =>
   html`<li>
     <p class="details">${shown.details}</p>
     <h2><a href="${shown.path}">${shown.title}</a></h2>
-    <p class="summary">${shown.summary}</p>
+    ${shown.summary && html`<p class="summary">${shown.summary}</p>`}
   </li>`
 
 type CardPage = {

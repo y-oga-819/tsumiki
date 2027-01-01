@@ -23,12 +23,16 @@ body {
 h1 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 1rem; }
 button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5rem 0 0; }
 .tabs { display: flex; gap: .25rem; margin-bottom: .5rem; }
-/* iPhoneの幅に、タブが4つ並ぶ大きさにする */
+/* iPhoneの幅に、タブが5つ並ぶ大きさにする */
 .tabs a {
   min-height: 44px;
-  padding: 0 .75rem;
+  min-width: 44px;
+  box-sizing: border-box;
+  padding: 0 .5rem;
+  white-space: nowrap;
   display: flex;
   align-items: center;
+  justify-content: center;
   border-radius: 8px;
   color: var(--quiet);
   text-decoration: none;
@@ -38,7 +42,8 @@ button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5re
 .choices { display: flex; gap: .375rem; margin-bottom: .5rem; font-size: .8125rem; }
 .choices a {
   min-height: 40px;
-  padding: 0 1rem;
+  padding: 0 .875rem;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   border: 1px solid var(--line);

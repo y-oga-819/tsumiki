@@ -1,0 +1,39 @@
+import type { Book, BookReading, FinishedBook } from '../domain/book'
+import { html } from '../html'
+import { cardPage, label, links } from './cards'
+import { shortDate } from './date'
+
+// 一覧に出す分だけの本
+type Item = Pick<Book, 'id' | 'title' | 'genre' | 'summary' | 'boughtAt' | 'boughtOn'> & {
+  state: BookReading['state']
+  rating: FinishedBook['rating']
+}
+
+const card = (item: Item) => ({
+  path: `/books/${item.id}`,
+  title: item.title,
+  summary: item.summary,
+  details: html`${label('genre', item.genre)}
+    <span>${item.boughtAt ?? (item.boughtOn && shortDate(item.boughtOn))}</span>
+    ${label('rating', item.rating ?? item.state)}`,
+})
+
+const CHOICES = [
+  { name: 'すべて', path: '/books' },
+  { name: '読んでいる', path: '/books/reading' },
+  { name: 'あとで読む', path: '/books/later' },
+  { name: '読んだ', path: '/books/finished' },
+] as const
+
+export const bookList = (
+  chosen: (typeof CHOICES)[number]['name'],
+  found: { books: readonly Item[]; hasMore: boolean },
+) =>
+  cardPage({
+    current: '本',
+    heading: '本',
+    choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
+    cards: found.books.map(card),
+    empty: chosen === 'すべて' ? '本は、まだありません。' : `「${chosen}」の本はありません。`,
+    hasMore: found.hasMore,
+  })
