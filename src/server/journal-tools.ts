@@ -2,24 +2,33 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { env } from 'cloudflare:workers'
 import { z } from 'zod'
 import type { Day } from '../domain/article'
-import { isSunday } from '../domain/day'
-import { JOURNAL_KINDS } from '../domain/journal'
+import { isSunday, toDay } from '../domain/day'
+import { JOURNAL_KINDS, type JournalEntry } from '../domain/journal'
 import { option } from '../option'
+import { journalPath } from '../view/journal-path'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
 import { addJournalEntry, findJournalEntry, listJournal } from './journal'
 
 const TEXT = z.string().trim().min(1)
 
+// 日記や週報に、画面で開くURLを付ける。会話で話すときに、リンクにできる
+const withPage =
+  (site: string) =>
+  <T extends Pick<JournalEntry, 'kind' | 'day'>>(entry: T) => ({
+    page: `${site}${journalPath(entry)}`,
+    ...entry,
+  })
+
 // 日記と週報を読み書きするツールを、コネクタに足す
-export const registerJournalTools = (connector: McpServer) => {
+export const registerJournalTools = (connector: McpServer, site: string) => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
   connector.registerTool(
     'add_journal_entry',
     {
       title: '日記か週報を足す',
       description:
-        'Claudeが書いた日記か週報を1本足す。同じ日の日記か、同じ週の週報がもうあれば、書き換えずに、added: false と前の1本を返す。',
+        'Claudeが書いた日記か週報を1本足す。同じ日の日記か、同じ週の週報がもうあれば、書き換えずに、added: false と前の1本を返す。page は、本人が画面で読むURL。',
       inputSchema: z
         .object({
           kind: z.enum(JOURNAL_KINDS),
@@ -44,7 +53,7 @@ export const registerJournalTools = (connector: McpServer) => {
         // 暦にある日付だと、上の z.iso.date() で確かめてある
         day: written.day as Day,
         writtenAt: new Date().toISOString(),
-      }).then(answer),
+      }).then((result) => answer({ ...result, entry: withPage(site)(result.entry) })),
   )
 
   connector.registerTool(
@@ -52,14 +61,17 @@ export const registerJournalTools = (connector: McpServer) => {
     {
       title: '日記と週報の一覧を読む',
       description:
-        '日記と週報を、日付の新しい順に読む。本文は入らないので、read_journal_entry で読む。hasMore が true なら、続きがある。',
+        '日記と週報を、日付の新しい順に読む。本文は入らないので、read_journal_entry で読む。hasMore が true なら、続きがある。page は、本人が画面で読むURL。',
       inputSchema: z.object({
         kind: z.enum([...JOURNAL_KINDS, ALL]).default(ALL),
         limit: z.int().min(1).max(100).default(20),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    (asked) => listJournal(env.DB, asked.kind, asked.limit).then(answer),
+    (asked) =>
+      listJournal(env.DB, asked.kind, asked.limit).then((found) =>
+        answer({ ...found, entries: found.entries.map(withPage(site)) }),
+      ),
   )
 
   connector.registerTool(
@@ -74,7 +86,9 @@ export const registerJournalTools = (connector: McpServer) => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      option(findJournalEntry(env.DB, asked.kind, asked.day))
+      option(toDay(asked.day))
+        .andThen((day) => findJournalEntry(env.DB, asked.kind, day))
+        .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.day} の${asked.kind}はありません`)).value,
   )
