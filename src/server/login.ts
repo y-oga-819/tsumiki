@@ -1,3 +1,4 @@
+import { html } from '../html'
 import { fail, ok, result, type Result } from '../result'
 import { cookie, readCookie } from './cookie'
 import { askWhoLoggedIn, loginUrl } from './github'
@@ -83,7 +84,7 @@ const welcome = (env: Env, backTo: string) =>
     redirect(backTo, [session, cookie('login', '', 0)]),
   )
 
-const refuse = (refusal: Refusal) => page(REFUSALS[refusal].text, REFUSALS[refusal].status)
+const refuse = (refusal: Refusal) => page(html`${REFUSALS[refusal].text}`, REFUSALS[refusal].status)
 
 // GitHubから戻ってきた人が、本人かを確かめる
 export const callback = (request: Request, env: Env) =>
