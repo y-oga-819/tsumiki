@@ -20,7 +20,7 @@ export const loginUrl = (app: App, state: string, verifier: string): Promise<str
       })}`,
   )
 
-const tokenFor = (app: App, code: string, verifier: string) =>
+const tokenFor = (app: App, code: string, verifier: string): AsyncOption<string> =>
   AsyncOption.from(
     fetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
@@ -37,7 +37,7 @@ const tokenFor = (app: App, code: string, verifier: string) =>
       .then((body) => optionOf(body.access_token)),
   )
 
-const accountOf = (token: string) =>
+const accountOf = (token: string): AsyncOption<string> =>
   AsyncOption.from(
     fetch('https://api.github.com/user', {
       headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },

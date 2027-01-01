@@ -1,4 +1,4 @@
-import { AsyncOption, none, optionOf, some } from '../option'
+import { AsyncOption, none, type Option, optionOf, some } from '../option'
 import { cookie, readCookie } from './cookie'
 import { isSigned, sign } from './signature'
 
@@ -22,24 +22,28 @@ export const ownerCookie = (env: Env, now: Date): Promise<string> => {
 
 // cookieに入れたセッションを読み解く。形が違えば none
 // cookieの中身は「期限.署名」。例: 1798675260000.3fa94c…
-const readSession = (request: Request) =>
+const readSession = (request: Request): Option<Session> =>
   // 1つ目のかっこが期限(数字)、2つ目のかっこが署名(英数字)に当たる
   optionOf(/^(\d+)\.(\w+)$/.exec(readCookie(request, 'owner') ?? '')).map(
     // exec の結果は [全体, 期限, 署名] の順に並ぶ。全体は使わないので、名前を付けずに飛ばす
-    ([, expiresAt = '', signature = '']): Session => ({ expiresAt: Number(expiresAt), signature }),
+    ([, expiresAt = '', signature = '']) => ({ expiresAt: Number(expiresAt), signature }),
   )
 
 // 期限が切れていれば none
-const notExpired = (now: Date) => (session: Session) =>
-  session.expiresAt > now.getTime() ? some(session) : none
+const notExpired =
+  (now: Date) =>
+  (session: Session): Option<Session> =>
+    session.expiresAt > now.getTime() ? some(session) : none
 
 // tsumikiが付けた署名でなければ none
-const signedBy = (env: Env) => (session: Session) =>
-  AsyncOption.from(
-    isSigned(env, 'owner', statement(env, session.expiresAt), session.signature).then((valid) =>
-      valid ? some(session) : none,
-    ),
-  )
+const signedBy =
+  (env: Env) =>
+  (session: Session): AsyncOption<Session> =>
+    AsyncOption.from(
+      isSigned(env, 'owner', statement(env, session.expiresAt), session.signature).then((valid) =>
+        valid ? some(session) : none,
+      ),
+    )
 
 // 読めたか、署名が合うか、期限の内かを、順に確かめる。1つでも外れたら、あとは確かめない
 // 待つ処理(署名)を先に置く。逆にすると、待たない Option だけに使う andThen が、もう1つ要る
