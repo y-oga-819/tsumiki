@@ -6,10 +6,13 @@ import { label, links, listPage } from './cards'
 import { shortDate } from './date'
 import { fromMarkdown } from './markdown'
 
+// 一覧に出す分だけのタスク
+type Item = Omit<Task, 'body'>
+
 const daysAgo = (days: number): string => (days === 0 ? '今日' : `${days}日前に`)
 
 // 急かす画面にしないように、何日たっていても、同じ色と大きさで出す
-const age = (task: Task, today: Day): string => {
+const age = (task: Item, today: Day): string => {
   // どちらの文にも使うので、つながずに名前を付けて持つ
   const addedOn = dayInJapan(new Date(task.addedAt))
   return task.finishedAt === null
@@ -17,13 +20,13 @@ const age = (task: Task, today: Day): string => {
     : `登録から${daysBetween(addedOn, dayInJapan(new Date(task.finishedAt)))}日`
 }
 
-const date = (task: Task): string | null =>
+const date = (task: Item): string | null =>
   task.finishedAt === null
     ? task.dueOn && `期限 ${shortDate(task.dueOn)}`
     : `${shortDate(task.finishedAt)}に終わった`
 
 // 押すと、開いているページと同じURLへ、タスクの識別子を送る。スクリプトは使わない
-const checkButton = (task: Task): Html =>
+const checkButton = (task: Item): Html =>
   task.finishedAt === null
     ? html`<button
         class="check"
@@ -40,7 +43,7 @@ const checkButton = (task: Task): Html =>
 
 const item =
   (today: Day) =>
-  (task: Task): Html =>
+  (task: Item): Html =>
     html`<li>
       ${checkButton(task)}
       <div>
@@ -54,7 +57,7 @@ const item =
     </li>`
 
 // 1つもなければ null
-const items = (tasks: readonly Task[], today: Day): Html | null =>
+const items = (tasks: readonly Item[], today: Day): Html | null =>
   tasks.length === 0
     ? null
     : html`<form method="post">
@@ -77,9 +80,9 @@ const EMPTY = {
 
 export const taskList = (
   chosen: (typeof CHOICES)[number]['name'],
-  found: { tasks: readonly Task[]; hasMore: boolean },
+  found: { tasks: readonly Item[]; hasMore: boolean },
   // 一覧の下に、別に並べる。「終わった」の一覧では空
-  finishedToday: readonly Task[],
+  finishedToday: readonly Item[],
   today: Day,
 ): Html =>
   html`${listPage({

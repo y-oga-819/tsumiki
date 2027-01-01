@@ -6,7 +6,6 @@ import { toImageId } from '../domain/image-id'
 import type { Day } from '../domain/article'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
-import type { Task } from '../domain/task'
 import { html, type Html } from '../html'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
@@ -26,7 +25,7 @@ import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
-import { listTasks } from './tasks'
+import { listTasks, type TaskListItem } from './tasks'
 
 type Env = Cloudflare.Env
 
@@ -171,7 +170,7 @@ const TASKS_TO_READ = {
 } as const
 
 // 今日終わらせたタスク。押し間違えたときに、同じ画面ですぐに戻せるように出す
-const listFinishedToday = (env: Env, onlyNeedsMac: boolean, today: Day): Promise<Task[]> =>
+const listFinishedToday = (env: Env, onlyNeedsMac: boolean, today: Day): Promise<TaskListItem[]> =>
   listTasks(env.DB, { state: '終わった', onlyNeedsMac }, LIMIT).then((found) =>
     found.tasks.filter(
       (task) => task.finishedAt && dayInJapan(new Date(task.finishedAt)) === today,

@@ -339,7 +339,7 @@ test.each([
   ['/tasks/finished', ['終わらせたタスク']],
 ])('%s を開くと、%j が並ぶ', async (path, titles) => {
   // Arrange
-  const task = { memo: null, dueOn: null, needsMac: false, finishedAt: null }
+  const task = { memo: null, body: null, dueOn: null, needsMac: false, finishedAt: null }
   await addTask(env.DB, {
     ...task,
     id: newTaskId(),

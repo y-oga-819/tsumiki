@@ -5,7 +5,7 @@ import { taskList } from '../../src/view/task-list'
 
 const TODAY = '2027-01-02'
 
-const task: Task = {
+const task: Omit<Task, 'body'> = {
   id: newTaskId(),
   title: '作り物の題名',
   memo: null,
@@ -15,7 +15,7 @@ const task: Task = {
   finishedAt: null,
 }
 
-const shown = (changed: Partial<Task>) =>
+const shown = (changed: Partial<typeof task>) =>
   taskList('すべて', { tasks: [{ ...task, ...changed }], hasMore: false }, [], TODAY).html
 
 test('題名と、登録してからの日数を出す', () => {
