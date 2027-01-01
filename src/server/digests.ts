@@ -87,11 +87,16 @@ const saveBody = (
 
 export type EditRefusal = 'まとめがない' | TextChangeRefusal
 
-// 読んだまとめの本文を直して書く。ほかの作業が先に直していたら、もう1度読む所からやり直す
+// 読んだまとめの本文を直して書く
 const changeAndSave = (db: D1Database, change: TextChange, now: Date) => (found: Digest) =>
-  changeBody(found, change, now).asyncAndThen((changed) =>
-    saveBody(db, found, changed).orElse(() => editDigest(db, found.id, change, now)),
-  )
+  changeBody(found, change, now)
+    // 直した本文を書く
+    .asyncAndThen((changed) =>
+      saveBody(db, found, changed)
+        // ほかの作業が先に直していたら、もう1度読む所からやり直す
+        // 外側につなぐと、直す所がないときまで、やり直してしまう
+        .orElse(() => editDigest(db, found.id, change, now)),
+    )
 
 // まとめの本文を1か所だけ直す
 export const editDigest = (

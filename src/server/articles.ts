@@ -180,11 +180,16 @@ const saveGuide = (
 
 export type GuideRefusal = '記事がない' | TextChangeRefusal
 
-// 読んだ記事のガイドを直して書く。ほかの作業が先に直していたら、もう1度読む所からやり直す
+// 読んだ記事のガイドを直して書く
 const changeGuide = (db: D1Database, change: TextChange) => (found: Article) =>
-  changeText(found.guide, change).asyncAndThen((guide) =>
-    saveGuide(db, found, guide).orElse(() => editGuide(db, found.id, change)),
-  )
+  changeText(found.guide, change)
+    // 直した文章を書く
+    .asyncAndThen((guide) =>
+      saveGuide(db, found, guide)
+        // ほかの作業が先に直していたら、もう1度読む所からやり直す
+        // 外側につなぐと、直す所がないときまで、やり直してしまう
+        .orElse(() => editGuide(db, found.id, change)),
+    )
 
 // 読む前のガイドを1か所だけ直す
 export const editGuide = (
