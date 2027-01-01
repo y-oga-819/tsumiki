@@ -14,11 +14,21 @@ import { newArticleId, toArticleId } from '../domain/article-id'
 import { dayInJapan } from '../domain/day'
 import { option } from '../option'
 import { answer, refuse } from './answer'
-import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
+import {
+  addArticle,
+  addThoughts,
+  ALL,
+  editGuide,
+  findArticle,
+  type GuideRefusal,
+  listArticles,
+  rateArticle,
+} from './articles'
 import { registerBookTools } from './book-tools'
 import { registerDigestTools } from './digest-tools'
 import { registerImageTools } from './image-tools'
 import { registerJournalTools } from './journal-tools'
+import { changeRefusals, TEXT_CHANGE } from './text-change'
 
 // 記事を入れるときに、Claudeが渡す文章
 const WRITTEN = {
@@ -53,6 +63,11 @@ const withPage =
     page: `${site}/articles/${article.id}`,
     ...article,
   })
+
+const GUIDE_REFUSALS: Record<GuideRefusal, string> = {
+  記事がない: 'この id の記事はありません',
+  ...changeRefusals('ガイド', 'read_article'),
+}
 
 const createConnector = (site: string) => {
   // registerTool は、渡した connector を書き換える形しかないので、つながずに順に呼ぶ
@@ -211,6 +226,27 @@ const createConnector = (site: string) => {
         .andThen(withPage(site))
         .andThen(answer)
         .orElse(() => refuse(`${asked.id} の、感想がある記事はありません`)).value,
+  )
+
+  connector.registerTool(
+    'edit_guide',
+    {
+      title: 'ガイドの一部を直す',
+      description:
+        '記事の、読む前のガイドの1か所を、before から after に置き換える。ほかの所は一字も変わらず、本人の感想や評価には触らない。先に read_article で今のガイドを読む。書き足すときや図を入れるときは、すぐ上の文章を before に、その文章と足すものをつなげたものを after に入れる。図は、先に prepare_image_uploads で送る。',
+      inputSchema: z.object({ id: ID, ...TEXT_CHANGE }),
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      option(toArticleId(asked.id))
+        .andThen((id) => editGuide(env.DB, id, asked))
+        .andThen((edited) =>
+          edited.ok
+            ? // ガイドと感想は長いので返さない
+              answer(withPage(site)({ id: edited.value.id, title: edited.value.title }))
+            : refuse(GUIDE_REFUSALS[edited.reason]),
+        )
+        .orElse(() => refuse(GUIDE_REFUSALS['記事がない'])).value,
   )
 
   registerJournalTools(connector, site)
