@@ -6,6 +6,7 @@ import {
   article,
   diaries,
   diary,
+  digest,
   finished,
   journal,
   readLater,
@@ -20,6 +21,7 @@ const PAGES = [
   { start: '/articles/', open: article },
   { start: '/journal/daily/', open: diary },
   { start: '/journal/weekly/', open: weeklyReview },
+  { start: '/digests/', open: digest },
 ]
 
 // ログインしていない人の呼び出しも届く。記事や感想を返すのは、screens.ts の画面だけにする

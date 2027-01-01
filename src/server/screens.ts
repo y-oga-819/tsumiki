@@ -1,13 +1,16 @@
 import { toArticleId } from '../domain/article-id'
 import { toDay } from '../domain/day'
+import { toDigestId } from '../domain/digest-id'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
 import { option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
+import { digestPage } from '../view/digest-page'
 import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
 import { ALL, findArticle, listArticles } from './articles'
+import { findDigest } from './digests'
 import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
@@ -103,3 +106,11 @@ const journalEntry = (kind: JournalEntry['kind']) =>
 export const diary = journalEntry('日記')
 
 export const weeklyReview = journalEntry('週報')
+
+export const digest = forOwner(
+  (request, env) =>
+    option(toDigestId(lastPart(request)))
+      .andThen((id) => findDigest(env.DB, id))
+      .andThen((found) => ({ body: digestPage(found), status: 200 }))
+      .orElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })).value,
+)
