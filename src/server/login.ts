@@ -83,11 +83,7 @@ export const callback = (request: Request, env: Env): Promise<Response> =>
     .asyncAndThen(checkOwner(request, env))
     .match({
       ok: (backTo) => welcome(env, backTo),
-      startedElsewhere: () =>
-        refuse(
-          400,
-          '時間が過ぎたか、別のブラウザで始めたログインです。はじめからやり直してください。',
-        ),
+      startedElsewhere: () => refuse(400, '時間切れか、別のブラウザです。やり直してください。'),
       cancelled: () => refuse(400, 'ログインをやめました。'),
       notOwner: () => refuse(403, 'このアカウントでは、使えません。'),
     })
