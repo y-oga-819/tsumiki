@@ -44,7 +44,7 @@ const finished: Book = {
   ],
 }
 
-test('買った回、買った日、紙か電子かを出し、本の紹介へのリンクを付ける', () => {
+test('買った所、買った日、紙か電子かを出し、本の紹介へのリンクを付ける', () => {
   // Act
   const page = bookPage(finished).html
 
