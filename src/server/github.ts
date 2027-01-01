@@ -4,18 +4,21 @@ type App = { id: string; secret: string; callback: string }
 
 const sha256 = (text: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
 
-export const loginUrl = async (app: App, state: string, verifier: string) =>
-  `https://github.com/login/oauth/authorize?${new URLSearchParams({
-    client_id: app.id,
-    redirect_uri: app.callback,
-    state,
-    code_challenge: new Uint8Array(await sha256(verifier)).toBase64({
-      alphabet: 'base64url',
-      omitPadding: true,
-    }),
-    code_challenge_method: 'S256',
-    allow_signup: 'false',
-  })}`
+export const loginUrl = (app: App, state: string, verifier: string) =>
+  sha256(verifier).then(
+    (hash) =>
+      `https://github.com/login/oauth/authorize?${new URLSearchParams({
+        client_id: app.id,
+        redirect_uri: app.callback,
+        state,
+        code_challenge: new Uint8Array(hash).toBase64({
+          alphabet: 'base64url',
+          omitPadding: true,
+        }),
+        code_challenge_method: 'S256',
+        allow_signup: 'false',
+      })}`,
+  )
 
 const tokenFor = (app: App, code: string, verifier: string) =>
   fetch('https://github.com/login/oauth/access_token', {
