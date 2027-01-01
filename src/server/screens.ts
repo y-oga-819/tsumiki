@@ -4,9 +4,10 @@ import { html, type Html } from '../html'
 import { option } from '../option'
 import { articleList } from '../view/article-list'
 import { articlePage } from '../view/article-page'
+import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
 import { ALL, findArticle, listArticles } from './articles'
-import { findJournalEntry } from './journal'
+import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
@@ -49,7 +50,7 @@ const forOwner =
       owner ? open(request, env).then(show(env)) : sendToGitHub(request, env),
     )
 
-// 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る
+// 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る。日記は、およそ3か月分になる
 const LIMIT = 100
 
 const list = (state: 'あとで読む' | '読んだ') =>
@@ -72,6 +73,10 @@ export const article = forOwner(
     findArticle(env.DB, lastPart(request))
       .andThen((found) => ({ body: articlePage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>この記事はありません。</p>`, status: 404 })).value,
+)
+
+export const journal = forOwner((_, env) =>
+  listJournal(env.DB, ALL, LIMIT).then((found) => ({ body: journalList(found), status: 200 })),
 )
 
 const journalEntry = (kind: JournalEntry['kind']) =>

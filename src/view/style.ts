@@ -38,24 +38,26 @@ body:has(.tabs) { background: var(--table); padding: .5rem .75rem 4rem; }
 body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 /* 画面には出さず、読み上げにだけ使う */
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-.articles { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-.articles li { position: relative; padding: .625rem .875rem .75rem; background: var(--card); border-radius: 12px; }
-.articles h2 { font-size: 1rem; line-height: 1.4; margin: .25rem 0 0; }
-.articles .summary { font-size: .875rem; line-height: 1.5; color: var(--quiet); margin: .125rem 0 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.cards li { position: relative; padding: .625rem .875rem .75rem; background: var(--card); border-radius: 12px; }
+.cards h2 { font-size: 1rem; line-height: 1.4; margin: .25rem 0 0; }
+.cards .summary { font-size: .875rem; line-height: 1.5; color: var(--quiet); margin: .125rem 0 0; }
 /* 長い題名と概要は、2行で切る */
-.articles :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.articles .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
+.cards :is(h2, .summary) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cards .details { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; line-height: 1.5; white-space: nowrap; }
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rating { margin-left: auto; font-weight: 600; color: var(--text); }
-.genre { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }
+:is(.genre, .kind) { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }
 .genre[data-label='仕事'] { color: light-dark(#1d4b8a, #a9cbf7); background: light-dark(#dbe8fb, #1f3a5c); }
 .genre[data-label='開発'] { color: light-dark(#17603c, #9adbb5); background: light-dark(#d5efdf, #1b4030); }
 .genre[data-label='ゲーム'] { color: light-dark(#5b35a0, #cdb6f5); background: light-dark(#e8defa, #3b2c5c); }
 .genre[data-label='家族'] { color: light-dark(#8f4309, #f5bd92); background: light-dark(#fde3cf, #55311a); }
 .genre[data-label='学習'] { color: light-dark(#6e5600, #ecd57e); background: light-dark(#fbedb8, #4a3e12); }
+.kind[data-label='日記'] { color: light-dark(#4a4a50, #c8c8ce); background: light-dark(#e9e9ec, #38383d); }
+.kind[data-label='週報'] { color: light-dark(#8a2457, #f3adcb); background: light-dark(#fbdcea, #54213a); }
 /* カードのどこを押しても開く */
-.articles a { color: inherit; text-decoration: none; }
-.articles a::after { content: ''; position: absolute; inset: 0; }
+.cards a { color: inherit; text-decoration: none; }
+.cards a::after { content: ''; position: absolute; inset: 0; }
 .details { font-size: .8125rem; color: var(--quiet); }
 a { color: var(--link); }
 .back { display: inline-flex; align-items: center; min-height: 44px; }
