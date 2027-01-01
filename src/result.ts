@@ -1,45 +1,100 @@
-type Later<T> = T | Promise<T>
-
-// うまくいけば値を、いかなければ理由を持つ。RustのResultに当たる
-export type Result<T, E> = { ok: true; value: T } | { ok: false; reason: E }
-
-export const ok = <T>(value: T) => ({ ok: true as const, value })
-
-export const fail = <E>(reason: E) => ({ ok: false as const, reason })
-
-// Result を、メソッドでつなぐ。待つ処理も渡せるので、結果は Promise になる
-export type ResultChain<T, E> = {
-  // うまくいっていれば次の関数へ渡し、いかなければ理由をそのまま運ぶ。RustのResultの and_then に当たる
-  andThen: <U>(next: (value: T) => Later<Result<U, E>>) => ResultChain<U, E>
-  // つなぎ終えた結果
-  value: Promise<Result<T, E>>
+// 失敗していないあいだだけ進むメソッド。ok と fail のどちらからでもつなげる
+type Steps<T, E extends string> = {
+  // うまくいっていれば、値を作り替える。RustのResultの map に当たる
+  map<U>(change: (value: T) => U): Result<U, E>
+  // 当てはまれば、この理由で止める
+  failIf<const R extends string>(bad: (value: T) => boolean, reason: R): Result<T, E | R>
+  // うまくいっていれば、次の計算へ渡す。いかなければ理由をそのまま運ぶ。RustのResultの and_then に当たる
+  andThen<U, F extends string>(next: (value: T) => Result<U, F>): Result<U, E | F>
+  // うまくいっていれば、次の待つ処理へ渡す。ここから先は AsyncResult になる
+  // andThen と分けるのは、途中で止まったときに、飛ばした関数が待つ処理だったかが分からないから
+  asyncAndThen<U, F extends string>(
+    next: (value: T) => PromiseLike<Result<U, F>>,
+  ): AsyncResult<U, E | F>
 }
 
-const chain = <T, E>(start: Later<Result<T, E>>): ResultChain<T, E> => {
-  const value = Promise.resolve(start)
-  return {
-    andThen: (next) => chain(value.then((done) => (done.ok ? next(done.value) : done))),
-    value,
+// うまくいけば値を、いかなければ理由を持つ。RustのResultに当たる
+export type Result<T, E extends string> = ({ ok: true; value: T } | { ok: false; reason: E }) &
+  Steps<T, E>
+
+// メソッドを値ごとに作らず、class に1つだけ置く。値ごとに作ると、同じ中身でもテストの toEqual で違う値になる
+class Ok<T> implements Steps<T, never> {
+  readonly ok = true
+  constructor(readonly value: T) {}
+
+  map<U>(change: (value: T) => U) {
+    return ok(change(this.value))
+  }
+  failIf<const R extends string>(bad: (value: T) => boolean, reason: R): Result<T, R> {
+    return bad(this.value) ? fail(reason) : ok(this.value)
+  }
+  andThen<U, F extends string>(next: (value: T) => Result<U, F>) {
+    return next(this.value)
+  }
+  asyncAndThen<U, F extends string>(next: (value: T) => PromiseLike<Result<U, F>>) {
+    return AsyncResult.from(next(this.value))
   }
 }
 
-// 待つ所のない計算だけの Result を、メソッドでつなぐ。結果は Promise にならない
-// chain と1つにまとめないのは、途中で止まったときに、飛ばした関数が待つ処理だったかが分からず、Promise で返すかを決められないから
-export type ResultChainSync<T, E> = {
-  // 当てはまれば、この理由で止める。止まったあとの関数は呼ばない
-  refuseIf: <const R>(bad: (value: T) => boolean, reason: R) => ResultChainSync<T, E | R>
-  // うまくいっていれば、値を次の関数に通す。RustのResultの map に当たる
-  map: <U>(next: (value: T) => U) => ResultChainSync<U, E>
-  // つなぎ終えた結果
-  value: Result<T, E>
+class Fail<E extends string> implements Steps<never, E> {
+  readonly ok = false
+  constructor(readonly reason: E) {}
+
+  map() {
+    return fail(this.reason)
+  }
+  failIf() {
+    return fail(this.reason)
+  }
+  andThen() {
+    return fail(this.reason)
+  }
+  asyncAndThen() {
+    return AsyncResult.from(Promise.resolve(fail(this.reason)))
+  }
 }
 
-const chainSync = <T, E = never>(done: Result<T, E>): ResultChainSync<T, E> => ({
-  refuseIf: <const R>(bad: (value: T) => boolean, reason: R) =>
-    chainSync<T, E | R>(done.ok && bad(done.value) ? fail(reason) : done),
-  map: (next) => chainSync(done.ok ? ok(next(done.value)) : done),
-  value: done,
-})
+export const ok = <T>(value: T): Result<T, never> => new Ok(value)
 
-// 型の Result と同じ名前に、つなぎ始める関数を入れる。値を作る ok と fail は、よく使い、型と見間違えないので、短い名前のまま使う
-export const Result = { chain, chainSync }
+export const fail = <const E extends string>(reason: E): Result<never, E> => new Fail(reason)
+
+// あとで届く Result。await すると Result になる。F#の AsyncResult に当たる
+export class AsyncResult<T, E extends string> extends Promise<Result<T, E>> {
+  // then の答えは、ただの Promise にする
+  static override get [Symbol.species]() {
+    return Promise
+  }
+
+  static from<T, E extends string>(later: PromiseLike<Result<T, E>>) {
+    return new AsyncResult<T, E>((resolve) => resolve(later))
+  }
+
+  // うまくいっていれば、次の計算へ渡す。待つ処理を渡すと、型の検査が止める
+  andThen<U, F extends string>(next: (value: T) => Result<U, F>) {
+    return AsyncResult.from<U, E | F>(
+      this.then((done) => (done.ok ? next(done.value) : fail(done.reason))),
+    )
+  }
+  // うまくいっていれば、次の待つ処理へ渡す
+  // もう待ち始めていても andThen と分けるのは、呼ぶ行を見るだけで、次が待つ処理だと分かるようにするため
+  asyncAndThen<U, F extends string>(next: (value: T) => PromiseLike<Result<U, F>>) {
+    return AsyncResult.from<U, E | F>(
+      this.then((done): Result<U, E | F> | PromiseLike<Result<U, E | F>> =>
+        done.ok ? next(done.value) : fail(done.reason),
+      ),
+    )
+  }
+  // うまくいかなければ、ほかのやり方を試す。RustのResultの or_else に当たる
+  orElse<F extends string>(next: (reason: E) => PromiseLike<Result<T, F>>) {
+    return AsyncResult.from<T, F>(
+      this.then((done) => (done.ok ? ok(done.value) : next(done.reason))),
+    )
+  }
+  // うまくいったときと、起こりうる理由の全部を1行ずつ書いて、つなぎ終える。RustやF#の match に当たる
+  // 足りない理由、起こらない理由、打ち間違いは、型の検査が止める
+  match<A, B>(on: { ok: (value: T) => A | PromiseLike<A> } & Record<E, () => B | PromiseLike<B>>) {
+    return this.then((done): A | B | PromiseLike<A | B> =>
+      done.ok ? on.ok(done.value) : on[done.reason](),
+    )
+  }
+}

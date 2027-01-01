@@ -1,7 +1,7 @@
 import type { Article } from './article'
 import { changeText, type TextChange, type TextChangeRefusal } from './change-text'
 import type { DigestId } from './digest-id'
-import { Result } from '../result'
+import type { Result } from '../result'
 
 // 1つのテーマについて、Claudeが整理した文章
 export type Digest = {
@@ -38,6 +38,6 @@ export const changeBody = (
   change: TextChange,
   now: Date,
 ): Result<Digest, TextChangeRefusal> =>
-  Result.chainSync(changeText(digest.body, change)).map((body) =>
+  changeText(digest.body, change).map((body) =>
     body === digest.body ? digest : { ...digest, body, updatedAt: now.toISOString() },
-  ).value
+  )

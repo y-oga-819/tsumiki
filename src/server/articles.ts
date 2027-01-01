@@ -3,7 +3,7 @@ import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '.
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import { normalizeUrl } from '../domain/normalize-url'
-import { fail, ok, Result } from '../result'
+import { AsyncResult, fail, ok } from '../result'
 import { appendThoughts } from './append-thoughts'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
@@ -162,33 +162,46 @@ export const findArticle = (db: D1Database, id: ArticleId): Option<Article | nul
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
   ).andThen(toArticle)
 
-// ガイドの列だけを書く。読んでから書くまでの間に、ほかの作業がガイドを直していたら null
-const saveGuide = (db: D1Database, before: Article, guide: string) =>
-  db
-    .prepare('UPDATE articles SET guide = ?3 WHERE id = ?1 AND guide = ?2')
-    .bind(before.id, before.guide, guide)
-    .run()
-    .then((updated) => (updated.meta.changes === 0 ? null : ok({ ...before, guide })))
+// ガイドの列だけを書く。読んでから書くまでの間に、ほかの作業がガイドを直していたら、書かずに止まる
+const saveGuide = (
+  db: D1Database,
+  before: Article,
+  guide: string,
+): AsyncResult<Article, '先に直されていた'> =>
+  AsyncResult.from(
+    db
+      .prepare('UPDATE articles SET guide = ?3 WHERE id = ?1 AND guide = ?2')
+      .bind(before.id, before.guide, guide)
+      .run()
+      .then((updated) =>
+        updated.meta.changes === 0 ? fail('先に直されていた') : ok({ ...before, guide }),
+      ),
+  )
 
 export type GuideRefusal = '記事がない' | TextChangeRefusal
 
-// 読む前のガイドを1か所だけ直す。書けなければ、もう1度読む所からやり直す
+// 読んだ記事のガイドを直して書く
+const changeGuide = (db: D1Database, change: TextChange) => (found: Article) =>
+  changeText(found.guide, change)
+    // 直した文章を書く
+    .asyncAndThen((guide) =>
+      saveGuide(db, found, guide)
+        // ほかの作業が先に直していたら、もう1度読む所からやり直す
+        // 外側につなぐと、直す所がないときまで、やり直してしまう
+        .orElse(() => editGuide(db, found.id, change)),
+    )
+
+// 読む前のガイドを1か所だけ直す
 export const editGuide = (
   db: D1Database,
   id: ArticleId,
   change: TextChange,
-): Promise<Result<Article, GuideRefusal>> =>
-  Result.chain<Article, GuideRefusal>(
+): AsyncResult<Article, GuideRefusal> =>
+  AsyncResult.from(
     findArticle(db, id)
       .andThen(ok)
-      .orElse(() => fail<GuideRefusal>('記事がない')).value,
-  ).andThen(
-    (found) =>
-      Result.chain<string, GuideRefusal>(changeText(found.guide, change)).andThen(
-        (guide) =>
-          Option.chain(saveGuide(db, found, guide)).orElse(() => editGuide(db, id, change)).value,
-      ).value,
-  ).value
+      .orElse(() => fail('記事がない')).value,
+  ).asyncAndThen(changeGuide(db, change))
 
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 

@@ -1,6 +1,6 @@
 import { type ImageId, toImageId } from '../domain/image-id'
 import { type ImageType, imageTypeOf } from '../domain/image-type'
-import { fail, ok, Result } from '../result'
+import { AsyncResult, fail, ok, type Result } from '../result'
 import { saveImage } from './images'
 import { isSigned, sign } from './signature'
 
@@ -25,20 +25,10 @@ export const uploadUrl = (env: Env, site: string, id: ImageId, now: Date): Promi
   )
 }
 
-// 受け取らない理由ごとに、返す答え
-const REFUSALS = {
-  notPut: { status: 405, text: '画像は、PUTで送ってください。' },
-  notPermitted: { status: 403, text: 'このURLでは送れません。新しいURLを作ってください。' },
-  tooLarge: { status: 413, text: '画像は、10MBまでです。' },
-  notImage: { status: 415, text: '送れるのは、PNG、JPEG、WebPです。' },
-} as const
-
-type Refusal = keyof typeof REFUSALS
-
-const onlyPut = (request: Request): Result<Request, Refusal> =>
+const onlyPut = (request: Request): Result<Request, 'notPut'> =>
   request.method === 'PUT' ? ok(request) : fail('notPut')
 
-const readPermit = (request: Request): Result<Permit, Refusal> => {
+const readPermit = (request: Request): Result<Permit, 'notPermitted'> => {
   // どちらも2回以上使うので、つながずに名前を付けて持つ
   const url = new URL(request.url)
   const id = toImageId(url.pathname.split('/').at(-1) ?? '')
@@ -53,22 +43,24 @@ const readPermit = (request: Request): Result<Permit, Refusal> => {
 
 const notExpired =
   (now: Date) =>
-  (permit: Permit): Result<Permit, Refusal> =>
+  (permit: Permit): Result<Permit, 'notPermitted'> =>
     permit.expiresAt > now.getTime() ? ok(permit) : fail('notPermitted')
 
 const signedBy =
   (env: Env) =>
-  (permit: Permit): Promise<Result<Permit, Refusal>> =>
-    isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
-      valid ? ok(permit) : fail('notPermitted'),
+  (permit: Permit): AsyncResult<Permit, 'notPermitted'> =>
+    AsyncResult.from(
+      isSigned(env, 'upload', statement(permit), permit.signature).then((valid) =>
+        valid ? ok(permit) : fail('notPermitted'),
+      ),
     )
 
-const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, Refusal> =>
+const notTooLarge = (bytes: ArrayBuffer): Result<ArrayBuffer, 'tooLarge'> =>
   bytes.byteLength <= LARGEST ? ok(bytes) : fail('tooLarge')
 
 type Image = { type: ImageType; bytes: ArrayBuffer }
 
-const readImage = (bytes: ArrayBuffer): Result<Image, Refusal> => {
+const readImage = (bytes: ArrayBuffer): Result<Image, 'notImage'> => {
   // 調べるときと、返すときの両方に使うので、名前を付けて持つ
   const type = imageTypeOf(bytes)
   return type === null ? fail('notImage') : ok({ type, bytes })
@@ -76,24 +68,28 @@ const readImage = (bytes: ArrayBuffer): Result<Image, Refusal> => {
 
 const saveAs =
   (env: Env, id: ImageId) =>
-  (image: Image): Promise<Result<ImageId, Refusal>> =>
-    saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id))
+  (image: Image): AsyncResult<ImageId, never> =>
+    AsyncResult.from(saveImage(env.IMAGES, id, image.type, image.bytes).then(() => ok(id)))
 
 const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
-  Result.chain(request.arrayBuffer().then(notTooLarge))
+  AsyncResult.from(request.arrayBuffer().then(notTooLarge))
     // 大きさと種類を確かめて、どちらも通ったらしまう
     .andThen(readImage)
-    .andThen(saveAs(env, permit.id)).value
+    .asyncAndThen(saveAs(env, permit.id))
+
+const refuse = (status: number, text: string) => new Response(text, { status })
 
 // Claudeが送ってきた画像をしまう。中身を読むのは、tsumikiが作ったURLだと分かってから
 export const receiveUpload = (request: Request, env: Env): Promise<Response> =>
-  Result.chain(onlyPut(request))
+  onlyPut(request)
     .andThen(readPermit)
     .andThen(notExpired(new Date()))
-    .andThen(signedBy(env))
-    .andThen(receiveBody(request, env))
-    .value.then((done) =>
-      done.ok
-        ? new Response(`/images/${done.value}`, { status: 201 })
-        : new Response(REFUSALS[done.reason].text, { status: REFUSALS[done.reason].status }),
-    )
+    .asyncAndThen(signedBy(env))
+    .asyncAndThen(receiveBody(request, env))
+    .match({
+      ok: (id) => new Response(`/images/${id}`, { status: 201 }),
+      notPut: () => refuse(405, '画像は、PUTで送ってください。'),
+      notPermitted: () => refuse(403, 'このURLでは送れません。新しいURLを作ってください。'),
+      tooLarge: () => refuse(413, '画像は、10MBまでです。'),
+      notImage: () => refuse(415, '送れるのは、PNG、JPEG、WebPです。'),
+    })
