@@ -15,6 +15,7 @@ import { dayInJapan } from '../domain/day'
 import { option } from '../option'
 import { answer, refuse } from './answer'
 import { addArticle, addThoughts, ALL, findArticle, listArticles, rateArticle } from './articles'
+import { registerBookTools } from './book-tools'
 import { registerDigestTools } from './digest-tools'
 import { registerImageTools } from './image-tools'
 import { registerJournalTools } from './journal-tools'
@@ -214,6 +215,7 @@ const createConnector = (site: string) => {
 
   registerJournalTools(connector, site)
   registerDigestTools(connector, site)
+  registerBookTools(connector, site)
   registerImageTools(connector, site)
 
   return connector
