@@ -1,3 +1,4 @@
+import { none, type Option, some } from '../option'
 import { createUuid, isUuid } from './uuid'
 
 declare const imageId: unique symbol
@@ -8,5 +9,6 @@ export type ImageId = string & { readonly [imageId]: true }
 
 export const newImageId = () => createUuid() as ImageId
 
-// URLや文章から届いた文字が、識別子の形でなければ null。その画像があるかどうかまでは見ない
-export const toImageId = (text: string): ImageId | null => (isUuid(text) ? (text as ImageId) : null)
+// URLや文章から届いた文字が、識別子の形でなければ none。その画像があるかどうかまでは見ない
+export const toImageId = (text: string): Option<ImageId> =>
+  isUuid(text) ? some(text as ImageId) : none

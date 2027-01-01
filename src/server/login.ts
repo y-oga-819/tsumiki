@@ -1,5 +1,5 @@
 import { html } from '../html'
-import { AsyncResult, fail, ok, type Result } from '../result'
+import { type AsyncResult, fail, ok, type Result } from '../result'
 import { cookie, readCookie } from './cookie'
 import { askWhoLoggedIn, loginUrl } from './github'
 import { ownerCookie } from './owner'
@@ -62,11 +62,9 @@ const readReturned =
 const checkOwner =
   (request: Request, env: Env) =>
   (returned: Returned): AsyncResult<string, 'notOwner'> =>
-    AsyncResult.from(
-      askWhoLoggedIn(github(request, env), returned.code, returned.verifier).then((id) =>
-        id === env.OWNER_GITHUB_ID ? ok(returned.backTo) : fail('notOwner'),
-      ),
-    )
+    askWhoLoggedIn(github(request, env), returned.code, returned.verifier)
+      .okOr('notOwner')
+      .andThen((id) => (id === env.OWNER_GITHUB_ID ? ok(returned.backTo) : fail('notOwner')))
 
 // 本人だということをブラウザに覚えさせて、開こうとしていたページへ戻す
 const welcome = (env: Env, backTo: string) =>

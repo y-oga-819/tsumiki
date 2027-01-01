@@ -1,4 +1,4 @@
-import { Option } from '../option'
+import { AsyncOption, none, optionOf, some } from '../option'
 
 type App = { id: string; secret: string; callback: string }
 
@@ -21,27 +21,29 @@ export const loginUrl = (app: App, state: string, verifier: string): Promise<str
   )
 
 const tokenFor = (app: App, code: string, verifier: string) =>
-  fetch('https://github.com/login/oauth/access_token', {
-    method: 'POST',
-    headers: { accept: 'application/json' },
-    body: new URLSearchParams({
-      client_id: app.id,
-      client_secret: app.secret,
-      code,
-      redirect_uri: app.callback,
-      code_verifier: verifier,
-    }),
-  })
-    .then((response) => response.json<{ access_token?: string }>())
-    .then((body) => body.access_token ?? null)
+  AsyncOption.from(
+    fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { accept: 'application/json' },
+      body: new URLSearchParams({
+        client_id: app.id,
+        client_secret: app.secret,
+        code,
+        redirect_uri: app.callback,
+        code_verifier: verifier,
+      }),
+    })
+      .then((response) => response.json<{ access_token?: string }>())
+      .then((body) => optionOf(body.access_token)),
+  )
 
 const accountOf = (token: string) =>
-  Option.chain(
+  AsyncOption.from(
     fetch('https://api.github.com/user', {
       headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
-    }).then((response) => (response.ok ? response.json<{ id: number }>() : null)),
-  ).andThen((user) => String(user.id)).value
+    }).then((response) => (response.ok ? response.json<{ id: number }>().then(some) : none)),
+  ).map((user) => String(user.id))
 
-// GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
-export const askWhoLoggedIn = (app: App, code: string, verifier: string): Promise<string | null> =>
-  Option.chain(tokenFor(app, code, verifier)).andThen(accountOf).value
+// GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ none
+export const askWhoLoggedIn = (app: App, code: string, verifier: string): AsyncOption<string> =>
+  tokenFor(app, code, verifier).asyncAndThen(accountOf)
