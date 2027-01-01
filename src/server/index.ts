@@ -14,9 +14,12 @@ import {
   digests,
   finished,
   finishedBooks,
+  finishedTasks,
   image,
   journal,
   readLater,
+  tasks,
+  tasksOnMac,
   weeklyReview,
   weeklyReviews,
 } from './screens'
@@ -61,6 +64,12 @@ const open = {
         return finishedBooks(request, env)
       case '/digests':
         return digests(request, env)
+      case '/tasks':
+        return tasks(request, env)
+      case '/tasks/mac':
+        return tasksOnMac(request, env)
+      case '/tasks/finished':
+        return finishedTasks(request, env)
       case '/health':
         return new Response('tsumikiは動いています')
       case '/authorize':
