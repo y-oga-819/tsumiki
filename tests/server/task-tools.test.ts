@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import type { Task } from '../../src/domain/task'
 import { newTaskId } from '../../src/domain/task-id'
 import { some } from '../../src/option'
-import { addTask, findTask, listTasks } from '../../src/server/tasks'
+import { addTask, editTaskBody, findTask, listTasks } from '../../src/server/tasks'
 import { callFromClaude, connectAsOwner } from './claude'
 
 // Claudeとしてつなぎ、ツールを1つ呼んで、返事の文字を受け取る
@@ -193,5 +193,57 @@ test.each([
   const text = await call('edit_task', { id: newTaskId(), change })
 
   // Assert
+  expect(text).toContain('"isError":true')
+})
+
+test('Claudeから本文に書き足すと、前の文章は変わらない', async () => {
+  // Arrange
+  const task = { ...madeUpTask('書き足すタスク'), body: '- [ ] 1つ目\n\n## これから' }
+  await addTask(env.DB, task)
+
+  // Act
+  await call('edit_task_body', {
+    id: task.id,
+    before: '- [ ] 1つ目',
+    after: '- [ ] 1つ目\n- [ ] 2つ目',
+  })
+
+  // Assert
+  expect(await findTask(env.DB, task.id)).toEqual(
+    some({ ...task, body: '- [ ] 1つ目\n- [ ] 2つ目\n\n## これから' }),
+  )
+})
+
+test('2つの作業が同時に書き足しても、どちらも残る', async () => {
+  // Arrange
+  const task = { ...madeUpTask('同時に書き足すタスク'), body: '甲\n\n乙' }
+  await addTask(env.DB, task)
+
+  // Act
+  await Promise.all([
+    editTaskBody(env.DB, task.id, { before: '甲', after: '甲、足した分' }),
+    editTaskBody(env.DB, task.id, { before: '乙', after: '乙、足した分' }),
+  ])
+
+  // Assert
+  expect((await findTask(env.DB, task.id)).map((found) => found.body)).toEqual(
+    some('甲、足した分\n\n乙、足した分'),
+  )
+})
+
+test.each([
+  ['本文にない文章', '本文', { before: 'ない文章' }, '本文にありません'],
+  ['2か所にある文章', '同じ、同じ', { before: '同じ' }, '前後の文章も含めて'],
+  ['本文がないタスク', null, { before: '本文' }, '本文にありません'],
+])('%sは、直さずに断る', async (title, body, change, expected) => {
+  // Arrange
+  const task = { ...madeUpTask(title), body }
+  await addTask(env.DB, task)
+
+  // Act
+  const text = await call('edit_task_body', { id: task.id, ...change, after: '直したあと' })
+
+  // Assert
+  expect(text).toContain(expected)
   expect(text).toContain('"isError":true')
 })
