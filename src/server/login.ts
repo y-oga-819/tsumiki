@@ -20,6 +20,7 @@ const redirect = (location: string, cookies: string[]) =>
 
 // GitHubのログインへ送る。戻ってきたら、今開こうとしたページを開き直す
 export const sendToGitHub = async (request: Request, env: Env) => {
+  // cookieとGitHubの両方に同じ値を渡すので、つながずに名前を付けて持つ
   const state = crypto.randomUUID()
   const verifier = crypto.randomUUID() + crypto.randomUUID()
   const url = new URL(request.url)
@@ -48,6 +49,7 @@ const queryOf = (request: Request) => new URL(request.url).searchParams
 
 // このブラウザで始めたログインの続きか
 const findStarted = (request: Request): Result<URLSearchParams, Refusal> => {
+  // どちらも2回使うので、つながずに名前を付けて持つ
   const started = new URLSearchParams(readCookie(request, 'login'))
   const state = started.get('state')
   return state && state === queryOf(request).get('state') ? ok(started) : fail('startedElsewhere')
@@ -70,15 +72,16 @@ const readReturned =
 // ログインしたのは本人か。本人なら、次に開くページを返す
 const checkOwner =
   (request: Request, env: Env) =>
-  async (returned: Returned): Promise<Result<string, Refusal>> =>
-    (await askWhoLoggedIn(github(request, env), returned.code, returned.verifier)) ===
-    env.OWNER_GITHUB_ID
-      ? ok(returned.backTo)
-      : fail('notOwner')
+  (returned: Returned): Promise<Result<string, Refusal>> =>
+    askWhoLoggedIn(github(request, env), returned.code, returned.verifier).then((id) =>
+      id === env.OWNER_GITHUB_ID ? ok(returned.backTo) : fail('notOwner'),
+    )
 
 // 本人だということをブラウザに覚えさせて、開こうとしていたページへ戻す
-const welcome = async (env: Env, backTo: string) =>
-  redirect(backTo, [await ownerCookie(env, new Date()), cookie('login', '', 0)])
+const welcome = (env: Env, backTo: string) =>
+  ownerCookie(env, new Date()).then((session) =>
+    redirect(backTo, [session, cookie('login', '', 0)]),
+  )
 
 const refuse = (refusal: Refusal) => page(REFUSALS[refusal].text, REFUSALS[refusal].status)
 
