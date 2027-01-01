@@ -32,13 +32,17 @@ await scene(
     const icon = await page
       .locator('link[rel="apple-touch-icon"]')
       .evaluateAll((links) => links[0]?.href ?? null)
-    await page.setExtraHTTPHeaders({})
+    // ブラウザの外からcookieなしで読むので、ログインしていない人と同じになる
+    const answer = icon && (await fetch(icon, { redirect: 'manual' }))
+    const picture =
+      answer &&
+      `data:${answer.headers.get('content-type')};base64,${Buffer.from(await answer.arrayBuffer()).toString('base64')}`
     await page.goto('about:blank')
-    await page.setContent(homeScreen(icon), { waitUntil: 'load' })
+    await page.setContent(homeScreen(picture), { waitUntil: 'load' })
     const widths = await page
       .locator('img')
-      .evaluateAll((images) => images.map((i) => i.naturalWidth))
-    console.log('ICON', icon, widths)
+      .evaluateAll((images) => images.map((image) => image.naturalWidth))
+    console.log('ICON', icon, answer?.status, widths)
     if (widths.includes(0)) throw new Error('アイコンを読めません')
     await show('1_ホーム画面の再現')
   },
