@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { none, some } from '../../src/option'
 import { createBook, type NewBook } from '../../src/domain/book'
 import { newBookId } from '../../src/domain/book-id'
 import { addBook, findBook } from '../../src/server/books'
@@ -39,14 +40,16 @@ test('章の感想を書くと、その章だけに入り、本は「読んで�
   const written = await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Assert
-  expect(written).toEqual({ id: book.id, chapter: { ...FIRST, ...notes } })
-  expect(await findBook(env.DB, book.id)).toEqual({
-    ...book,
-    reading: { state: '読んでいる' },
-    chapters: book.chapters.map((chapter, index) =>
-      index === 1 ? { ...chapter, ...notes } : chapter,
-    ),
-  })
+  expect(written).toEqual(some({ id: book.id, chapter: { ...FIRST, ...notes } }))
+  expect(await findBook(env.DB, book.id)).toEqual(
+    some({
+      ...book,
+      reading: { state: '読んでいる' },
+      chapters: book.chapters.map((chapter, index) =>
+        index === 1 ? { ...chapter, ...notes } : chapter,
+      ),
+    }),
+  )
 })
 
 test('感想の空白や改行は、そのまま残す', async () => {
@@ -58,7 +61,7 @@ test('感想の空白や改行は、そのまま残す', async () => {
   const written = await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST, thoughts })
 
   // Assert
-  expect(written?.chapter.thoughts).toBe(thoughts)
+  expect(written).toMatchObject({ value: { chapter: { thoughts } } })
 })
 
 test.each([
@@ -82,7 +85,7 @@ test.each([
   const written = await addChapterThoughts(env.DB, book.id, { ...arrived, chapter: FIRST })
 
   // Assert
-  expect(written).toEqual({ id: book.id, chapter: { ...FIRST, ...expected } })
+  expect(written).toEqual(some({ id: book.id, chapter: { ...FIRST, ...expected } }))
 })
 
 test('同時に届いた感想は、どちらも残る', async () => {
@@ -97,9 +100,9 @@ test('同時に届いた感想は、どちらも残る', async () => {
   )
 
   // Assert
-  const thoughts = (await findBook(env.DB, book.id))?.chapters[1]?.thoughts
-  expect(thoughts).toContain('朝の感想')
-  expect(thoughts).toContain('夜の感想')
+  const thoughts = await findBook(env.DB, book.id).map((found) => found.chapters[1]?.thoughts)
+  expect(thoughts).toEqual(some(expect.stringContaining('朝の感想')))
+  expect(thoughts).toEqual(some(expect.stringContaining('夜の感想')))
 })
 
 test('同じ題名の章が2つあっても、番号の合うほうだけに書く', async () => {
@@ -110,13 +113,10 @@ test('同じ題名の章が2つあっても、番号の合うほうだけに書�
   await addChapterThoughts(env.DB, book.id, { ...notes, chapter: { position: 4, title: 'まとめ' } })
 
   // Assert
-  const found = await findBook(env.DB, book.id)
-  expect(found?.chapters.map((chapter) => chapter.thoughts)).toEqual([
-    null,
-    null,
-    null,
-    '作り物の感想',
-  ])
+  const found = await findBook(env.DB, book.id).map((read) =>
+    read.chapters.map((chapter) => chapter.thoughts),
+  )
+  expect(found).toEqual(some([null, null, null, '作り物の感想']))
 })
 
 test('番号と題名が違う章を指していれば、章にも本にも何も書かない', async () => {
@@ -130,8 +130,8 @@ test('番号と題名が違う章を指していれば、章にも本にも何�
   })
 
   // Assert
-  expect(written).toBeNull()
-  expect(await findBook(env.DB, book.id)).toEqual(book)
+  expect(written).toEqual(none)
+  expect(await findBook(env.DB, book.id)).toEqual(some(book))
 })
 
 test('見送った本でも、章の感想を書くと「読んでいる」に戻る', async () => {
@@ -142,7 +142,9 @@ test('見送った本でも、章の感想を書くと「読んでいる」に�
   await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Assert
-  expect((await findBook(env.DB, book.id))?.reading).toEqual({ state: '読んでいる' })
+  expect(await findBook(env.DB, book.id).map((found) => found.reading)).toEqual(
+    some({ state: '読んでいる' }),
+  )
 })
 
 test('読んだ本の章に感想を足しても、「読んだ」と全体の感想は変わらない', async () => {
@@ -160,7 +162,7 @@ test('読んだ本の章に感想を足しても、「読んだ」と全体の�
   await addChapterThoughts(env.DB, book.id, { ...notes, chapter: FIRST })
 
   // Assert
-  expect((await findBook(env.DB, book.id))?.reading).toEqual(reading)
+  expect(await findBook(env.DB, book.id).map((found) => found.reading)).toEqual(some(reading))
 })
 
 test('要約を書くと、その章の前の要約だけが置き換わり、感想と本の状態は変わらない', async () => {
@@ -176,13 +178,15 @@ test('要約を書くと、その章の前の要約だけが置き換わり、�
   })
 
   // Assert
-  expect(written).toEqual({ id: added.id, chapter: { ...FIRST, summary: '新しい要約' } })
-  expect(await findBook(env.DB, added.id)).toEqual({
-    ...before,
-    chapters: before?.chapters.map((chapter, index) =>
-      index === 1 ? { ...chapter, summary: '新しい要約' } : chapter,
-    ),
-  })
+  expect(written).toEqual(some({ id: added.id, chapter: { ...FIRST, summary: '新しい要約' } }))
+  expect(await findBook(env.DB, added.id)).toEqual(
+    before.map((book) => ({
+      ...book,
+      chapters: book.chapters.map((chapter, index) =>
+        index === 1 ? { ...chapter, summary: '新しい要約' } : chapter,
+      ),
+    })),
+  )
 })
 
 test('番号と題名が違う章を指していれば、要約も書かない', async () => {
@@ -196,6 +200,6 @@ test('番号と題名が違う章を指していれば、要約も書かない',
   })
 
   // Assert
-  expect(written).toBeNull()
-  expect(await findBook(env.DB, book.id)).toEqual(book)
+  expect(written).toEqual(none)
+  expect(await findBook(env.DB, book.id)).toEqual(some(book))
 })

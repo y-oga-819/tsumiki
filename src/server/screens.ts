@@ -146,12 +146,11 @@ export const booksInProgress = booksOf('読んでいる')
 
 export const finishedBooks = booksOf('読んだ')
 
-export const book = pageForOwner(
-  (request, env) =>
-    Option.chain(toBookId(lastPart(request)))
-      .andThen((id) => findBook(env.DB, id))
-      .andThen((found) => ({ body: bookPage(found), status: 200 }))
-      .orElse(() => ({ body: html`<p>この本はありません。</p>`, status: 404 })).value,
+export const book = pageForOwner((request, env) =>
+  toBookId(lastPart(request))
+    .asyncAndThen((id) => findBook(env.DB, id))
+    .map((found) => ({ body: bookPage(found), status: 200 }))
+    .unwrapOrElse(() => ({ body: html`<p>この本はありません。</p>`, status: 404 })),
 )
 
 // 文章の中に出す画像

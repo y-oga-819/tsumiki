@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { type Day, GENRES, RATINGS } from '../domain/article'
 import { type Book, BOOK_FORMATS, BOOK_STATES, createBook, createChapter } from '../domain/book'
 import { newBookId, toBookId } from '../domain/book-id'
-import { Option } from '../option'
 import { answer, refuse } from './answer'
 import { ALL } from './articles'
 import {
@@ -125,12 +124,12 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      Option.chain(toBookId(written.id))
-        .andThen((id) =>
+      toBookId(written.id)
+        .asyncAndThen((id) =>
           addChapters(env.DB, id, written.chapters.map(createChapter), written.contentsFrom),
         )
-        .andThen((result) => answer({ ...result, book: withPage(site)(result.book) }))
-        .orElse(() => refuse(`${written.id} の本はありません`)).value,
+        .map((result) => answer({ ...result, book: withPage(site)(result.book) }))
+        .unwrapOrElse(() => refuse(`${written.id} の本はありません`)),
   )
 
   connector.registerTool(
@@ -149,11 +148,11 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (written) =>
-      Option.chain(toBookId(written.id))
-        .andThen((id) => addBookThoughts(env.DB, id, written))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${written.id} の本はありません`)).value,
+      toBookId(written.id)
+        .asyncAndThen((id) => addBookThoughts(env.DB, id, written))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${written.id} の本はありません`)),
   )
 
   connector.registerTool(
@@ -169,11 +168,11 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toBookId(asked.id))
-        .andThen((id) => rateBook(env.DB, id, asked.rating))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${asked.id} の、読み終えた本はありません`)).value,
+      toBookId(asked.id)
+        .asyncAndThen((id) => rateBook(env.DB, id, asked.rating))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.id} の、読み終えた本はありません`)),
   )
 
   connector.registerTool(
@@ -186,15 +185,15 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toBookId(asked.id))
-        .andThen((id) => changeBookState(env.DB, id, asked.state))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() =>
+      toBookId(asked.id)
+        .asyncAndThen((id) => changeBookState(env.DB, id, asked.state))
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() =>
           refuse(
             `${asked.id} の、まだ読み終えていない本はありません。読んだ本は、ほかの状態に戻せません`,
           ),
-        ).value,
+        ),
   )
 
   connector.registerTool(
@@ -250,15 +249,15 @@ export const registerBookTools = (connector: McpServer, site: string): void => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (asked) =>
-      Option.chain(toBookId(asked.id))
-        .andThen((id) => findBook(env.DB, id))
-        .andThen((book) => ({
+      toBookId(asked.id)
+        .asyncAndThen((id) => findBook(env.DB, id))
+        .map((book) => ({
           ...book,
           // 章に書くときに、どの章かを番号と題名で渡せるようにする
           chapters: book.chapters.map((chapter, index) => ({ position: index + 1, ...chapter })),
         }))
-        .andThen(withPage(site))
-        .andThen(answer)
-        .orElse(() => refuse(`${asked.id} の本はありません`)).value,
+        .map(withPage(site))
+        .map(answer)
+        .unwrapOrElse(() => refuse(`${asked.id} の本はありません`)),
   )
 }
