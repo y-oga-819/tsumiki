@@ -1,6 +1,7 @@
 import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
 import type { BookId } from '../domain/book-id'
 import { Option } from '../option'
+import { appendThoughts } from './append-thoughts'
 import { ALL } from './articles'
 
 // 一覧で見せる本。長いガイド、感想、章は入れない
@@ -155,6 +156,33 @@ export const addChapters = (
           book,
         })).value,
     )
+
+// 読み終えた本の、全体の感想と読了日を書いて「読んだ」にする。null の項目は、前のまま変えない。本がなければ null
+export const addBookThoughts = (
+  db: D1Database,
+  id: BookId,
+  written: Pick<FinishedBook, 'thoughts' | 'readOn'>,
+) =>
+  db
+    .prepare(
+      `UPDATE books SET
+         thoughts = ${appendThoughts('?2')},
+         read_on = coalesce(?3, read_on),
+         state = '読んだ'
+       WHERE id = ?1
+       RETURNING ${LIST_COLUMNS}, thoughts`,
+    )
+    .bind(id, written.thoughts, written.readOn)
+    .first<BookListItem & Pick<FinishedBook, 'thoughts'>>()
+
+// 読んだ本に評価を付ける。本がないか、まだ読み終えていなければ null
+export const rateBook = (db: D1Database, id: BookId, rating: NonNullable<FinishedBook['rating']>) =>
+  db
+    .prepare(
+      `UPDATE books SET rating = ?2 WHERE id = ?1 AND state = '読んだ' RETURNING ${LIST_COLUMNS}`,
+    )
+    .bind(id, rating)
+    .first<BookListItem>()
 
 // 足したのが新しい順に読む。同時に足した本は、買ったのが新しい順に並べる
 export const listBooks = (
