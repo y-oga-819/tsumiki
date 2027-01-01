@@ -13,7 +13,7 @@ const book = {
   rating: '人に勧めたい',
 } as const
 
-test('本のジャンル、買った回、評価、題名を出す', () => {
+test('本のジャンル、買った所、評価、題名を出す', () => {
   // Act
   const list = bookList('すべて', { books: [book], hasMore: false }).html
 
@@ -34,7 +34,7 @@ test('概要がない本には、概要の行を出さない', () => {
 
 test.each([
   ['評価がない本には、状態', { ...book, state: '読んでいる', rating: null }, '>読んでいる</span>'],
-  ['買った回が分からない本には、買った日', { ...book, boughtAt: null }, '<span>2026/11/29</span>'],
+  ['買った所が分からない本には、買った日', { ...book, boughtAt: null }, '<span>2026/11/29</span>'],
 ] as const)('%sを代わりに出す', (_, shown, expected) => {
   // Act
   const list = bookList('すべて', { books: [shown], hasMore: false }).html
