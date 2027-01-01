@@ -132,6 +132,27 @@ export const reopenTask = (db: D1Database, id: TaskId): AsyncOption<TaskListItem
       .then(optionOf),
   ).map(toListItem)
 
+// 直す項目だけを渡す。登録日と終わらせた日は直せない
+// 項目がない(undefined)なら変えず、null なら消す
+export type TaskChange = Partial<Pick<Task, 'title' | 'memo' | 'body' | 'dueOn' | 'needsMac'>>
+
+// SQLの SET に並べる「列 = 値」の1つと、? に入れる値
+type Assignment = { sql: string; values: (string | number | null)[] }
+
+// 渡されなかった列は、今の値のままにする。列の名前には、下の assignmentsOf に書いたものだけを渡す
+const assign = (column: string, value: string | number | null | undefined): Assignment =>
+  value === undefined
+    ? { sql: `${column} = ${column}`, values: [] }
+    : { sql: `${column} = ?`, values: [value] }
+
+const assignmentsOf = (change: TaskChange): Assignment[] => [
+  assign('title', change.title),
+  assign('memo', change.memo),
+  assign('body', change.body),
+  assign('due_on', change.dueOn),
+  assign('needs_mac', change.needsMac === undefined ? undefined : Number(change.needsMac)),
+]
+
 // タスクの題名、メモ、本文、期限、印を書く。同じ題名のタスクがほかに残っていれば、書かずに none
 const saveTask = (db: D1Database, task: Task): AsyncOption<TaskListItem> =>
   AsyncOption.from(
@@ -147,9 +168,6 @@ const saveTask = (db: D1Database, task: Task): AsyncOption<TaskListItem> =>
       .then(optionOf),
   ).map(toListItem)
 
-// 直す項目だけを渡す。登録日と終わらせた日は直せない
-export type TaskChange = Partial<Pick<Task, 'title' | 'memo' | 'body' | 'dueOn' | 'needsMac'>>
-
 // タスクを直す。渡さなかった項目は変わらない
 export const editTask = (
   db: D1Database,
@@ -160,22 +178,26 @@ export const editTask = (
     .okOr('タスクがない')
     .asyncAndThen((found) => saveTask(db, { ...found, ...change }).okOr('同じ題名が残っている'))
 
-// 本文を書く。読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
-// メモは、渡されたときだけ一緒に書く
+// 本文を書く。渡されれば、ほかの項目も一緒に書く
+// 読んでから書くまでの間に、ほかの作業が本文を直していたら、書かずに止まる
 const saveBody = (
   db: D1Database,
   before: Task,
-  body: string,
-  memo: Task['memo'] | undefined,
+  change: TaskChange & Pick<Task, 'body'>,
 ): AsyncResult<Pick<Task, 'id' | 'title'>, '先に直されていた'> =>
   AsyncResult.from(
     db
       .prepare(
-        // ?4 が1なら ?5 を書き、0なら今のメモのままにする
-        // メモは null で消せるので、渡されたかどうかを、値とは別に渡す
-        'UPDATE tasks SET body = ?3, memo = iif(?4, ?5, memo) WHERE id = ?1 AND body = ?2',
+        `UPDATE tasks SET ${assignmentsOf(change)
+          .map((assignment) => assignment.sql)
+          .join(', ')}
+         WHERE id = ? AND body = ?`,
       )
-      .bind(before.id, before.body, body, Number(memo !== undefined), memo ?? null)
+      .bind(
+        ...assignmentsOf(change).flatMap((assignment) => assignment.values),
+        before.id,
+        before.body,
+      )
       .run()
       .then((updated) =>
         updated.meta.changes === 0
@@ -197,7 +219,7 @@ export const editTaskBody = (
     .okOr('タスクがない')
     .asyncAndThen((found) =>
       changeText(found.body ?? '', change).asyncAndThen((body) =>
-        saveBody(db, found, body, change.memo)
+        saveBody(db, found, { body, memo: change.memo })
           // ほかの作業が先に直していたら、もう1度読む所からやり直す
           // 外側につなぐと、直す所がないときまで、やり直してしまう
           .orElse(() => editTaskBody(db, id, change)),
