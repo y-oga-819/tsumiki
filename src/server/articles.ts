@@ -4,6 +4,7 @@ import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import { normalizeUrl } from '../domain/normalize-url'
 import { fail, ok, Result } from '../result'
+import { appendThoughts } from './append-thoughts'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
 export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
@@ -188,18 +189,12 @@ export const editGuide = (
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 
 // 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ null
-// 読んでから書き戻すと、同時に届いたもう1つの感想を消すことがあるので、足す所までデータベースにさせる
 export const addThoughts = (db: D1Database, id: ArticleId, written: NewThoughts, today: Day) =>
   Option.chain(
     db
       .prepare(
         `UPDATE articles SET
-           thoughts = CASE
-             WHEN thoughts IS NULL THEN ?2
-             -- 同じ呼び出しがもう1度届いても、2つにしない
-             WHEN thoughts = ?2 OR substr(thoughts, -length(?2) - 2) = char(10, 10) || ?2 THEN thoughts
-             ELSE thoughts || char(10, 10) || ?2
-           END,
+           thoughts = ${appendThoughts('?2')},
            uses = ?3,
            wants_reread = max(coalesce(wants_reread, 0), ?4),
            read_on = CASE state WHEN '読んだ' THEN read_on ELSE ?5 END,
