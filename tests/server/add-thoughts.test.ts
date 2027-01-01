@@ -1,12 +1,13 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { newArticleId } from '../../src/domain/article-id'
 import { createArticle } from '../../src/domain/article'
 import { addArticle, addThoughts, findArticle, rateArticle } from '../../src/server/articles'
 
 const addUnread = () =>
   addArticle(
     env.DB,
-    createArticle(crypto.randomUUID(), new Date('2026-12-31'), {
+    createArticle(newArticleId(), new Date('2026-12-31'), {
       url: `https://example.com/${crypto.randomUUID()}`,
       title: crypto.randomUUID(),
       genre: null,
@@ -136,7 +137,7 @@ test('まだ読んでいない記事に、評価は付けられない', async ()
 
 test('ない記事に感想を書くと、null を返す', async () => {
   // Act
-  const result = await addThoughts(env.DB, crypto.randomUUID(), written, '2027-01-01').value
+  const result = await addThoughts(env.DB, newArticleId(), written, '2027-01-01').value
 
   // Assert
   expect(result).toBeNull()

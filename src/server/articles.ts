@@ -1,5 +1,6 @@
 import { option, type Option } from '../option'
 import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
+import type { ArticleId } from '../domain/article-id'
 import { normalizeUrl } from '../domain/normalize-url'
 
 // 一覧で見せる記事。長いガイドと感想は入れない
@@ -149,7 +150,7 @@ export const listArticles = (db: D1Database, filter: ArticleFilter, limit: numbe
       hasMore: found.results.length > limit,
     }))
 
-export const findArticle = (db: D1Database, id: string) =>
+export const findArticle = (db: D1Database, id: ArticleId) =>
   option(
     db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
   ).andThen(toArticle)
@@ -158,7 +159,7 @@ export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 
 // 感想を書いて「読んだ」にする。前の感想があれば、消さずに下に足す。記事がなければ null
 // 読んでから書き戻すと、同時に届いたもう1つの感想を消すことがあるので、足す所までデータベースにさせる
-export const addThoughts = (db: D1Database, id: string, written: NewThoughts, today: Day) =>
+export const addThoughts = (db: D1Database, id: ArticleId, written: NewThoughts, today: Day) =>
   option(
     db
       .prepare(
@@ -181,7 +182,11 @@ export const addThoughts = (db: D1Database, id: string, written: NewThoughts, to
   ).andThen(toArticle)
 
 // 読んだ記事に評価を付ける。記事がないか、まだ読んでいなければ null
-export const rateArticle = (db: D1Database, id: string, rating: NonNullable<Finished['rating']>) =>
+export const rateArticle = (
+  db: D1Database,
+  id: ArticleId,
+  rating: NonNullable<Finished['rating']>,
+) =>
   option(
     db
       .prepare(

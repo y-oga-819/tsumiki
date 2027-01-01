@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { newArticleId } from '../../src/domain/article-id'
 import { createArticle } from '../../src/domain/article'
 import { addArticle } from '../../src/server/articles'
 import { addJournalEntry } from '../../src/server/journal'
@@ -67,7 +68,7 @@ test.each([
   // Arrange
   await addArticle(
     env.DB,
-    createArticle(crypto.randomUUID(), new Date(), {
+    createArticle(newArticleId(), new Date(), {
       url: 'https://example.com/posts/on-screen',
       title: '画面に出す記事',
       genre: null,
@@ -88,7 +89,7 @@ test.each([
 
 test('一覧の記事を開くと、ガイドを読める', async () => {
   // Arrange
-  const article = createArticle(crypto.randomUUID(), new Date(), {
+  const article = createArticle(newArticleId(), new Date(), {
     url: 'https://example.com/posts/to-open',
     title: '開く記事',
     genre: null,

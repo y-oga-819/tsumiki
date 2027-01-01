@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
+import { newArticleId } from '../../src/domain/article-id'
 import { addArticle } from '../../src/server/articles'
 import { createArticle } from '../../src/domain/article'
 import { callFromClaude, connectAsOwner } from './claude'
@@ -100,7 +101,7 @@ test('足した記事を、一覧と識別子のどちらからも読める', as
   const tokens = await connectAsOwner()
   const added = await addArticle(
     env.DB,
-    createArticle(crypto.randomUUID(), new Date(), {
+    createArticle(newArticleId(), new Date(), {
       ...article,
       genre: '学習',
       foundBy: 'Claude',
@@ -127,7 +128,7 @@ test('足した記事を、一覧と識別子のどちらからも読める', as
 test('一覧の記事に、画面で開くURLを付ける', async () => {
   // Arrange
   const tokens = await connectAsOwner()
-  const id = crypto.randomUUID()
+  const id = newArticleId()
   await addArticle(
     env.DB,
     createArticle(id, new Date(), {
@@ -151,7 +152,7 @@ test('一覧の記事に、画面で開くURLを付ける', async () => {
 test('ない識別子を読むと、ないと答える', async () => {
   // Arrange
   const tokens = await connectAsOwner()
-  const id = crypto.randomUUID()
+  const id = newArticleId()
 
   // Act
   const response = await callFromClaude(tokens.access_token, 'tools/call', {
@@ -166,7 +167,7 @@ test('ない識別子を読むと、ないと答える', async () => {
 test('Claudeから感想を書いて評価を付けると、読んだ記事として読める', async () => {
   // Arrange
   const tokens = await connectAsOwner()
-  const id = crypto.randomUUID()
+  const id = newArticleId()
   await addArticle(
     env.DB,
     createArticle(id, new Date(), {
