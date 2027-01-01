@@ -83,7 +83,7 @@ const createConnector = () => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (asked) => {
-      const article = await findArticle(env.DB, asked.id)
+      const article = await findArticle(env.DB, asked.id).value
       return article
         ? answer(article)
         : { ...answer({ error: `${asked.id} の記事はありません` }), isError: true }

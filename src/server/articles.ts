@@ -1,4 +1,4 @@
-import { andThen, orElse } from '../option'
+import { option, type Option } from '../option'
 import type { Article, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
 import { normalizeUrl } from '../domain/normalize-url'
 
@@ -62,23 +62,22 @@ const findSameArticle = (
   db: D1Database,
   article: Article,
   allowSameTitle: boolean,
-): Promise<AddResult | null> =>
-  db
-    .prepare(
-      `SELECT ${COLUMNS} FROM articles
+): Option<AddResult | null> =>
+  option(
+    db
+      .prepare(
+        `SELECT ${COLUMNS} FROM articles
        WHERE normalized_url = ?1 OR (title = ?2 COLLATE NOCASE AND NOT ?3)
        ORDER BY normalized_url = ?1 DESC
        LIMIT 1`,
-    )
-    .bind(normalizeUrl(article.url), article.title, allowSameTitle ? 1 : 0)
-    .first<ArticleRow>()
-    .then(
-      andThen((row) => ({
-        added: false,
-        because: row.normalizedUrl === normalizeUrl(article.url) ? '同じURL' : '同じ題名',
-        article: toArticle(row),
-      })),
-    )
+      )
+      .bind(normalizeUrl(article.url), article.title, allowSameTitle ? 1 : 0)
+      .first<ArticleRow>(),
+  ).andThen((row) => ({
+    added: false,
+    because: row.normalizedUrl === normalizeUrl(article.url) ? '同じURL' : '同じ題名',
+    article: toArticle(row),
+  }))
 
 // 探してから足すまでの間に、ほかの作業が同じURLを足していたら null
 const insertArticle = (db: D1Database, article: Article): Promise<AddResult | null> =>
@@ -112,8 +111,8 @@ export const addArticle = (
   allowSameTitle = false,
 ): Promise<AddResult> =>
   findSameArticle(db, article, allowSameTitle)
-    .then(orElse(() => insertArticle(db, article)))
-    .then(orElse(() => addArticle(db, article, allowSameTitle)))
+    .orElse(() => insertArticle(db, article))
+    .orElse(() => addArticle(db, article, allowSameTitle)).value
 
 export const ALL = 'すべて'
 
@@ -151,8 +150,6 @@ export const listArticles = (db: D1Database, filter: ArticleFilter, limit: numbe
     }))
 
 export const findArticle = (db: D1Database, id: string) =>
-  db
-    .prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`)
-    .bind(id)
-    .first<ArticleRow>()
-    .then(andThen(toArticle))
+  option(
+    db.prepare(`SELECT ${COLUMNS} FROM articles WHERE id = ?`).bind(id).first<ArticleRow>(),
+  ).andThen(toArticle)

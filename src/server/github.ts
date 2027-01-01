@@ -1,4 +1,4 @@
-import { andThen } from '../option'
+import { option } from '../option'
 
 type App = { id: string; secret: string; callback: string }
 
@@ -33,12 +33,12 @@ const tokenFor = (app: App, code: string, verifier: string) =>
     .then((body) => body.access_token ?? null)
 
 const accountOf = (token: string) =>
-  fetch('https://api.github.com/user', {
-    headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
-  })
-    .then((response) => (response.ok ? response.json<{ id: number }>() : null))
-    .then(andThen((user) => String(user.id)))
+  option(
+    fetch('https://api.github.com/user', {
+      headers: { authorization: `Bearer ${token}`, 'user-agent': 'tsumiki' },
+    }).then((response) => (response.ok ? response.json<{ id: number }>() : null)),
+  ).andThen((user) => String(user.id)).value
 
 // GitHubから戻ってきた人の、アカウントの番号を聞く。確かめられなければ null
 export const askWhoLoggedIn = (app: App, code: string, verifier: string) =>
-  tokenFor(app, code, verifier).then(andThen(accountOf))
+  option(tokenFor(app, code, verifier)).andThen(accountOf).value
