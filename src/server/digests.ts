@@ -1,4 +1,5 @@
-import { changeBody, type BodyChange, type Digest } from '../domain/digest'
+import type { TextChange, TextChangeRefusal } from '../domain/change-text'
+import { changeBody, type Digest } from '../domain/digest'
 import type { DigestId } from '../domain/digest-id'
 import { option } from '../option'
 import { fail, ok, result, type Result } from '../result'
@@ -75,13 +76,13 @@ const saveBody = (db: D1Database, before: Digest, changed: Digest) =>
     .run()
     .then((updated) => (updated.meta.changes === 0 ? null : ok(changed)))
 
-export type EditRefusal = 'まとめがない' | '直す所がない' | '直す所が2つ以上ある'
+export type EditRefusal = 'まとめがない' | TextChangeRefusal
 
 // まとめの本文を1か所だけ直す。書けなければ、もう1度読む所からやり直す
 export const editDigest = (
   db: D1Database,
   id: DigestId,
-  change: BodyChange,
+  change: TextChange,
   now: Date,
 ): Promise<Result<Digest, EditRefusal>> =>
   result<Digest, EditRefusal>(

@@ -7,6 +7,7 @@ import { newDigestId, toDigestId } from '../domain/digest-id'
 import { option } from '../option'
 import { answer, refuse } from './answer'
 import { addDigest, editDigest, findDigest, listDigests, type EditRefusal } from './digests'
+import { changeRefusals, TEXT_CHANGE } from './text-change'
 
 const TEXT = z.string().trim().min(1)
 
@@ -35,12 +36,9 @@ const withPage =
     ...digest,
   })
 
-// 直せなかったときに、次に何をすればよいかをClaudeに伝える
 const EDIT_REFUSALS: Record<EditRefusal, string> = {
   まとめがない: 'この id のまとめはありません',
-  直す所がない: 'before が本文にありません。read_digest で今の本文を読み、そのまま写してください',
-  直す所が2つ以上ある:
-    'before が本文に2か所以上あります。前後の文章も含めて、1か所に決めてください',
+  ...changeRefusals('本文', 'read_digest'),
 }
 
 // まとめを読み書きするツールを、コネクタに足す
@@ -86,19 +84,7 @@ export const registerDigestTools = (connector: McpServer, site: string) => {
       title: 'まとめの一部を直す',
       description:
         'まとめの本文の1か所を、before から after に置き換える。ほかの所は一字も変わらない。先に read_digest で今の本文を読む。書き足すときは、すぐ上の文章を before に、その文章と足す文章をつなげたものを after に入れる。題名と概要は直せない。',
-      inputSchema: z.object({
-        id: DIGEST_ID,
-        before: z
-          .string()
-          .regex(/\S/)
-          .describe('今の本文から写した文章。本文の中で1か所に決まる長さにする'),
-        after: z
-          .string()
-          .regex(/\S/)
-          .describe(
-            '置き換えたあとの文章。消すときは、消す文章の前後も before に入れ、残す文章だけを渡す',
-          ),
-      }),
+      inputSchema: z.object({ id: DIGEST_ID, ...TEXT_CHANGE }),
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     (asked) =>

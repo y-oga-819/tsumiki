@@ -1,6 +1,7 @@
 import type { Article } from './article'
+import { changeText, type TextChange, type TextChangeRefusal } from './change-text'
 import type { DigestId } from './digest-id'
-import { fail, ok, type Result } from '../result'
+import { ok, type Result } from '../result'
 
 // 1つのテーマについて、Claudeが整理した文章
 export type Digest = {
@@ -31,20 +32,15 @@ export const createDigest = (
   updatedAt: now.toISOString(),
 })
 
-// 本文の before を after に置き換える。書き足すときも、すぐ上の文章を before に入れる
-export type BodyChange = { before: string; after: string }
-
-// まとめの本文を1か所だけ直す。どこを直すのか1つに決まらなければ、直さずに理由を返す
+// まとめの本文を1か所だけ直す。本文が変わったときだけ、直した日時を新しくする
 export const changeBody = (
   digest: Digest,
-  change: BodyChange,
+  change: TextChange,
   now: Date,
-): Result<Digest, '直す所がない' | '直す所が2つ以上ある'> => {
-  // before で切り分ける。2つに分かれたら、before は1か所だけにある
-  const pieces = digest.body.split(change.before)
-  if (pieces.length === 1) return fail('直す所がない')
-  if (pieces.length > 2) return fail('直す所が2つ以上ある')
-  // 書き足したあとに、同じ呼び出しがもう1度届いたとき。before はまだあるので、止めないと2回書き足す
-  if (change.after.includes(change.before) && digest.body.includes(change.after)) return ok(digest)
-  return ok({ ...digest, body: pieces.join(change.after), updatedAt: now.toISOString() })
+): Result<Digest, TextChangeRefusal> => {
+  const body = changeText(digest.body, change)
+  // src/result.ts の result は待つ処理をつなぐもので、ここは計算だけなので、つながない
+  if (!body.ok) return body
+  if (body.value === digest.body) return ok(digest)
+  return ok({ ...digest, body: body.value, updatedAt: now.toISOString() })
 }
