@@ -1,58 +1,93 @@
 import { expect, test, vi } from 'vitest'
-import { Option } from '../src/option'
+import { AsyncOption, none, type Option, optionOf, some } from '../src/option'
+import { fail, ok } from '../src/result'
+
+const half = (value: number) => (value % 2 === 0 ? some(value / 2) : none)
 
 test.each([
-  ['値があれば、次の関数へ渡す', 2, 4],
-  ['nullなら、nullのまま返す', null, null],
-  ['0は、値があるとみなす', 0, 0],
-])('andThen: %s', async (_, start, expected) => {
-  // Act
-  const doubled = await Option.chain(start).andThen((value) => value * 2).value
-
-  // Assert
-  expect(doubled).toBe(expected)
+  ['null', null, none],
+  ['undefined', undefined, none],
+  ['0', 0, some(0)],
+  ['空の文字', '', some('')],
+])('optionOf: %s を受け取る', (_, found, expected) => {
+  // Act & Assert
+  expect(optionOf<number | string>(found)).toEqual(expected)
 })
 
 test.each([
-  ['nullなら、次の関数の結果を返す', null, 1],
-  ['値があれば、その値を返す', 2, 2],
-  ['0は、値があるとみなす', 0, 0],
-])('orElse: %s', async (_, start, expected) => {
+  ['値があれば、次の関数へ渡す', some(4), some(2)],
+  ['次の関数が none を返したら、none になる', some(3), none],
+  ['none なら、none のまま運ぶ', none, none],
+])('andThen: %s', async (_, start: Option<number>, expected) => {
   // Act
-  const found = await Option.chain(start).orElse(() => 1).value
+  const halved = await AsyncOption.from(Promise.resolve(start)).andThen(half)
 
   // Assert
-  expect(found).toBe(expected)
+  expect(halved).toEqual(expected)
 })
 
-test('andThen: nullなら、次の関数を呼ばない', async () => {
+test('none なら、次の関数を呼ばない', async () => {
   // Arrange
-  const next = vi.fn(() => 1)
+  const next = vi.fn(() => some(1))
+  const later = vi.fn(() => Promise.resolve(some(1)))
 
   // Act
-  await Option.chain<number | null>(null).andThen(next).value
+  none.map(next)
+  await none.asyncAndThen(later).andThen(next).asyncAndThen(later).map(next)
 
   // Assert
   expect(next).not.toHaveBeenCalled()
+  expect(later).not.toHaveBeenCalled()
 })
 
-test('orElse: 値があれば、次の関数を呼ばない', async () => {
+test('待たない所から始めても、待つ処理へつなげる', async () => {
+  // Act
+  const found = await some(2)
+    .asyncAndThen((value) => Promise.resolve(some(value + 1)))
+    .asyncAndThen((value) => Promise.resolve(some(value * 2)))
+    .map((value) => value + 1)
+
+  // Assert
+  expect(found).toEqual(some(7))
+})
+
+test.each([
+  ['値があれば、その値を返す', some(2), 2],
+  ['0は、値があるとみなす', some(0), 0],
+  ['none なら、次に探したものを返す', none, 1],
+])('orElse: %s', async (_, start: Option<number>, expected) => {
+  // Act
+  const found = await AsyncOption.from(Promise.resolve(start)).orElse(() =>
+    Promise.resolve(some(1)),
+  )
+
+  // Assert
+  expect(found).toEqual(some(expected))
+})
+
+test.each([
+  ['値があれば、その値で終える', some(2), 2],
+  ['none なら、次の関数の答えで終える', none, 'ない'],
+])('unwrapOrElse: %s', async (_, start: Option<number>, expected) => {
+  // Act
+  const shown = await AsyncOption.from(Promise.resolve(start)).unwrapOrElse(() => 'ない')
+
+  // Assert
+  expect(shown).toBe(expected)
+})
+
+test('okOr: 値があれば ok、none なら、渡した理由の fail になる', async () => {
   // Arrange
-  const next = vi.fn(() => 1)
+  const starts: Option<number>[] = [some(2), none]
 
   // Act
-  await Option.chain<number | null>(2).orElse(next).value
+  const results = await Promise.all(
+    starts.flatMap((start) => [
+      start.okOr('ない'),
+      AsyncOption.from(Promise.resolve(start)).okOr('ない'),
+    ]),
+  )
 
   // Assert
-  expect(next).not.toHaveBeenCalled()
-})
-
-test('Promiseから始めても、途中の関数がPromiseを返しても、待ってからつなぐ', async () => {
-  // Act
-  const found = await Option.chain(Promise.resolve<number | null>(2))
-    .andThen((value) => Promise.resolve(value === 2 ? null : value))
-    .orElse(() => Promise.resolve(3)).value
-
-  // Assert
-  expect(found).toBe(3)
+  expect(results).toEqual([ok(2), ok(2), fail('ない'), fail('ない')])
 })

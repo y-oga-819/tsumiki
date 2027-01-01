@@ -12,7 +12,7 @@
 | 場所 | 入れるもの |
 |---|---|
 | `src/domain/` | 記事や日記などの形と計算。データベースも画面も知らない。サーバーと画面の両方から使う |
-| `src/option.ts` | 値がないかもしれないものをつなぐ関数 |
+| `src/option.ts` | 値がないかもしれないものの型と、つなぎ方 |
 | `src/result.ts` | うまくいかない理由があるものの型と、つなぎ方 |
 | `src/html.ts` | HTMLを作る関数。埋め込んだ文字は、タグとして働かない形になる |
 | `src/view/` | 画面のHTMLとスタイル。渡された記事を並べるだけで、データベースは知らない |
@@ -44,7 +44,7 @@
 - 順に進む処理は、チェインにする。待った値を次へ渡す所や、途中の `if` で返す所が当たる。つながないほうがよい所は、つながない理由を、コードのその場所にコメントで書く。PRの説明には書かない。
 - 計算と型は、データベースや画面から切り離す。
 - `src/server/` の外へ出す関数には、答えの型を書く。呼ぶ側が、中身を読まずに、何が返るかを分かるようにする。
-- 値がないかもしれないものは `T | null` で表し、`src/option.ts` の `Option.chain(…)` から、`.andThen`(あれば次へ)と `.orElse`(なければ次へ)でつなぎ、最後に `.value` で受け取る。うまくいかない理由によって、あとの動きが変わるものは、`Result` で表す。書き方は、次の「つなぐ部品の使い方」に書いた。
+- 値がないかもしれないものは `Option`、理由があって止まるかもしれないものは `Result` で表す。書き方は、次の「つなぐ部品の使い方」に書いた。
 
 次の5つは、Oxlintが止める(`npm run lint`)。止まったら、決まりを外さずにコードを直す。
 
@@ -56,7 +56,21 @@
 
 ## つなぐ部品の使い方
 
-理由があって止まるかもしれない処理は、`src/result.ts` の型で表し、値からそのままつなぐ。
+ないかもしれない値と、理由があって止まるかもしれない処理は、`src/option.ts` と `src/result.ts` の4つの型で表し、値からそのままつなぐ。
+
+|  | 待たない | データベースや通信を待つ |
+|---|---|---|
+| ないかもしれない | `Option` | `AsyncOption` |
+| 理由で止まるかもしれない | `Result` | `AsyncResult` |
+
+理由によって、あとの動きが変わるなら `Result`、変わらないなら `Option` にする。
+
+```ts
+toDay(text) // Option
+  .asyncAndThen((day) => findJournalEntry(env.DB, '日記', day)) // データベースを待つ。ここから先は AsyncOption
+  .map(journalPage)
+  .unwrapOrElse(() => html`<p>この日記はありません。</p>`)
+```
 
 ```ts
 findStarted(request) // Result
@@ -70,25 +84,23 @@ findStarted(request) // Result
   })
 ```
 
-| 型 | どんなとき |
-|---|---|
-| `Result` | 止まるかもしれない。待たない |
-| `AsyncResult` | 止まるかもしれない。データベースや通信を待つ |
-
-- 作る: `ok(値)` か `fail('理由')`。待つ処理の答えは、`AsyncResult.from(…)` に渡す。
+- 作る: `some(値)` か `none`、`ok(値)` か `fail('理由')`。待つ処理の答えは、`AsyncOption.from(…)` か `AsyncResult.from(…)` に渡す。
+- データベースなどが返す `null` は、受け取った所で `optionOf` に通す。記事や本の項目は、表の列に合わせて `T | null` のままにする。
 
 | したいこと | メソッド | 使える型 |
 |---|---|---|
-| 値を変える | `.map` | `Result` |
+| 値を変える | `.map` | `Option`、`AsyncOption`、`Result` |
 | 当てはまれば、その理由で止める | `.failIf` | `Result` |
-| 次に呼ぶのが、計算 | `.andThen` | 両方 |
-| 次に呼ぶのが、待つ処理 | `.asyncAndThen` | 両方。答えは `AsyncResult` になる |
-| 止まったら、ほかのやり方を試す | `.orElse` | `AsyncResult` |
-| 終える | `.match` | `AsyncResult` |
+| 次に呼ぶのが、計算 | `.andThen` | `AsyncOption`、`Result`、`AsyncResult` |
+| 次に呼ぶのが、待つ処理 | `.asyncAndThen` | 4つとも。答えは、名前に `Async` が付く型になる |
+| ないことを、理由に変える | `.okOr('理由')` | `Option`、`AsyncOption`。答えは `Result` か `AsyncResult` になる |
+| なければ、止まったら、ほかのやり方を試す | `.orElse` | `AsyncOption`、`AsyncResult` |
+| 終える。なければ、この答え | `.unwrapOrElse` | `AsyncOption` |
+| 終える。うまくいったときと、理由ごとの答え | `.match` | `AsyncResult` |
 
 - `.match` には、うまくいったときと、起こりうる理由の全部を、1行ずつ書く。
 - 関数の答えの型には、その関数が返す理由だけを書く。
-- 待つ関数の答えの型は、`Promise<Result<…>>` ではなく `AsyncResult<…>` と書く。
+- 待つ関数の答えの型は、`Promise<Option<…>>` や `Promise<Result<…>>` ではなく、`AsyncOption<…>` や `AsyncResult<…>` と書く。
 - `.asyncAndThen` は「次に呼ぶ処理が待つ」という意味で、その前が待っていたかどうかは表さない。`.andThen` と取り違えると、型の検査が止める。
 - 理由の名前に `ok` は使わない。`.match` の `ok` の行と重なる。
 - TypeScriptにない部品は、使う所が2つ以上できたときに、小さい関数で足す。
