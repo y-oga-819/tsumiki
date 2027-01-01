@@ -69,6 +69,22 @@ test('GitHubがトークンをくれなければ、つなげない', async () =>
   expect(response.status).toBe(403)
 })
 
+test('GitHubの画面で許可しなければ、ログインをやめたと答える', async () => {
+  // Arrange
+  standInForOthers(env.OWNER_GITHUB_ID)
+  const browser = openBrowser()
+  const toGitHub = new URL((await openAuthorize(browser)).headers.get('location') ?? '')
+
+  // Act
+  const response = await browser(
+    `/callback?error=access_denied&state=${toGitHub.searchParams.get('state')}`,
+  )
+
+  // Assert
+  expect(response.status).toBe(400)
+  expect(await response.text()).toContain('ログインをやめました')
+})
+
 test('本人だと分かるまで、KVには何も書かない', async () => {
   // Arrange
   standInForOthers(someoneElse)
