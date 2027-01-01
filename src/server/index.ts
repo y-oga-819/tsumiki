@@ -9,6 +9,7 @@ import {
   digest,
   digests,
   finished,
+  image,
   journal,
   readLater,
   weeklyReview,
@@ -23,6 +24,7 @@ const PAGES = [
   { start: '/journal/daily/', open: diary },
   { start: '/journal/weekly/', open: weeklyReview },
   { start: '/digests/', open: digest },
+  { start: '/images/', open: image },
 ]
 
 // ログインしていない人の呼び出しも届く。記事や感想を返すのは、screens.ts の画面だけにする

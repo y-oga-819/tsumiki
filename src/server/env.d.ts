@@ -7,6 +7,8 @@ declare namespace Cloudflare {
 
   interface Env {
     OAUTH_KV: KVNamespace
+    // 本の要約などの画像を置く場所
+    IMAGES: KVNamespace
     // 記事と感想を置くデータベース
     DB: D1Database
     OAUTH_PROVIDER: import('@cloudflare/workers-oauth-provider').OAuthHelpers

@@ -1,6 +1,7 @@
 import { toArticleId } from '../domain/article-id'
 import { toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
+import { toImageId } from '../domain/image-id'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
 import { option } from '../option'
@@ -12,6 +13,7 @@ import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
 import { ALL, findArticle, listArticles } from './articles'
 import { findDigest, listDigests } from './digests'
+import { findImage } from './images'
 import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
@@ -48,12 +50,16 @@ const show = (env: Env) => (screen: Screen) =>
     ),
   )
 
-// 本人だけが開ける画面にする。ほかの人は、先にGitHubのログインへ送る
-const forOwner =
-  (open: (request: Request, env: Env) => Promise<Screen>) => (request: Request, env: Env) =>
+// 本人だけに返す。ほかの人は、先にGitHubのログインへ送る
+const onlyForOwner =
+  (respond: (request: Request, env: Env) => Promise<Response>) => (request: Request, env: Env) =>
     isOwner(request, env, new Date()).then((owner) =>
-      owner ? open(request, env).then(show(env)) : sendToGitHub(request, env),
+      owner ? respond(request, env) : sendToGitHub(request, env),
     )
+
+// 本人だけが開ける画面にする
+const forOwner = (open: (request: Request, env: Env) => Promise<Screen>) =>
+  onlyForOwner((request, env) => open(request, env).then(show(env)))
 
 // 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る。日記は、およそ3か月分になる
 const LIMIT = 100
@@ -118,4 +124,23 @@ export const digest = forOwner(
       .andThen((id) => findDigest(env.DB, id))
       .andThen((found) => ({ body: digestPage(found), status: 200 }))
       .orElse(() => ({ body: html`<p>このまとめはありません。</p>`, status: 404 })).value,
+)
+
+// 文章の中に出す画像
+export const image = onlyForOwner(
+  (request, env) =>
+    option(toImageId(lastPart(request)))
+      .andThen((id) => findImage(env.IMAGES, id))
+      .andThen(
+        (found) =>
+          new Response(found.bytes, {
+            headers: {
+              'content-type': found.type,
+              // 中身を見て、ほかの種類のファイルとして開き直させない
+              'x-content-type-options': 'nosniff',
+              'cache-control': 'no-store',
+            },
+          }),
+      )
+      .orElse(() => new Response('この画像はありません', { status: 404 })).value,
 )

@@ -1,0 +1,54 @@
+import { env, exports } from 'cloudflare:workers'
+import { expect, test } from 'vitest'
+import { type ImageId, newImageId } from '../../src/domain/image-id'
+import { saveImage } from '../../src/server/images'
+import { ownerCookie } from '../../src/server/owner'
+
+const MADE_UP = new Uint8Array([1, 2, 3])
+
+// 作り物の画像を1枚しまう
+const saved = async () => {
+  const id = newImageId()
+  await saveImage(env.IMAGES, id, 'image/png', MADE_UP.buffer)
+  return id
+}
+
+const open = (id: ImageId, cookie: string) =>
+  exports.default.fetch(
+    new Request(`https://tsumiki.example/images/${id}`, {
+      redirect: 'manual',
+      headers: { cookie },
+    }),
+  )
+
+test('本人が開くと、しまった画像が、そのままの中身と種類で届く', async () => {
+  // Arrange
+  const id = await saved()
+
+  // Act
+  const response = await open(id, await ownerCookie(env, new Date()))
+
+  // Assert
+  expect(response.headers.get('content-type')).toBe('image/png')
+  expect(new Uint8Array(await response.arrayBuffer())).toEqual(MADE_UP)
+})
+
+test('ログインしていない人が開くと、画像を返さずに、GitHubのログインへ送る', async () => {
+  // Arrange
+  const id = await saved()
+
+  // Act
+  const response = await open(id, '')
+
+  // Assert
+  expect(response.status).toBe(302)
+  expect(response.headers.get('location')).toMatch('https://github.com/login/oauth/authorize?')
+})
+
+test('ない画像を開くと、ないと答える', async () => {
+  // Act
+  const response = await open(newImageId(), await ownerCookie(env, new Date()))
+
+  // Assert
+  expect(response.status).toBe(404)
+})
