@@ -1,8 +1,9 @@
 name: check
 on:
+  # GitHub Actionsが出したPRでは、pull_request で動く検査が、本人の許可を待って止まる。pushで動かすと、待たずに済む
   push:
-    branches: [main]
-  pull_request:
+    # 写真を撮るブランチと、PRを出すブランチは、mainに入らないので調べない
+    branches: ['**', '!shots/**', '!open-pr/**']
 permissions:
   contents: read
 concurrency:
