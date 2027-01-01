@@ -3,24 +3,28 @@ import { AsyncResult, fail, ok, type Result } from '../src/result'
 
 test('AsyncResult: うまくいっていれば、値を次の関数へ渡す', async () => {
   // Act
-  const doubled = await AsyncResult.from(Promise.resolve(ok(2))).andThen((value) => ok(value * 2))
+  const calculated = await AsyncResult.from(Promise.resolve(ok(2)))
+    .andThen((value) => ok(value * 2))
+    .asyncAndThen((value) => Promise.resolve(ok(value + 1)))
 
   // Assert
-  expect(doubled).toEqual(ok(4))
+  expect(calculated).toEqual(ok(5))
 })
 
 test('AsyncResult: うまくいかなかったら、次の関数を呼ばずに、理由をそのまま運ぶ', async () => {
   // Arrange
   const next = vi.fn(() => ok(1))
+  const later = vi.fn(() => Promise.resolve(ok(1)))
 
   // Act
-  const stopped = await AsyncResult.from<number, string>(Promise.resolve(fail('やめた'))).andThen(
-    next,
-  )
+  const stopped = await AsyncResult.from<number, string>(Promise.resolve(fail('やめた')))
+    .andThen(next)
+    .asyncAndThen(later)
 
   // Assert
   expect(stopped).toEqual(fail('やめた'))
   expect(next).not.toHaveBeenCalled()
+  expect(later).not.toHaveBeenCalled()
 })
 
 test('Result: 止める理由に当てはまらなければ、値を次の関数へ通す', () => {

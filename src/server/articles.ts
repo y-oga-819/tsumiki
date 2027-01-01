@@ -201,7 +201,7 @@ export const editGuide = (
     findArticle(db, id)
       .andThen(ok)
       .orElse(() => fail('記事がない')).value,
-  ).andThen(changeGuide(db, change))
+  ).asyncAndThen(changeGuide(db, change))
 
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 

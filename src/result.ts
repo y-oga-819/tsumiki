@@ -69,10 +69,19 @@ export class AsyncResult<T, E extends string> extends Promise<Result<T, E>> {
     return new AsyncResult<T, E>((resolve) => resolve(later))
   }
 
-  // うまくいっていれば次へ渡す。次は、計算でも待つ処理でもよい
-  andThen<U, F extends string>(next: (value: T) => Result<U, F> | PromiseLike<Result<U, F>>) {
+  // うまくいっていれば、次の計算へ渡す。待つ処理を渡すと、型の検査が止める
+  andThen<U, F extends string>(next: (value: T) => Result<U, F>) {
     return AsyncResult.from<U, E | F>(
       this.then((done) => (done.ok ? next(done.value) : fail(done.reason))),
+    )
+  }
+  // うまくいっていれば、次の待つ処理へ渡す
+  // もう待ち始めていても andThen と分けるのは、呼ぶ行を見るだけで、次が待つ処理だと分かるようにするため
+  asyncAndThen<U, F extends string>(next: (value: T) => PromiseLike<Result<U, F>>) {
+    return AsyncResult.from<U, E | F>(
+      this.then((done): Result<U, E | F> | PromiseLike<Result<U, E | F>> =>
+        done.ok ? next(done.value) : fail(done.reason),
+      ),
     )
   }
   // うまくいかなければ、ほかのやり方を試す。RustのResultの or_else に当たる

@@ -109,4 +109,4 @@ export const editDigest = (
     findDigest(db, id).then((found): Result<Digest, EditRefusal> =>
       found === null ? fail('まとめがない') : ok(found),
     ),
-  ).andThen(changeAndSave(db, change, now))
+  ).asyncAndThen(changeAndSave(db, change, now))

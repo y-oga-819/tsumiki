@@ -81,14 +81,15 @@ findStarted(request) // Result
 |---|---|---|
 | 値を変える | `.map` | `Result` |
 | 当てはまれば、その理由で止める | `.failIf` | `Result` |
-| 次の計算へ渡す | `.andThen` | 両方 |
-| 次の待つ処理へ渡す | `.asyncAndThen` | `Result`。答えは `AsyncResult` になる |
+| 次に呼ぶのが、計算 | `.andThen` | 両方 |
+| 次に呼ぶのが、待つ処理 | `.asyncAndThen` | 両方。答えは `AsyncResult` になる |
 | 止まったら、ほかのやり方を試す | `.orElse` | `AsyncResult` |
 | 終える | `.match` | `AsyncResult` |
 
 - `.match` には、うまくいったときと、起こりうる理由の全部を、1行ずつ書く。
 - 関数の答えの型には、その関数が返す理由だけを書く。
 - 待つ関数の答えの型は、`Promise<Result<…>>` ではなく `AsyncResult<…>` と書く。
+- `.asyncAndThen` は「次に呼ぶ処理が待つ」という意味で、その前が待っていたかどうかは表さない。`.andThen` と取り違えると、型の検査が止める。
 - 理由の名前に `ok` は使わない。`.match` の `ok` の行と重なる。
 - TypeScriptにない部品は、使う所が2つ以上できたときに、小さい関数で足す。
 

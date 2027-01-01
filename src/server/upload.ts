@@ -75,7 +75,7 @@ const receiveBody = (request: Request, env: Env) => (permit: Permit) =>
   AsyncResult.from(request.arrayBuffer().then(notTooLarge))
     // 大きさと種類を確かめて、どちらも通ったらしまう
     .andThen(readImage)
-    .andThen(saveAs(env, permit.id))
+    .asyncAndThen(saveAs(env, permit.id))
 
 const refuse = (status: number, text: string) => new Response(text, { status })
 
@@ -85,7 +85,7 @@ export const receiveUpload = (request: Request, env: Env): Promise<Response> =>
     .andThen(readPermit)
     .andThen(notExpired(new Date()))
     .asyncAndThen(signedBy(env))
-    .andThen(receiveBody(request, env))
+    .asyncAndThen(receiveBody(request, env))
     .match({
       ok: (id) => new Response(`/images/${id}`, { status: 201 }),
       notPut: () => refuse(405, '画像は、PUTで送ってください。'),
