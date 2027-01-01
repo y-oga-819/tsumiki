@@ -3,6 +3,7 @@ import { toBookId } from '../domain/book-id'
 import { dayInJapan, toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
+import { toTaskId } from '../domain/task-id'
 import type { Day } from '../domain/article'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
@@ -16,6 +17,7 @@ import { digestPage } from '../view/digest-page'
 import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
 import { taskList } from '../view/task-list'
+import { taskPage } from '../view/task-page'
 import { ALL, findArticle, listArticles } from './articles'
 import { findBook, listBooks } from './books'
 import { checkTask } from './check-task'
@@ -25,7 +27,7 @@ import { findJournalEntry, listJournal } from './journal'
 import { sendToGitHub } from './login'
 import { isOwner, ownerCookie } from './owner'
 import { page } from './page'
-import { listTasks, type TaskListItem } from './tasks'
+import { findTask, listTasks, type TaskListItem } from './tasks'
 
 type Env = Cloudflare.Env
 
@@ -205,6 +207,13 @@ export const tasks = tasksOf('すべて')
 export const tasksOnMac = tasksOf('Macが要る')
 
 export const finishedTasks = tasksOf('終わった')
+
+export const task = pageForOwner((request, env) =>
+  toTaskId(lastPart(request))
+    .asyncAndThen((id) => findTask(env.DB, id))
+    .map((found) => ({ body: taskPage(found), status: 200 }))
+    .unwrapOrElse(() => ({ body: html`<p>このタスクはありません。</p>`, status: 404 })),
+)
 
 // 文章の中に出す画像
 export const image = onlyForOwner((request, env) =>

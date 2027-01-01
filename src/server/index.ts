@@ -18,6 +18,7 @@ import {
   image,
   journal,
   readLater,
+  task,
   tasks,
   tasksOnMac,
   weeklyReview,
@@ -34,6 +35,7 @@ const PAGES = [
   { start: '/journal/weekly/', open: weeklyReview },
   { start: '/digests/', open: digest },
   { start: '/books/', open: book },
+  { start: '/tasks/', open: task },
   { start: '/images/', open: image },
   { start: '/uploads/', open: receiveUpload },
 ]

@@ -5,10 +5,11 @@ import { taskList } from '../../src/view/task-list'
 
 const TODAY = '2027-01-02'
 
-const task: Omit<Task, 'body'> = {
+const task: Omit<Task, 'body'> & { hasBody: boolean } = {
   id: newTaskId(),
   title: '作り物の題名',
   memo: null,
+  hasBody: false,
   dueOn: null,
   needsMac: false,
   addedAt: '2026-12-21T00:00:00.000Z',
@@ -82,6 +83,14 @@ test.each([
   expect(list).toContain(expected)
   expect(list).toContain('<a href="/tasks" aria-current="page">タスク</a>')
   expect(list).toMatch(new RegExp(`aria-current="page">${chosen}</a>`))
+})
+
+test('本文があるタスクだけ、題名を押すと開ける', () => {
+  // Act
+  const list = shown({ hasBody: true })
+
+  // Assert
+  expect(list).toContain(`<h2><a href="/tasks/${task.id}">作り物の題名</a></h2>`)
 })
 
 test('残っているタスクには、終わらせるボタンを付ける', () => {

@@ -7,7 +7,7 @@ import { shortDate } from './date'
 import { fromMarkdown } from './markdown'
 
 // 一覧に出す分だけのタスク
-type Item = Omit<Task, 'body'>
+type Item = Omit<Task, 'body'> & { hasBody: boolean }
 
 const daysAgo = (days: number): string => (days === 0 ? '今日' : `${days}日前に`)
 
@@ -41,6 +41,10 @@ const checkButton = (task: Item): Html =>
         aria-label="「${task.title}」を、残っているタスクに戻す"
       ></button>`
 
+// 本文があるものだけ、押すと開く。リンクの色で、本文があると分かるようにする
+const title = (task: Item): Html | string =>
+  task.hasBody ? html`<a href="/tasks/${task.id}">${task.title}</a>` : task.title
+
 const item =
   (today: Day) =>
   (task: Item): Html =>
@@ -51,7 +55,7 @@ const item =
           ${label('kind', task.needsMac ? 'Macが要る' : null)} ${label('date', date(task))}
           <span class="age">${age(task, today)}</span>
         </p>
-        <h2>${task.title}</h2>
+        <h2>${title(task)}</h2>
         ${task.memo && html`<div class="memo">${fromMarkdown(task.memo)}</div>`}
       </div>
     </li>`
