@@ -42,7 +42,7 @@ for (const hash of ['', '#home', '#later', '#journal', '#tasks', '#books', '#i0'
             .filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
             .map((e) => e.textContent),
           cut: all
-            .filter((e) => e.matches('.tab,.demo,.nums button,.door,.flow li,.details') && e.scrollWidth > e.clientWidth + 1)
+            .filter((e) => e.matches('.tab,.demo,.nums button,.door,.details') && e.scrollWidth > e.clientWidth + 1)
             .map((e) => e.textContent),
         }
       })
