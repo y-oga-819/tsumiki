@@ -36,6 +36,6 @@ const shot = (name, path, colorScheme, then = async () => {}) =>
     await show(name)
   })
 
-await shot('1_あとで読む', '/articles/later', 'light')
+await shot('1_あとで読む', '/', 'light')
 await shot('2_すべて', '/articles', 'light')
 await shot('3_すべて_暗い画面', '/articles', 'dark')
