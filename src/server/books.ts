@@ -1,4 +1,11 @@
-import type { Book, BookReading, Chapter, FinishedBook, UnfinishedBook } from '../domain/book'
+import type {
+  Book,
+  BookProgress,
+  BookReading,
+  Chapter,
+  FinishedBook,
+  UnfinishedBook,
+} from '../domain/book'
 import type { BookId } from '../domain/book-id'
 import type { ImageId } from '../domain/image-id'
 import { AsyncOption, none, optionOf, some } from '../option'
@@ -255,3 +262,24 @@ export const listBooks = (
       books: found.results.slice(0, limit),
       hasMore: found.results.length > limit,
     }))
+
+// 足したのが新しい順に、本ごとに、どこまで読んだかを読む
+export const listBookProgress = (
+  db: D1Database,
+  state: BookReading['state'],
+  limit: number,
+): Promise<BookProgress[]> =>
+  db
+    .prepare(
+      // 読み終えた章だけに、読み終えた日(read_on)がある。count は、NULL の行を数えない
+      `SELECT books.id, books.title, books.cover,
+         count(chapters.position) AS chapters, count(chapters.read_on) AS finishedChapters
+       FROM books LEFT JOIN chapters ON chapters.book_id = books.id
+       WHERE books.state = ?1
+       GROUP BY books.id
+       ORDER BY books.added_at DESC, books.bought_on DESC, books.title
+       LIMIT ?2`,
+    )
+    .bind(state, limit)
+    .all<BookProgress>()
+    .then((found) => found.results)
