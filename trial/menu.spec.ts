@@ -42,7 +42,7 @@ for (const hash of ['', '#home', '#all', '#later', '#journal', '#tasks', '#books
             .filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
             .map((e) => e.textContent),
           cut: all
-            .filter((e) => e.matches('.tab,.demo,.thumb button,.next small,.prs small span,.tiles div,.tiles button,.nowrow > *,.line .top,.prs button,.details') && e.scrollWidth > e.clientWidth + 1)
+            .filter((e) => e.matches('.tab,.demo,.thumb button,.nextch small,.prs small span,.tiles div,.tiles button,.nowrow > *,.line .top,.prs button,.details') && e.scrollWidth > e.clientWidth + 1)
             .map((e) => e.textContent),
         }
       })
@@ -200,9 +200,9 @@ test('詳細の「戻る」は、開いた元の画面の、同じ位置に戻�
 
 test('本の詳細: 次に読む章へ動き、要約は閉じていて、目次のない本も開く', async ({ page }) => {
   await open(page, '#b0')
-  await expect(page.locator('.next')).toContainText('第5章')
+  await expect(page.locator('.nextch')).toContainText('第5章')
   await expect(page.locator('.pic').first()).toBeHidden()
-  await page.locator('.next').tap()
+  await page.locator('.nextch').tap()
   await page.waitForTimeout(900)
   await expect(page.locator('#ch4')).toBeInViewport()
   await page.locator('#ch4 summary').tap()
