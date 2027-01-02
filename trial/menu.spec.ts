@@ -54,7 +54,7 @@ test('下のメニューと、ホームの入り口が全部開く', async ({ pa
   for (const tab of ['記事', '本', '日記', 'タスク', 'ホーム']) {
     await page.locator('.tab', { hasText: tab }).tap()
     await expect(page.locator('.tab', { hasText: tab })).toHaveAttribute('aria-current', 'page')
-    await expect(page.locator('#mock .row').first()).toBeVisible()
+    await expect(page.locator('#mock .row, #mock .line').first()).toBeVisible()
   }
   const doors = await page.locator('#mock [data-to]').count()
   for (let i = 0; i < doors; i++) {

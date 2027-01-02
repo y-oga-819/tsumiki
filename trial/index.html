@@ -130,6 +130,7 @@ ol.asks{margin:.25rem 0 0;padding-left:1.5rem}ol.asks li{margin:.5rem 0;line-hei
 .chap{display:flex;gap:.5rem;padding:.5rem 0;border-top:1px solid var(--line);font-size:.9375rem;line-height:1.5}
 .chap span{margin-left:auto;color:var(--quiet);font-size:.8125rem;flex:none}
 
+.flow{padding-right:1.25rem}
 /* 日記と週報の細い行 */
 .slim{background:var(--card);border-radius:12px;margin:.25rem 0 1rem;overflow:hidden}
 .slim button{display:flex;width:100%;align-items:center;gap:.5rem;min-height:44px;padding:.25rem .875rem;text-align:left;font-size:.9375rem;line-height:1.4}
@@ -264,8 +265,11 @@ const articles=()=>{let k=0
   const make=(n,by,state,date,more=()=>({}))=>[...Array(n).keys()].map(i=>{const j=k++, a=WHAT[(j*7)%20], b=HOW[(j*3+Math.floor(j/20))%8]
     return{kind:'article',id:'a'+j,by,state,date:date(i),title:a+b[0],sum:b[1],genre:b[2],site:SITE[j%5],...more(i)}})
   let n=0;const star=()=>{const i=n++,j=i*11%29;return{rating:j<13?'勧めたい':j<26?'よかった':'合わなかった',readOn:back(1+Math.floor(i/2.5))}}
-  return[...make(24,'self','later',i=>back(1+Math.floor(i/2))),...make(38,'claude','later',i=>back(Math.floor(i/3))),
-    ...make(292,'x','later',i=>back(14+Math.floor(i*3.6))),...make(17,'self','done',i=>back(2+Math.floor(i/2)),star),...make(12,'claude','done',i=>back(3+Math.floor(i/2)),star)]
+  // 長い題名が、どう切れるかを見られるようにする
+  const LONG=['小さなアプリを作り直さずに育てるために、最初の1か月で減らしたものと残したもの','3か月続けた家計簿をやめて、月に1度だけ数えることにした話']
+  const long=i=>i===0?{title:LONG[0]}:{}
+  return[...make(24,'self','later',i=>back(1+Math.floor(i/2)),long),...make(38,'claude','later',i=>back(Math.floor(i/3))),
+    ...make(292,'x','later',i=>back(14+Math.floor(i*3.6)),i=>i===140?{title:LONG[1]}:{}),...make(17,'self','done',i=>back(2+Math.floor(i/2)),star),...make(12,'claude','done',i=>back(3+Math.floor(i/2)),star)]
     .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 const bok=(id,title,c,state,genre,sum,at,of)=>({kind:'book',id,title,c,state,genre,sum,at,of})
 const fresh=()=>({A:articles(),
