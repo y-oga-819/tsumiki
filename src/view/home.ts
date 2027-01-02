@@ -134,7 +134,7 @@ const chaptersOf = (book: BookProgress): string => {
 // 書影だけでは何の本か分からないので、題名を、読み上げには必ず渡し、書影がない本では枠の中に書く
 const cover = (book: BookProgress): Html =>
   book.cover === null
-    ? html`<div class="cover">${book.title}</div>`
+    ? html`<div class="cover"><span>${book.title}</span></div>`
     : html`${coverOf(book.cover)}<span class="unseen">${book.title}</span>`
 
 const covers = (books: readonly BookProgress[]): Html =>

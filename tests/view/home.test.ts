@@ -139,5 +139,5 @@ test('書影がない本は、題名を枠の中に出す', () => {
   const page = home({ ...nothing, reading: [{ ...book, cover: null }] }, '2027-01-02').html
 
   // Assert
-  expect(page).toContain('<div class="cover">作り物の本</div>')
+  expect(page).toContain('<div class="cover"><span>作り物の本</span></div>')
 })

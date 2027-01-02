@@ -218,6 +218,8 @@ section > .empty { margin: 0 .25rem .5rem; font-size: .875rem; line-height: 1.5;
 .covers a { display: block; position: relative; width: 78px; font-size: .75rem; line-height: 1.5; text-align: center; color: inherit; text-decoration: none; }
 .covers .cover { display: grid; box-sizing: border-box; width: 78px; height: 110px; object-fit: cover; overflow: hidden; }
 .covers div.cover { padding: .375rem; }
+/* 書影がない本の題名。枠に入るのは6行(30字ほど)なので、長い題名は、頭から出して「…」で切る */
+.covers div.cover > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 /* ホームの、ほかのページへ進む行 */
 .rows { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--card); border-radius: 12px; }
 .rows a { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 1rem; color: inherit; text-decoration: none; }
