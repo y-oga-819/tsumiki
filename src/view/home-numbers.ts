@@ -101,7 +101,7 @@ export const todayCard = (
   return html`<div class="sheet">
     <div class="tiles">
       ${tile('読んだ記事', now.finishedArticles, html`<span>登録 ${now.addedArticles}本</span>`)}
-      ${tile('タスク', now.openTasks, html`<span>終わった ${now.finishedTasks}件</span>`)}
+      ${tile('タスク', now.openTasks, html`<span>完了 ${now.finishedTasks}件</span>`)}
       ${chart(counts, today)}
     </div>
     ${due.map(dueLine(today))}

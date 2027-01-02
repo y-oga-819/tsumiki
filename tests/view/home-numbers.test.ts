@@ -49,9 +49,7 @@ test('今日の数字と、7日のグラフを出す', () => {
   const card = todayCard(counts, [], TODAY)
 
   // Assert
-  expect(textOf(card)).toBe(
-    '読んだ記事 2 登録 3本 タスク 6 終わった 1件 4 0 0 0 0 0 2 読んだ記事 7日',
-  )
+  expect(textOf(card)).toBe('読んだ記事 2 登録 3本 タスク 6 完了 1件 4 0 0 0 0 0 2 読んだ記事 7日')
   expect(card.html).toContain('12月27日は4本、12月28日は0本')
   // いちばん多い日を30pxにし、半分の日は、半分の長さにする
   expect(card.html.match(/height: \d+px/g)?.at(0)).toBe('height: 30px')
