@@ -98,11 +98,13 @@ test.each([
   expect((await response.text()).includes('画面に出す記事')).toBe(expected)
 })
 
-test('ホームには、あとで読む記事の新しい4本だけを出す', async () => {
+test.each([
+  ['最初は、いちばん新しい1本', '', 'ホームの記事二'],
+  ['矢印を押したあとは、次の1本', '?self=1', 'ホームの記事一'],
+])('ホームの読む記事: %s', async (_, search, expected) => {
   // Arrange
-  const titles = ['一', '二', '三', '四', '五', '六'].map((number) => `ホームの記事${number}`)
   await Promise.all(
-    titles.map((title, index) =>
+    ['ホームの記事一', 'ホームの記事二'].map((title, index) =>
       addArticle(
         env.DB,
         // ほかのテストで足した記事より、新しくする
@@ -119,12 +121,12 @@ test('ホームには、あとで読む記事の新しい4本だけを出す', a
   )
 
   // Act
-  const response = await exports.default.fetch('https://tsumiki.example/', {
+  const response = await exports.default.fetch(`https://tsumiki.example/${search}`, {
     headers: { cookie: await ownerCookie(env, new Date()) },
   })
 
   // Assert
-  expect((await response.text()).match(/ホームの記事./g)).toEqual(titles.slice(2).toReversed())
+  expect((await response.text()).match(/ホームの記事./g)).toEqual([expected])
 })
 
 test.each(['/articles/no-such-id', '/digests', '/tasks'])(
