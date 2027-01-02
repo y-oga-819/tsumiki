@@ -21,7 +21,15 @@ export type Article = {
   // Claudeが書く。著者が伝えたいこと、論点、用語
   guide: string
   addedAt: string
+  // 本人がXで紹介したときの投稿。紹介していなければ null
+  xPost: XPost | null
   reading: ReadingState
+}
+
+export type XPost = {
+  postedOn: Day
+  // 投稿に添えた、本人の言葉。一字も変えない。リンクだけの投稿なら null
+  comment: string | null
 }
 
 export type ReadingState = ReadLater | Finished | Skipped
@@ -53,7 +61,7 @@ export type ArticleCount = {
 export const createArticle = (
   id: ArticleId,
   now: Date,
-  written: Omit<Article, 'id' | 'addedAt' | 'reading'>,
+  written: Omit<Article, 'id' | 'addedAt' | 'xPost' | 'reading'>,
 ): Article => ({
   id,
   url: written.url,
@@ -63,5 +71,6 @@ export const createArticle = (
   summary: written.summary,
   guide: written.guide,
   addedAt: now.toISOString(),
+  xPost: null,
   reading: { state: 'あとで読む' },
 })

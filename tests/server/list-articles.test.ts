@@ -21,6 +21,7 @@ const add = (
     summary: '作り物の概要',
     guide: '作り物のガイド',
     addedAt,
+    xPost: null,
     reading: { state },
   })
 

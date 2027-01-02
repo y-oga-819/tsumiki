@@ -15,6 +15,7 @@ const addFinished = (guide: string) =>
     summary: '作り物の概要',
     guide,
     addedAt: '2026-12-31T00:00:00.000Z',
+    xPost: null,
     reading: {
       state: '読んだ',
       // ガイドと同じ文章を入れて、感想まで直さないことを確かめる
