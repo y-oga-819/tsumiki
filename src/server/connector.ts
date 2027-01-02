@@ -29,6 +29,7 @@ import { registerImageTools } from './image-tools'
 import { registerJournalTools } from './journal-tools'
 import { registerTaskTools } from './task-tools'
 import { manyPlacesIn, noPlaceIn, TEXT_CHANGE } from './text-change'
+import { registerXPostTools } from './x-post-tools'
 
 // 記事を入れるときに、Claudeが渡す文章
 const WRITTEN = {
@@ -253,6 +254,7 @@ const createConnector = (site: string): McpServer => {
   registerChapterTools(connector, site)
   registerImageTools(connector, site)
   registerTaskTools(connector)
+  registerXPostTools(connector, site)
 
   return connector
 }

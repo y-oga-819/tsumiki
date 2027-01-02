@@ -1,4 +1,5 @@
 import type { ArticleId } from './article-id'
+import { startOfDayInJapan } from './day'
 
 export const GENRES = ['仕事', '開発', 'ゲーム', '家族', '学習'] as const
 export const STATES = ['あとで読む', '読んだ', '見送り'] as const
@@ -81,5 +82,22 @@ export const createArticle = (
   guide: written.guide,
   addedAt: now.toISOString(),
   xPost: null,
+  reading: { state: 'あとで読む' },
+})
+
+// Xで紹介した記事から作る。投稿した日を登録日にするので、一覧では、そのころに足した記事と並ぶ
+export const createArticleFromX = (
+  id: ArticleId,
+  post: Pick<Article, 'url' | 'title'> & XPost,
+): Article => ({
+  id,
+  url: post.url,
+  title: post.title,
+  genre: null,
+  foundBy: '自分',
+  summary: null,
+  guide: null,
+  addedAt: startOfDayInJapan(post.postedOn),
+  xPost: { postedOn: post.postedOn, comment: post.comment },
   reading: { state: 'あとで読む' },
 })
