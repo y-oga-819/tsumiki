@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers'
 import { beforeAll, expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
-import { addArticle, ALL, listArticles } from '../../src/server/articles'
+import { addArticle, ALL, countArticles, listArticles } from '../../src/server/articles'
 
 const everything = { state: ALL, genre: ALL, foundBy: ALL } as const
 
@@ -53,4 +53,18 @@ test.each([
   // Assert
   expect(found.articles).toHaveLength(limit)
   expect(found.hasMore).toBe(hasMore)
+})
+
+test('見つけた人、状態、評価が同じ記事ごとに、本数を数える', async () => {
+  // Act
+  const counts = await countArticles(env.DB)
+
+  // Assert
+  expect(new Set(counts)).toEqual(
+    new Set([
+      { foundBy: '自分', state: 'あとで読む', rating: null, count: 1 },
+      { foundBy: 'Claude', state: 'あとで読む', rating: null, count: 1 },
+      { foundBy: 'Claude', state: '見送り', rating: null, count: 1 },
+    ]),
+  )
 })

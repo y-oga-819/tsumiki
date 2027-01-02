@@ -13,6 +13,7 @@ test('あとで読む記事と、「まとめ」へのリンクを出す', () =>
       title: '作り物の記事',
       url: 'https://example.com/posts/1',
       genre: null,
+      foundBy: '自分',
       summary: '作り物の概要',
       addedAt: '2027-01-01T00:00:00.000Z',
       state: 'あとで読む',

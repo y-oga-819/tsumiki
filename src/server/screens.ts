@@ -21,7 +21,7 @@ import { journalPage } from '../view/journal-page'
 import { menu } from '../view/menu'
 import { taskList } from '../view/task-list'
 import { taskPage } from '../view/task-page'
-import { ALL, findArticle, listArticles } from './articles'
+import { ALL, countArticles, findArticle, listArticles } from './articles'
 import { findBook, listBooks } from './books'
 import { checkBody } from './check-body'
 import { checkTask, onlyFromTsumiki } from './check-task'
@@ -108,10 +108,10 @@ const shownIn = (request: Request): number =>
 
 const articlesOf = (state: 'あとで読む' | '読んだ' | typeof ALL): OpenPage =>
   pageForOwner((request, env) =>
-    listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, shownIn(request)).then((found) => ({
-      body: articleList(state, found),
-      status: 200,
-    })),
+    Promise.all([
+      listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, shownIn(request)),
+      countArticles(env.DB),
+    ]).then(([found, counts]) => ({ body: articleList(state, found, counts), status: 200 })),
   )
 
 export const articles = articlesOf(ALL)

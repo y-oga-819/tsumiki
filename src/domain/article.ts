@@ -41,6 +41,14 @@ export type Finished = {
   wantsReread: boolean
 }
 
+// 見つけた人、状態、評価の組ごとの、記事の本数
+export type ArticleCount = {
+  foundBy: Article['foundBy']
+  state: ReadingState['state']
+  rating: Finished['rating']
+  count: number
+}
+
 // 新しい記事は「あとで読む」から始まる
 export const createArticle = (
   id: ArticleId,
