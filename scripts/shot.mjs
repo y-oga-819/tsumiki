@@ -12,8 +12,8 @@ const SAMPLES = [
 ]
 const dayAt = (index) => new Date(Date.UTC(2026, 11, 19) - index * 30 * 3600_000).toISOString().slice(0, 10)
 const fromX = (index) => {
-  const [title, host, , , comment] = SAMPLES[(index + 2) % 6]
-  return createArticleFromX(crypto.randomUUID(), { url: `https://${host}/x/${index}`, title: `${title}${index < 6 ? '' : ` その${index}`}`, postedOn: dayAt(index), comment })
+  const [title, host, genre, summary, comment] = SAMPLES[(index + 2) % 6]
+  return createArticleFromX(crypto.randomUUID(), { postedOn: dayAt(index), comment }, { url: `https://${host}/x/${index}`, title: `${title}${index < 6 ? '' : ` その${index}`}`, genre, summary, guide: '**著者が伝えたいこと**: 作り物のガイド' })
 }
 const inOrder = (env, articles) => articles.reduce((before, each) => before.then(() => addArticle(env.DB, each, true)), Promise.resolve())
 // 本物に近い本数: 読んだ29本、あとで読む62本、Xで紹介済み292本
@@ -28,15 +28,16 @@ const normal = (index) => {
     ...(finished ? { reading: { state: '読んだ', thoughts: '作り物の感想', uses: '作り物の場面', rating: RATINGS[(nth * 7) % 29], readOn: '2027-01-01', wantsReread: false } } : {}),
   }
 }
-const fill = (env) => inOrder(env, [...Array.from({ length: 91 }, (_, index) => normal(index)), ...Array.from({ length: 292 }, (_, index) => fromX(index))])
-const shot = (name, path, colorScheme) =>
-  scene(fill, async ({ page, logIn, open, show }) => {
+const fill = (count) => (env) => inOrder(env, [...Array.from({ length: 91 }, (_, index) => normal(index)), ...Array.from({ length: count }, (_, index) => fromX(index))])
+const shot = (name, count, colorScheme) =>
+  scene(fill(count), async ({ page, logIn, open, show }) => {
     await page.emulateMedia({ colorScheme })
     await logIn()
-    await open(path)
+    await open('/articles/later')
     await page.locator('.cards li').first().waitFor()
     await show(name)
   })
 
-await shot('1_記事の一覧と図', '/articles/later', 'light')
-await shot('2_記事の一覧と図_暗い画面', '/articles/later', 'dark')
+await shot('1_移し始めた日', 5, 'light')
+await shot('2_全部移したあと', 292, 'light')
+await shot('3_全部移したあと_暗い画面', 292, 'dark')
