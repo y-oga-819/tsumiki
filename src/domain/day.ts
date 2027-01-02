@@ -9,6 +9,10 @@ const JAPAN_IS_AHEAD = 9 * 60 * 60 * 1000
 export const dayInJapan = (now: Date): Day =>
   new Date(now.getTime() + JAPAN_IS_AHEAD).toISOString().slice(0, 10) as Day
 
+// 日本で、その日が始まる時刻。例: 2026-03-05 なら 2026-03-04T15:00:00.000Z
+export const startOfDayInJapan = (day: Day): string =>
+  new Date(Date.parse(day) - JAPAN_IS_AHEAD).toISOString()
+
 // 暦にある日付なら、その日付。そうでない文字(2027-02-30、2027-1-1 など)なら none
 export const toDay = (text: string): Option<Day> => {
   const date = new Date(text)

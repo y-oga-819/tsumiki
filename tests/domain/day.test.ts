@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dayInJapan, daysBetween, isSunday, toDay } from '../../src/domain/day'
+import { dayInJapan, daysBetween, isSunday, startOfDayInJapan, toDay } from '../../src/domain/day'
 import { none, some } from '../../src/option'
 
 test.each([
@@ -8,6 +8,14 @@ test.each([
 ])('%sの日付を、日本の時間で決める', (_, now, expected) => {
   // Act & Assert
   expect(dayInJapan(new Date(now))).toBe(expected)
+})
+
+test('日本で、その日が始まる時刻は、世界標準時では前の日の15時', () => {
+  // Act
+  const start = startOfDayInJapan('2026-03-01')
+
+  // Assert
+  expect(start).toBe('2026-02-28T15:00:00.000Z')
 })
 
 test.each([

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import {
   type Article,
   createArticle,
+  createArticleFromX,
   FINDERS,
   GENRES,
   RATINGS,
@@ -22,7 +23,7 @@ import {
   listArticles,
   rateArticle,
 } from './articles'
-import { registerBookTools } from './book-tools'
+import { AS_WRITTEN, DAY, registerBookTools } from './book-tools'
 import { registerChapterTools } from './chapter-tools'
 import { registerDigestTools } from './digest-tools'
 import { registerImageTools } from './image-tools'
@@ -124,6 +125,41 @@ const createConnector = (site: string): McpServer => {
         // 読了日が暦にある日付だと、上の z.iso.date() で確かめてある
         reading: moved.reading as ReadingState,
       }).then((result) => answer({ ...result, article: withPage(site)(result.article) })),
+  )
+
+  connector.registerTool(
+    'import_x_post',
+    {
+      title: 'Xで紹介した記事を移す',
+      description:
+        '本人がXで紹介した記事を1本、投稿した日を登録日にして「あとで読む」に移す。引っ越しだけに使う。元の記事を最後まで読み、概要とガイドを書いてから渡す。読めない記事は、推測で書かず、移さない。URLか題名が同じ記事がもうあれば移さず、added: false と前の記事を返す。',
+      inputSchema: z.object({
+        url: WRITTEN.url,
+        title: WRITTEN.title,
+        genre: WRITTEN.genre,
+        summary: WRITTEN.summary,
+        guide: WRITTEN.guide,
+        postedOn: DAY.describe('Xに投稿した日(日本の日付)'),
+        comment: AS_WRITTEN.nullable().describe(
+          '投稿に添えた本人のひとこと。改行も含めて、一字も変えずに渡す。リンクだけの投稿なら null',
+        ),
+        allowSameTitle: z
+          .boolean()
+          .default(false)
+          .describe('題名は同じでも別の記事だと、確かめたときだけ true'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (moved) =>
+      addArticle(
+        env.DB,
+        createArticleFromX(
+          newArticleId(),
+          { postedOn: moved.postedOn, comment: moved.comment },
+          moved,
+        ),
+        moved.allowSameTitle,
+      ).then((result) => answer({ ...result, article: withPage(site)(result.article) })),
   )
 
   connector.registerTool(
