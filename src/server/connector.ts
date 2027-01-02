@@ -18,6 +18,7 @@ import {
   addArticle,
   addThoughts,
   ALL,
+  changeArticleState,
   editGuide,
   findArticle,
   listArticles,
@@ -259,6 +260,29 @@ const createConnector = (site: string): McpServer => {
         .map(withPage(site))
         .map(answer)
         .unwrapOrElse(() => refuse(`${asked.id} の、感想がある記事はありません`)),
+  )
+
+  connector.registerTool(
+    'change_article_state',
+    {
+      title: '記事の状態を変える',
+      description:
+        'まだ読んでいない記事を、「見送り」にするか、「あとで読む」に戻す。本人が、飛ばす、読まない、やっぱり読む、と言ったときに使う。感想がしばらく届かないだけでは、見送りにしない。「読んだ」にするのは add_thoughts。読んだ記事は、感想と評価を残すために、ほかの状態に戻せない。',
+      inputSchema: z.object({
+        id: ID,
+        state: z.enum(STATES).exclude(['読んだ']).describe('変えたあとの状態'),
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (asked) =>
+      toArticleId(asked.id)
+        .asyncAndThen((id) => changeArticleState(env.DB, id, asked.state))
+        .map((article) =>
+          answer(
+            withPage(site)({ id: article.id, title: article.title, state: article.reading.state }),
+          ),
+        )
+        .unwrapOrElse(() => refuse(`${asked.id} の、まだ読んでいない記事はありません`)),
   )
 
   connector.registerTool(
