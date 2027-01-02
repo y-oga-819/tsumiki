@@ -59,6 +59,12 @@ export type FinishedBook = {
   readOn: Day | null
 }
 
+// 本をどこまで読んだか。目次が分からない本では、章の数はどちらも0
+export type BookProgress = Pick<Book, 'id' | 'title' | 'cover'> & {
+  chapters: number
+  finishedChapters: number
+}
+
 // 足すときに渡す本。まだ読み終えていないので、感想や評価は持たない
 export type NewBook = Omit<Book, 'id' | 'addedAt' | 'cover' | 'reading' | 'chapters'> &
   UnfinishedBook & { chapters: readonly NewChapter[] }
