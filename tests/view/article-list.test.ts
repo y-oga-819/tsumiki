@@ -11,9 +11,12 @@ const item = {
   summary: '作り物の概要',
   // 日本では、もう1月2日
   addedAt: '2027-01-01T15:00:00.000Z',
+  xPost: null,
   state: 'あとで読む',
   rating: null,
 } as const
+
+const onX = { ...item, xPost: { postedOn: '2027-01-02', comment: '作り物の\nひとこと' } } as const
 
 test('記事の題名、概要、サイト、ジャンル、日本の日付を出す', () => {
   // Act
@@ -78,6 +81,14 @@ test.each([
 
   // Assert
   expect(list).toContain(expected)
+})
+
+test('「Xで紹介済み」で絞るリンクを出す', () => {
+  // Act
+  const list = articleList('Xで紹介済み', { articles: [onX], hasMore: false }, []).html
+
+  // Assert
+  expect(list).toContain('<a href="/articles/x" aria-current="page">Xで紹介済み</a>')
 })
 
 const many = (count: number) =>

@@ -91,13 +91,17 @@ const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): Op
 // 1回で出す本数。記事だけは、続きを読み込めるので、別に決める。日記は、およそ3か月分になる
 const LIMIT = 100
 
+// 条件を付けずに、全部の記事を読むとき
+const EVERY_ARTICLE = { state: ALL, genre: ALL, foundBy: ALL, onlyOnX: false } as const
+
 // ホームに出す記事の数。iPhoneの1画面に、その下の「まとめ」まで入る数にする
 const ON_HOME = 4
 
 export const home = pageForOwner((_, env) =>
-  listArticles(env.DB, { state: 'あとで読む', genre: ALL, foundBy: ALL }, ON_HOME).then(
-    (found) => ({ body: homePage(found.articles), status: 200 }),
-  ),
+  listArticles(env.DB, { ...EVERY_ARTICLE, state: 'あとで読む' }, ON_HOME).then((found) => ({
+    body: homePage(found.articles),
+    status: 200,
+  })),
 )
 
 // 上から何本目まで出すか。例: /articles?shown=100 なら100本。書いていないか、数でなければ、最初の分だけ
@@ -107,19 +111,30 @@ const shownIn = (request: Request): number =>
     Number(new URL(request.url).searchParams.get('shown')?.match(/^\d{1,5}$/)?.[0] ?? STEP),
   )
 
-const articlesOf = (state: 'あとで読む' | '読んだ' | typeof ALL): OpenPage =>
+// 絞り込みの名前と、そこで読む記事
+const ARTICLES_TO_READ = {
+  すべて: EVERY_ARTICLE,
+  あとで読む: { ...EVERY_ARTICLE, state: 'あとで読む' },
+  読んだ: { ...EVERY_ARTICLE, state: '読んだ' },
+  // 感想を書いたら「読んだ」へ移り、ここからは消える
+  Xで紹介済み: { ...EVERY_ARTICLE, state: 'あとで読む', onlyOnX: true },
+} as const
+
+const articlesOf = (chosen: keyof typeof ARTICLES_TO_READ): OpenPage =>
   pageForOwner((request, env) =>
     Promise.all([
-      listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, shownIn(request)),
+      listArticles(env.DB, ARTICLES_TO_READ[chosen], shownIn(request)),
       countArticles(env.DB),
-    ]).then(([found, counts]) => ({ body: articleList(state, found, counts), status: 200 })),
+    ]).then(([found, counts]) => ({ body: articleList(chosen, found, counts), status: 200 })),
   )
 
-export const articles = articlesOf(ALL)
+export const articles = articlesOf('すべて')
 
 export const articlesToRead = articlesOf('あとで読む')
 
 export const finishedArticles = articlesOf('読んだ')
+
+export const articlesOnX = articlesOf('Xで紹介済み')
 
 // URLの最後の部分。例: /articles/<識別子> なら識別子、/journal/daily/2027-01-01 なら日付
 const lastPart = (request: Request): string => new URL(request.url).pathname.split('/').at(-1) ?? ''

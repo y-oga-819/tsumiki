@@ -10,9 +10,10 @@ export const STYLE = `
   --link: light-dark(#0b5cad, #7db7ff);
   --table: light-dark(#f1f2f4, #0e0e10);
   --card: light-dark(#ffffff, #1d1d20);
-  /* 記事を見つけた人の色。図の帯と、一覧の印にだけ使う */
+  /* 記事を見分ける印の色。図の帯と、一覧の印にだけ使う */
   --self: light-dark(#1d7a4c, #2f9a66);
   --claude: light-dark(#d9701f, #d9762c);
+  --x: light-dark(#7a55c7, #8f6fe0);
 }
 /* キーボードやリンクで進んだ先が、上の帯と下のメニューに隠れないようにする */
 html { scroll-padding: 3.5rem 0 6rem; }
@@ -29,10 +30,11 @@ body {
 }
 h1 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 1rem; }
 button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5rem 0 0; }
-.choices { display: flex; gap: .375rem; margin-bottom: .5rem; font-size: .8125rem; }
+/* 4つ並んでも、iPhoneの幅に入るようにする。入らない幅では、次の行へ送る */
+.choices { display: flex; flex-wrap: wrap; gap: .375rem; margin-bottom: .5rem; font-size: .8125rem; }
 .choices a {
   min-height: 40px;
-  padding: 0 .875rem;
+  padding: 0 .75rem;
   white-space: nowrap;
   display: flex;
   align-items: center;
@@ -83,12 +85,13 @@ div.cover { display: grid; place-content: center; font-size: .75rem; line-height
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 :is(.rating, .done) { margin-left: auto; font-weight: 600; color: var(--text); }
 .cards li:has(.done) h2 { font-weight: 400; color: var(--quiet); }
-[data-label='自分'] { --found-by: var(--self); }
-[data-label='Claude'] { --found-by: var(--claude); }
-.found-by::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .25rem; border-radius: 50%; background: var(--found-by); }
-/* 記事の一覧の頭の、サンキー図。色は、見つけた人が分かるものにだけ付ける */
+[data-label='自分'] { --mark: var(--self); }
+[data-label='Claude'] { --mark: var(--claude); }
+[data-label='Xで紹介済み'] { --mark: var(--x); }
+.mark::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .25rem; border-radius: 50%; background: var(--mark); }
+/* 記事の一覧の頭の、サンキー図。色は、記事の印があるものにだけ付ける */
 .flow { display: block; box-sizing: border-box; width: 100%; margin-bottom: .5rem; padding: .5rem .75rem; background: var(--card); border-radius: 12px; font-size: 12px; fill: var(--quiet); }
-.flow :is(path, rect) { fill: var(--found-by, var(--quiet)); }
+.flow :is(path, rect) { fill: var(--mark, var(--quiet)); }
 .flow path { opacity: .3; }
 .flow path[data-to='読んだ'] { opacity: .6; }
 .flow tspan { font-weight: 700; fill: var(--text); }

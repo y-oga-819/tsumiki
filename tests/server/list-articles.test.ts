@@ -3,7 +3,7 @@ import { beforeAll, expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
 import { addArticle, ALL, countArticles, listArticles } from '../../src/server/articles'
 
-const everything = { state: ALL, genre: ALL, foundBy: ALL } as const
+const everything = { state: ALL, genre: ALL, foundBy: ALL, onlyOnX: false } as const
 
 const add = (
   title: string,
@@ -21,7 +21,8 @@ const add = (
     summary: '作り物の概要',
     guide: '作り物のガイド',
     addedAt,
-    xPost: null,
+    // 「間」だけを、Xで紹介した記事にする
+    xPost: title === '間' ? { postedOn: '2026-12-30', comment: null } : null,
     reading: { state },
   })
 
@@ -34,6 +35,12 @@ beforeAll(async () => {
 test.each([
   ['条件がなければ、新しい順に全部', {}, ['新しい', '間', '古い']],
   ['状態で絞る', { state: '見送り' }, ['間']],
+  ['Xで紹介した記事だけに絞る', { onlyOnX: true }, ['間']],
+  [
+    'Xで紹介していても、ほかの条件に合わなければ出さない',
+    { onlyOnX: true, state: 'あとで読む' },
+    [],
+  ],
   ['ジャンルで絞る', { genre: '開発' }, ['新しい', '古い']],
   ['条件が2つなら、両方に合うものだけ', { genre: '開発', foundBy: 'Claude' }, ['新しい']],
 ] as const)('%s', async (_, conditions, titles) => {

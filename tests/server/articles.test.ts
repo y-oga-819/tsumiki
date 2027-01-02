@@ -104,6 +104,10 @@ test.each([
 
   // Assert
   expect(await findArticle(env.DB, added.id)).toEqual(some(added))
-  const listed = await listArticles(env.DB, { state: ALL, genre: ALL, foundBy: ALL }, 100)
+  const listed = await listArticles(
+    env.DB,
+    { state: ALL, genre: ALL, foundBy: ALL, onlyOnX: false },
+    100,
+  )
   expect(listed.articles.find((each) => each.id === added.id)).toMatchObject({ xPost })
 })

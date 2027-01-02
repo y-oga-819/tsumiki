@@ -36,6 +36,51 @@ test('ガイドを、Markdownとして読んで出す', () => {
   expect(page).toContain('<strong>論点</strong>: 作り物のガイド')
 })
 
+test('Xで紹介したときのひとことは、改行も記号も変えずに出す', () => {
+  // Act
+  const page = articlePage({
+    ...article,
+    xPost: { postedOn: '2026-03-05', comment: '1行目\n**そのまま**' },
+  }).html
+
+  // Assert
+  expect(page).toContain('<p class="as-written">1行目\n**そのまま**</p>')
+})
+
+test.each([
+  ['リンクだけの投稿なら', { postedOn: '2026-03-05', comment: null }],
+  ['紹介していなければ', null],
+] as const)('%s、ひとことの欄を出さない', (_, xPost) => {
+  // Act
+  const page = articlePage({ ...article, xPost }).html
+
+  // Assert
+  expect(page).not.toContain('ひとこと')
+})
+
+test.each([
+  [
+    '登録したあとに紹介したなら、両方の日',
+    '2027-01-01T00:00:00.000Z',
+    '2027年1月1日に追加、2027年1月2日にXで紹介',
+  ],
+  [
+    'Xから移したなら、紹介した日だけ',
+    '2027-01-01T15:00:00.000Z',
+    '見つけた人は自分、2027年1月2日にXで紹介',
+  ],
+])('%sを出す', (_, addedAt, expected) => {
+  // Act
+  const page = articlePage({
+    ...article,
+    addedAt,
+    xPost: { postedOn: '2027-01-02', comment: null },
+  }).html
+
+  // Assert
+  expect(page).toContain(expected)
+})
+
 test('元の記事へ進むリンクを出す', () => {
   // Act
   const page = articlePage(article).html
