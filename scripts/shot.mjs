@@ -12,8 +12,8 @@ const SAMPLES = [
 ]
 const dayAt = (index) => new Date(Date.UTC(2026, 11, 19) - index * 30 * 3600_000).toISOString().slice(0, 10)
 const fromX = (index) => {
-  const [title, host, , , comment] = SAMPLES[(index + 2) % 6]
-  return createArticleFromX(crypto.randomUUID(), { url: `https://${host}/x/${index}`, title: `${title}${index < 6 ? '' : ` その${index}`}`, postedOn: dayAt(index), comment })
+  const [title, host, genre, summary, comment] = SAMPLES[(index + 2) % 6]
+  return createArticleFromX(crypto.randomUUID(), { postedOn: dayAt(index), comment }, { url: `https://${host}/x/${index}`, title: `${title}${index < 6 ? '' : ` その${index}`}`, genre, summary, guide: '**著者が伝えたいこと**: 作り物のガイド' })
 }
 const inOrder = (env, articles) => articles.reduce((before, each) => before.then(() => addArticle(env.DB, each, true)), Promise.resolve())
 const normal = (index) => {
@@ -33,7 +33,7 @@ const shot = (name, path, colorScheme, then = async () => {}) =>
 
 await shot('1_Xで紹介済み', '/articles/x', 'light')
 await shot('2_あとで読むに混ざった所', '/articles/later', 'light')
-await shot('3_ガイドがまだない記事', '/articles/later', 'light', async (page) => {
+await shot('3_記事を開いた所', '/articles/later', 'light', async (page) => {
   await page.getByRole('link', { name: 'レビューの返事が遅いのは、PRが大きいから', exact: true }).first().click()
   await page.locator('article h1').waitFor()
 })
