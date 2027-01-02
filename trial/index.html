@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tsumikiのメニューとフリックの見本</title>
-<meta name="claude:search" content="tsumiki(記事、本、日記、タスクをためる自作アプリ)の下のメニューの3案と、行のフリックの2案を、iPhoneで触って比べるページ。案を切り替えると行き先のまとまりが動く図と、タブを押し行をフリックできる画面の見本がある。中身は作り物。UIプロトタイプ、ナビゲーションの比較、スワイプ操作の試作。">
+<title>tsumikiの使い方と、ホームのある画面の見本</title>
+<meta name="claude:search" content="tsumiki(記事、本、日記、タスクをためる自作アプリ)を、いつ何のために開くかの一覧と、そこから決めた画面とメニューのページ。使い方ごとに画面の移り変わりが図で出て、ホームのある見本を押したりフリックしたりできる。中身は作り物。ユースケース、画面遷移、ナビゲーション設計、UIプロトタイプ。">
 <style>
 :root{color-scheme:light dark;
 --text:light-dark(#1b1b1d,#ececee);--quiet:light-dark(#66666b,#a2a2a8);--line:light-dark(#dededf,#37373b);
@@ -21,43 +21,38 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
 
-/* くらべるページ */
-#compare{max-width:44rem;margin:0 auto;padding:1.25rem .75rem 4rem;display:grid;grid-template-columns:minmax(0,1fr);gap:2.25rem}
-#compare h1{font-size:1.625rem;line-height:1.35;word-break:auto-phrase;text-wrap:balance}
-#compare h2{font-size:1.25rem;line-height:1.5;margin-bottom:.5rem}
-#compare section>p{font-size:1rem}
+
+/* 説明のページ */
+#doc{max-width:44rem;margin:0 auto;padding:1.25rem .75rem 4rem;display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem}
+#doc h1{font-size:1.625rem;line-height:1.35;word-break:auto-phrase;text-wrap:balance}
+#doc h2{font-size:1.25rem;line-height:1.5;margin-bottom:.25rem}
+#doc section>p{font-size:1rem}
 .small{font-size:.875rem!important;line-height:1.6;color:var(--quiet)}
-.seg{display:flex;gap:4px;background:var(--chosen);border-radius:12px;padding:4px;margin:.75rem 0}
-.seg button{flex:1;min-height:44px;border-radius:9px;color:var(--quiet);font-size:.9375rem;line-height:1.25}
-.seg [aria-pressed=true]{background:var(--card);color:var(--text);font-weight:600}
-.fig{background:var(--card);border-radius:28px;max-width:25rem;height:17rem;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
-.fig .say{padding:1rem 1.125rem 0;font-size:.875rem;line-height:1.55;color:var(--quiet)}
-.groups{flex:1;display:grid;gap:4px;padding:10px 6px;align-items:end}
-.fig.top .groups{align-items:start}
-.group{display:flex;flex-direction:column;gap:4px}
-.wrap .group{flex-flow:row wrap;justify-content:center;gap:6px;max-width:19rem;margin:auto auto 0}
-.top .group{margin:0 auto auto}
-.dest{font-size:.8125rem;line-height:1.3;font-weight:600;text-align:center;border-radius:8px;padding:.5rem .125rem;transition:transform .45s cubic-bezier(.3,.8,.3,1)}
-.wrap .dest{padding:.5rem .625rem}
-.dest.new{outline:2px dashed currentColor;outline-offset:-2px}
-.figbar{display:grid;border-top:1px solid var(--line);padding:6px 6px 10px;height:64px}
-.figbar span{display:flex;flex-direction:column;align-items:center;font-size:.75rem;line-height:1.3;color:var(--quiet)}
-.figbar .one{flex-direction:row;justify-content:center;gap:.5rem;font-size:.9375rem;color:var(--text);background:var(--chosen);border-radius:12px;margin:0 1rem}
-.trade{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:.25rem .5rem;font-size:1rem;line-height:1.6;margin:1rem 0}
-.trade dt{font-weight:600}.trade dd{margin:0}
+.when{font-size:.9375rem;font-weight:600;margin:1.25rem 0 .5rem;color:var(--quiet)}
+.uc{background:var(--card);border-radius:14px;padding:.75rem .875rem .25rem;margin-bottom:.5rem}
+.uc h3{font-size:1rem;line-height:1.45;word-break:auto-phrase}
+.meta{display:flex;flex-wrap:wrap;gap:.25rem .5rem;font-size:.8125rem;line-height:1.5;color:var(--quiet);margin:.25rem 0 .5rem}
+.flow{display:flex;flex-wrap:wrap;gap:.5rem 1.375rem;margin:.25rem 0}
+.flow li{position:relative;font-size:.875rem;line-height:1.35;font-weight:600;padding:.375rem .625rem;border-radius:9px;background:var(--chosen);transition:background .25s,color .25s}
+.flow li+li::before{content:'';position:absolute;left:-1rem;top:50%;width:.5rem;height:.5rem;border:solid var(--quiet);border-width:2px 2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.flow .out{background:none;outline:1px dashed var(--quiet);outline-offset:-1px;color:var(--quiet)}
+.flow .hit{background:var(--text);color:var(--card);outline:0}
+.ucfoot{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.8125rem;color:var(--quiet);line-height:1.4}
+.ucfoot b{color:var(--text);font-size:.9375rem}
+.ucfoot button{min-height:44px;padding:0 .25rem;color:var(--link);flex:none;font-size:.875rem}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:28px;max-width:25rem;margin:.75rem auto;overflow:hidden}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:1rem .875rem 1.25rem}
+.doors p{grid-column:1/-1;font-size:.875rem;line-height:1.5;color:var(--quiet)}
+.door{font-size:.875rem;line-height:1.35;font-weight:600;text-align:center;border-radius:10px;padding:.625rem .25rem}
+.door small{display:block;font-size:.75rem;font-weight:400}
+.figbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding:8px 6px 12px;background:var(--chosen)}
+.figbar span{display:flex;flex-direction:column;align-items:center;font-size:.75rem;line-height:1.4;font-weight:600}
 .go{display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;background:var(--text);color:var(--card);border-radius:14px;font-weight:600}
-table{border-collapse:collapse;width:100%;font-size:.9375rem;line-height:1.45}
-th,td{padding:.5rem .25rem;border-bottom:1px solid var(--line);text-align:center;font-weight:400}
-tr>:first-child{text-align:left;width:46%}
-thead th{color:var(--quiet);font-size:.875rem}
-td.pick,th.pick{background:var(--card);font-weight:600;color:var(--text)}
-.dots{display:inline-flex;gap:4px;vertical-align:middle}.dots i{width:12px;height:12px;border-radius:50%;background:var(--text)}
-.dots.two i{background:var(--quiet)}
-.try{max-width:26rem;margin:0 auto}
-.zones{display:grid;grid-template-columns:24px 1fr 1fr 24px;font-size:.8125rem;line-height:1.4;text-align:center;color:var(--quiet);margin-top:.5rem}
-.zones span{border-top:3px solid var(--line);padding:.25rem .125rem}
-.zones .dead{border-color:var(--del)}
-ol.asks{margin:0;padding-left:1.5rem}ol.asks li{margin:.375rem 0}
+.part{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.125rem .5rem;padding:.75rem 0;border-bottom:1px solid var(--line);font-size:.9375rem;line-height:1.55}
+.part b{font-size:1rem}.part p{grid-column:1/-1;color:var(--quiet);font-size:.875rem;line-height:1.55}
+.part .tag{font-size:.8125rem;align-self:center}
+.v1{color:var(--green);background:var(--greenb)}.v2{color:var(--orange);background:var(--orangeb)}
+ol.asks{margin:.25rem 0 0;padding-left:1.5rem}ol.asks li{margin:.5rem 0;line-height:1.6;font-size:1rem}
 
 /* 触る見本。大きさと色は今のtsumikiに合わせる */
 #mock{max-width:420px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:0 .75rem calc(96px + env(safe-area-inset-bottom))}
@@ -122,45 +117,62 @@ ol.asks{margin:0;padding-left:1.5rem}ol.asks li{margin:.375rem 0}
 #compare:not([hidden])~.toast{bottom:1rem}
 .toast button{margin-left:auto;flex:none;min-height:44px;padding:0 .75rem;font-weight:600;color:light-dark(#9fcbff,#0b5cad)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ホーム */
+.sec{margin-bottom:1.25rem}
+.cap.plain{min-height:44px}
+.shelf .prog{display:block;color:var(--text);font-weight:600}
+.pickbook{background:var(--card);border-radius:12px;padding:.625rem .875rem;margin-bottom:.5rem;font-size:.9375rem;line-height:1.5}
+.next{outline:2px dashed var(--orange);outline-offset:-2px;border-radius:12px}
+.nextnote{font-size:.75rem;line-height:1.5;color:var(--orange);padding:.25rem .25rem 0}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.nums button{background:var(--card);border-radius:12px;padding:.625rem .5rem;text-align:center;font-size:.75rem;line-height:1.4;color:var(--quiet)}
+.nums b{display:block;font-size:1.625rem;line-height:1.3;color:var(--text);font-variant-numeric:tabular-nums}
+.week{background:var(--card);border-radius:12px;padding:.75rem .875rem;margin-top:.5rem;font-size:.75rem;line-height:1.4;color:var(--quiet)}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:96px;margin-top:.5rem;text-align:center}
+.bars i{display:block;background:var(--done);border-radius:4px 4px 0 0;margin:2px auto 4px;width:70%}
+.bars .t{color:var(--text);font-weight:600}
+.page{background:var(--card);border-radius:12px;padding:1rem;margin-bottom:.5rem}
+.page h3{font-size:1.25rem;line-height:1.45;margin:.25rem 0 .5rem}
+.page p{font-size:1rem;line-height:1.7}.page h4{font-size:1rem;margin:1rem 0 .25rem}
+.bk{display:grid;grid-template-columns:72px minmax(0,1fr);gap:.875rem;align-items:start}
+.main{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;border-radius:12px;background:var(--text);color:var(--card);font-weight:600;font-size:1rem;margin-top:1rem}
+.chap{display:flex;gap:.5rem;padding:.5rem 0;border-top:1px solid var(--line);font-size:.9375rem;line-height:1.5}
+.chap span{margin-left:auto;color:var(--quiet);font-size:.8125rem;flex:none}
+#doc:not([hidden])~.toast{bottom:1rem}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 
-<main id="compare">
-  <header><h1>下のメニューとフリックを、触って選ぶ</h1>
-  <p class="small">中身は全部作り物です。iPhoneで開いて、片手で試してください。</p></header>
+<main id="doc">
+  <header><h1>いつ、何のために開くか。そこから画面を決める</h1>
+  <p class="small">先に使い方を並べ、そこからホームと下のメニューを決めました。見本の中身は作り物です。</p></header>
 
-  <section aria-labelledby="m"><h2 id="m">1. メニューの形</h2>
-    <p>7つの行き先(点線は、これから足す「Xで紹介」)が、どこに入るか。</p>
-    <div class="seg" id="plans"></div>
-    <div class="fig" id="fig"></div>
-    <dl class="trade" id="trade"></dl>
-    <button class="go" id="go"></button>
+  <section aria-labelledby="u"><h2 id="u">1. 使い方</h2>
+    <p>回数は、tsumikiを開いてから、見たい1つが出るまでに押す数です。「試す」で、その場面の見本が開きます。</p>
+    <div id="ucs"></div>
   </section>
 
-  <section aria-labelledby="n"><h2 id="n">別の画面から、何回押すと見えるか</h2>
-    <table><thead id="th"></thead><tbody id="tb"></tbody></table>
-    <p class="small" style="margin-top:.5rem">黒い丸1つが1回。AとBの回数は近く、差が出るのは「読んだ記事」と、本と記事を1画面で見られるかどうかです。</p>
+  <section aria-labelledby="m"><h2 id="m">2. 画面とメニュー</h2>
+    <p>毎日使うものは下のメニューに、たまに使うものはホームから開きます。</p>
+    <div class="fig"><div class="doors"><p>ホームから開くもの</p>
+      <span class="door" style="color:var(--gold);background:var(--goldb)">本<small>すべて見る</small></span>
+      <span class="door" style="color:var(--green);background:var(--greenb)">読んだ<small>数字を押す</small></span>
+      <span class="door" style="color:var(--blue);background:var(--blueb)">まとめ<small>いちばん下</small></span></div>
+      <div class="figbar" id="figbar"></div></div>
+    <ol class="asks" style="list-style:disc">
+      <li><b>開いた1枚にも、下のメニューを出します。</b>Duetのリンクから開く使い方なので、そこから次へ行けるようにします。今は「戻る」だけです。</li>
+      <li><b>諦めること:</b> 開いてすぐの画面がホームになるので、「あとで読む」の一覧までは今より1回増えます。今日入った記事だけは、ホームから1回で開けます。</li></ol>
+    <button class="go" data-go="home">見本を触る</button>
   </section>
 
-  <section aria-labelledby="f"><h2 id="f">2. フリック</h2>
-    <p>右は片付ける、左は消す。タスクも記事も同じ向きにします。下の2行を、左右に動かしてみてください。</p>
-    <div class="seg" id="flicks"></div>
-    <div class="try"><ul class="rows" id="tryrows"></ul>
-      <div class="zones" aria-hidden="true"><span class="dead">端</span><span>軽く動かすと<br>ボタンが出る</span><span>半分をこえて離すと<br>そのまま動く</span><span class="dead">端</span></div></div>
-    <dl class="trade" id="ftrade"></dl>
+  <section aria-labelledby="p"><h2 id="p">3. ホームに載せるもの</h2>
+    <p>最初の版は、今のデータだけで出せるものに絞ります。</p>
+    <div id="parts"></div>
   </section>
 
-  <section aria-labelledby="k"><h2 id="k">ほかの動きとぶつからないか</h2>
-    <dl class="trade" style="grid-template-columns:8em minmax(0,1fr)">
-      <dt>縦のスクロール</dt><dd>最初の10pxが縦なら、行は動きません。</dd>
-      <dt>Safariの「戻る」</dt><dd>画面の両端24pxから始めた指には、行が反応しません。</dd>
-      <dt>書影の棚</dt><dd>棚は横に動くだけで、フリックの操作は付けません。</dd>
-      <dt>押して開く</dt><dd>横に動かした指を離しても、記事は開きません。</dd></dl>
-    <p class="small">Safariの「戻る」とスクロールの手触りは、本物のiPhoneでしか分かりません。見本の画面で、左端からのスワイプも試してください。</p>
-  </section>
-
-  <section aria-labelledby="q"><h2 id="q">選んでほしいこと</h2>
-    <ol class="asks"><li><b>メニュー:</b> A、B、C のどれか。おすすめはA。</li><li><b>フリック:</b> 1 か 2。おすすめは1。</li></ol>
-    <p class="small">「Aがいいけど、ここは違う」も歓迎です。会話で教えてください。</p>
+  <section aria-labelledby="q"><h2 id="q">4. 聞きたいこと</h2>
+    <p class="small">決まったこと: フリックは「消すのはボタンだけ」。「その他」や1つのボタンから開く形は使わない。</p>
+    <ol class="asks" id="asks"></ol>
   </section>
 </main>
 
@@ -185,152 +197,161 @@ const I={
   back:'<path d="M5 12a7.5 7.5 0 1 1 2.3 5.4M5 17.5V12h5.5"/>'}
 const icon=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`
 
+
+I.home='<path d="M4 11.5 12 4.5l8 7M6 10v9.5h12V10M10 19.5v-5h4v5"/>'
+
+// ---- 使い方。src は、何をするかの元(言葉=本人が言った、記録=数えた、推測=私の考え)
+const UC=[
+ ['朝',[
+  {t:'昨日の日記を読む',f:'毎日',src:'リンクから開きたい、という依頼',g:'朝に読むこと',flow:['!Duetの朝のお知らせ','日記の1本'],alt:'自分で開くときは、ホームの「昨日の日記」から',n:2,m:1,go:'home'},
+  {t:'今朝Claudeが足した記事の、概要とガイドを見て読みに行く',f:'毎日、多くて5本入る',src:'「AIまとめを見てから読みにいく」',g:'朝に読むこと(昼かもしれない)',flow:['ホーム','記事のガイド','!元の記事'],n:1,m:1,go:'home'}]],
+ ['すき間の時間',[
+  {t:'読む記事を、一覧から選ぶ',f:'1日2〜3本(12月21日〜1月1日に29本読んだ)',src:'「ここから読むんだな」が伝わって好き',g:'すき間の時間だという所',flow:['ホーム','あとで読む','記事のガイド','!元の記事'],n:1,m:2,go:'later'},
+  {t:'いらない記事を片付ける',f:'不明',src:'記事もフリックで消したい(#88)',g:'頻度',flow:['あとで読む','右で見送る、左で消す'],n:0,m:2,go:'later'},
+  {t:'読んでいる本の続きを開く',f:'本を読んでいる間は毎日',src:'並列は多くても5冊。すぐ開きたい',g:'頻度',flow:['ホーム','本(次の章)','!iPhoneのブック'],n:3,m:1,go:'home'}]],
+ ['読み終えたあと',[
+  {t:'感想を話す。書くのはClaude',f:'記事を読むたび',src:'今の進め方(Duetで話す)',flow:['!元の記事','!Duetで話す','記事(感想が入った)'],g:'最後に画面で確かめるか',n:null,m:null}, 
+  {t:'前にXで紹介した記事に、感想を足す',f:'1日1本',src:'感想を書く記事を出したい',g:'ホームで見て、Duetで話す流れ',flow:['ホーム(感想を書く1本)','記事のガイド','!Duetで話す'],n:0,m:1,go:'home'}]],
+ ['夜や、手が空いたとき',[
+  {t:'自分だけのタスクを見て、終わらせる',f:'不明(いま残りは数件)',src:'右フリックで完了したい(#88)',g:'いつ見るか',flow:['タスク','右へ振り切る'],n:1,m:1,go:'tasks'},
+  {t:'昨日と今日の実績を見る',f:'毎日?',src:'数字カードやグラフで出してもいい',g:'夜に見ること、何を実績と呼ぶか',flow:['ホーム(数字とグラフ)','読んだ、などの一覧'],n:0,m:0,go:'home'}]],
+ ['週末',[
+  {t:'週報を読む',f:'週1回(日曜の夜にできる)',src:'日記や週報をホームに出したい',g:'日曜の夜か月曜に読むこと',flow:['ホーム(日曜の夜から月曜だけ出す)','週報の1本'],n:3,m:1,go:'home'}]],
+ ['たまに',[
+  {t:'次に読む本を探す。集めた本をながめる',f:'低い',src:'コレクション目的と、読む本を探す時だけ',flow:['ホーム','本の一覧','本','「読み始める」を押す'],n:2,m:2,go:'books'},
+  {t:'まとめを見返す',f:'低い',g:'頻度と、リンクから開くことが多い点',flow:['ホーム','まとめ','まとめの1本'],n:2,m:2,go:'digests'},
+  {t:'前に読んだ記事を探す',f:'低い',src:'似た記事を読んでいないか調べたい',g:'画面よりClaudeに聞くことが多い点',flow:['ホーム(数字の「読んだ」)','読んだ','記事'],n:2,m:2,go:'done'}]]]
+const PARTS=[
+ ['読んでいる本',1,'本の状態、書影、章ごとの読んだ日から出せる。0冊のときは、次に読む本を3冊ほど並べる。','足りないもの: 「読み始める」のボタン。章の感想を書いたときは、今も自動で「読んでいる」になる。'],
+ ['今日入った記事',1,'足した日と、見つけた人(自分か、Claudeか)で出せる。','Claudeのおすすめと、Duetで登録した記事を1つの欄にまとめ、3本まで。'],
+ ['昨日の日記、週報',1,'題名とひとことを、そのまま出せる。','週報は、日曜の夜から月曜だけ。'],
+ ['昨日と今日の数字、7日のグラフ',1,'読んだ記事、終わったタスク、入った記事を、日付で数えられる。','「あとで読む」の残りの数は出さない。増え続けて、急かされる数字になるため。'],
+ ['感想を書く1本(Xで紹介済み)',2,'記事292本が、まだNotionにある。','足りないもの: 記事を移すこと、「Xで紹介済み」の印、1日1本の選び方。移すタスクと一緒に入れる。'],
+ ['おすすめの理由',2,'どれがおすすめかの印と、理由の1行がない。','最初の版は、今朝入った記事を並べるだけにする。'],
+ ['期限が近いタスク',2,'期限から出せる。','タスクはメニューから1回で開けるので、ホームが長くならないほうを先に取る。'],
+ ['開発の実績(PRなど)',2,'tsumikiにはない。','GitHubから毎日取る仕組みが要る。本当に見たいかを聞いてから。']]
+const ASKS=['使い方の一覧は合っていますか。足りないもの、やっていないものはありますか。','「実績」で見たい数字は何ですか。読んだ記事、タスク、PRなど。','「読んだ」は、ホームの数字から開く形でいいですか。見本の上の「メニュー 4」を押すと、5つ目に入れた形も見られます。']
+
 // ---- 作り物の中身
-const G={開発:'green',仕事:'blue',ゲーム:'violet',家族:'orange',学習:'gold',日記:'gray',週報:'pink',まとめ:'blue',Macが要る:'gray'}
+const G={開発:'green',仕事:'blue',ゲーム:'violet',家族:'orange',学習:'gold',日記:'gray',週報:'pink',Macが要る:'gray',Claudeのおすすめ:'violet',自分で登録:'gray',Xで紹介済み:'orange'}
 const tag=t=>t?`<span class="tag" style="color:var(--${G[t]});background:var(--${G[t]}b)">${t}</span>`:''
 const C=['#2f5d50','#7a3b2e','#2c4a78','#6b5a1e','#5a3a70','#24606b']
-const art=(genre,site,day,title,sum,end='')=>({kind:'article',genre,site,day,title,sum,end})
-const bok=(title,c,state,genre,sum,end=state)=>({kind:'book',title,c,state,genre,sum,end})
+const art=(genre,site,day,title,sum,more)=>({kind:'article',genre,site,day,title,sum,end:'',...more})
+const bok=(title,c,state,genre,sum,more)=>({kind:'book',title,c,state,genre,sum,...more})
 const fresh=()=>{let n=0;const id=a=>a.map(x=>({...x,id:'i'+n++}));return{
   later:id([
-    art('開発','blog.example.com','1月1日','小さなアプリの画面を、作り直さずに育てる','部品を足す前に、いらない画面を1つ減らす話。次に画面を足すときに読む。'),
-    art('ゲーム','games.example.net','12月31日','「あと1回だけ」と思わせる報酬の置き方','短い周回で、次の目標が見える並べ方を5つの例で比べている。'),
-    art('学習','note.example.org','12月30日','家計簿で覚える貸借対照表','身近な買い物を例に、右と左がそろう理由を説明する。'),
-    art('仕事','pm.example.com','12月29日','会議を半分にした3週間の記録','減らした会議と、残した会議の見分け方。'),
-    art('開発','dev.example.jp','12月28日','テストの名前だけで仕様が分かるようにする','名前の付け方を変えただけで、読む順番が変わった例。'),
-    art('家族','kids.example.com','12月27日','雪の日にできる室内あそび20','準備が5分で終わるものだけを集めた一覧。'),
-    art('開発','data.example.net','12月26日','索引を1本消したら速くなった','書き込みが多い表で、読む速さと引き換えにしていたもの。')]),
-  doneA:id([
-    art('開発','blog.example.com','12月25日','依存を減らすと、直す所が見えてくる','使っていない部品を3つ外した記録。','勧めたい'),
-    art('ゲーム','games.example.net','12月24日','負けても続けたくなる難しさ','失敗の理由が分かることを、いちばん大事にしている。','よかった'),
-    art('仕事','pm.example.com','12月22日','見積もりを幅で話す','1つの数字で答えない伝え方。','よかった')]),
-  books:id([
-    bok('小さな設計','0','読んでいる','開発','部品の分け方を、台所の片付けにたとえて説明する本。'),
-    bok('数える会計','1','読んでいる','学習','手を動かして覚える会計の入門。'),
-    bok('遊びの骨組み','2','あとで読む','ゲーム','ルールを1枚の紙に書いてから作る。'),
-    bok('夜の観測','3','あとで読む','開発','動いているサービスの見張り方。'),
-    bok('伝わる図','4','あとで読む','仕事','四角と矢印だけで伝える練習帳。'),
-    bok('森の地図','5','あとで読む','家族','親子で歩く森の案内。'),
-    bok('机の上の天気','0','あとで読む','学習','雲の名前を、窓から見て覚える。'),
-    bok('積み木の数学','4','あとで読む','学習','手で並べて分かる数の話。'),
-    bok('短い会議','1','読んだ','仕事','15分で終わらせる進め方。','勧めたい'),
-    bok('はじめての型','2','読んだ','開発','間違いを、動かす前に見つける。','よかった')]),
+    art('開発','blog.example.com','今日','小さなアプリの画面を、作り直さずに育てる','部品を足す前に、いらない画面を1つ減らす話。次に画面を足すときに読む。',{by:'Claudeのおすすめ'}),
+    art('ゲーム','games.example.net','今日','「あと1回だけ」と思わせる報酬の置き方','短い周回で、次の目標が見える並べ方を5つの例で比べている。',{by:'Claudeのおすすめ'}),
+    art('学習','note.example.org','今日','家計簿で覚える貸借対照表','身近な買い物を例に、右と左がそろう理由を説明する。',{by:'自分で登録'}),
+    art('仕事','pm.example.com','1月1日','会議を半分にした3週間の記録','減らした会議と、残した会議の見分け方。'),
+    art('開発','dev.example.jp','12月31日','テストの名前だけで仕様が分かるようにする','名前の付け方を変えただけで、読む順番が変わった例。'),
+    art('家族','kids.example.com','12月30日','雪の日にできる室内あそび20','準備が5分で終わるものだけを集めた一覧。'),
+    art('開発','data.example.net','12月29日','索引を1本消したら速くなった','書き込みが多い表で、読む速さと引き換えにしていたもの。')]),
   x:id([
-    art('開発','blog.example.com','12月25日','依存を減らすと、直す所が見えてくる','紹介文: 外す前より、外したあとのほうが読みやすい。'),
-    art('ゲーム','games.example.net','12月21日','地図を広げたくなる霧の晴らし方','紹介文: 見えない所があるだけで、歩きたくなる。'),
-    art('学習','note.example.org','12月18日','電気代のグラフを毎日見た結果','紹介文: 数字より、続けた工夫が面白い。'),
-    art('開発','dev.example.jp','12月15日','ログを日本語で書く','紹介文: 読む人が自分なら、これでいい。')]),
+    art('ゲーム','games.example.net','7月21日','地図を広げたくなる霧の晴らし方','見えない所が少しあるだけで、歩きたくなる理由。',{x:1}),
+    art('学習','note.example.org','6月18日','電気代のグラフを毎日見た結果','3か月続けた人の工夫を、月ごとにまとめている。',{x:1}),
+    art('開発','dev.example.jp','5月15日','ログを日本語で書く','読む人が自分のときの、言葉の選び方。',{x:1})]),
+  done:id([
+    art('開発','blog.example.com','昨日','依存を減らすと、直す所が見えてくる','使っていない部品を3つ外した記録。',{end:'勧めたい'}),
+    art('ゲーム','games.example.net','昨日','負けても続けたくなる難しさ','失敗の理由が分かることを、いちばん大事にしている。',{end:'よかった'}),
+    art('仕事','pm.example.com','12月31日','見積もりを幅で話す','1つの数字で答えない伝え方。',{end:'よかった'})]),
+  books:id([
+    bok('小さな設計','0','読んでいる','開発','部品の分け方を、台所の片付けにたとえて説明する本。',{at:4,of:10}),
+    bok('数える会計','1','読んでいる','学習','手を動かして覚える会計の入門。',{at:2,of:8}),
+    bok('遊びの骨組み','2','あとで読む','ゲーム','ルールを1枚の紙に書いてから作る。',{at:0,of:7}),
+    bok('夜の観測','3','あとで読む','開発','動いているサービスの見張り方。',{at:0,of:9}),
+    bok('伝わる図','4','あとで読む','仕事','四角と矢印だけで伝える練習帳。',{at:0,of:6}),
+    bok('森の地図','5','あとで読む','家族','親子で歩く森の案内。',{at:0,of:5}),
+    bok('短い会議','1','読んだ','仕事','15分で終わらせる進め方。',{at:6,of:6}),
+    bok('はじめての型','2','読んだ','開発','間違いを、動かす前に見つける。',{at:8,of:8})]),
   note:id([
-    {kind:'note',k:'日記',day:'1月1日',title:'棚を1段だけ片付けた日',sum:'小さく終わらせて、早く寝た。'},
-    {kind:'note',k:'まとめ',day:'12月31日',title:'写真の整理のしかた',sum:'3つの方法を比べた。アルバムを作るときに見返す。'},
+    {kind:'note',k:'日記',day:'昨日',title:'棚を1段だけ片付けた日',sum:'小さく終わらせて、早く寝た。'},
+    {kind:'note',k:'週報',day:'12月27日〜1月2日',title:'道具をそろえた1週間',sum:'買う前に、家にあるもので試した。'},
     {kind:'note',k:'日記',day:'12月31日',title:'大掃除と、古いケーブルの山',sum:'使うものだけを箱に残した。'},
-    {kind:'note',k:'週報',day:'12月27日',title:'道具をそろえた1週間',sum:'買う前に、家にあるもので試した。'},
-    {kind:'note',k:'まとめ',day:'12月25日',title:'防災リュックの中身',sum:'家族4人分の一覧。入れ替えの月に見返す。'},
-    {kind:'note',k:'日記',day:'12月26日',title:'長い散歩',sum:'川沿いを2時間歩いた。'}]),
+    {kind:'note',k:'日記',day:'12月30日',title:'長い散歩',sum:'川沿いを2時間歩いた。'}]),
+  dig:id([
+    {kind:'dig',genre:'家族',day:'12月31日',title:'写真の整理のしかた',sum:'3つの方法を比べた。アルバムを作るときに見返す。'},
+    {kind:'dig',genre:'家族',day:'12月25日',title:'防災リュックの中身',sum:'家族4人分の一覧。入れ替えの月に見返す。'}]),
   task:id([
     {kind:'task',title:'プリンターのインクを買う',sum:'黒だけ。型番は本体のふたの裏。',end:'今日登録'},
     {kind:'task',title:'写真を外付けのディスクに写す',sum:'12月の分だけでよい。',mac:1,end:'3日前に登録'},
     {kind:'task',title:'図書館の本を返す',sum:'駅前の返却ポストでもよい。',due:'期限 1月10日',end:'5日前に登録'},
-    {kind:'task',title:'自転車の空気を入れる',sum:'',end:'8日前に登録'},
-    {kind:'task',title:'使っていないアプリを消す',sum:'空きが少なくなってきたため。',mac:1,end:'12日前に登録'}]),
-  fin:id([{kind:'task',fin:1,title:'年賀状の住所を直す',sum:'',due:'12月28日に終わった',end:'登録から4日'}])}}
+    {kind:'task',title:'自転車の空気を入れる',sum:'',end:'8日前に登録'}]),
+  fin:id([{kind:'task',fin:1,title:'年賀状の住所を直す',sum:'',due:'昨日終わった',end:'登録から4日'}])}}
 let D=fresh()
+const today=(a,k='day')=>a.filter(x=>(x[k]||'').startsWith('今日')).length, yes=(a,k='day')=>a.filter(x=>(x[k]||'').startsWith('昨日')).length
+const reading=()=>D.books.filter(b=>b.state==='読んでいる'), unread=()=>D.books.filter(b=>b.state==='あとで読む')
 
-// ---- 行き先(図と見本の両方で使う)
-const is=s=>()=>D.books.filter(b=>b.state===s), kind=k=>()=>D.note.filter(n=>n.k===k)
-const V={
-  later:{n:'あとで読む',of:()=>D.later}, doneA:{n:'読んだ',of:()=>D.doneA}, x:{n:'Xで紹介',of:()=>D.x,more:'293本を、新しい順に続けて出します。'},
-  reading:{n:'読んでいる',of:is('読んでいる')}, laterB:{n:'あとで読む',of:is('あとで読む')}, doneB:{n:'読んだ',of:is('読んだ')}, allB:{n:'すべて',of:()=>D.books},
-  allN:{n:'すべて',of:()=>D.note}, jn:{n:'すべて',of:()=>D.note.filter(n=>n.k!=='まとめ')}, day:{n:'日記',of:kind('日記')}, week:{n:'週報',of:kind('週報')}, dig:{n:'まとめ',of:kind('まとめ')},
-  task:{n:'残り',of:()=>D.task}, mac:{n:'Macが要る',of:()=>D.task.filter(t=>t.mac)}, fin:{n:'終わった',of:()=>D.fin}}
-const DEST=[['later','あとで読む','green'],['doneA','読んだ','green'],['books','本','gold'],['note','日記','pink'],['dig','まとめ','blue'],['task','タスク','violet'],['x','Xで紹介','orange',1]]
-const PLANS={
-  now:{t:'今',say:'上に6つ並び、幅はもういっぱい。7つ目を足すと、字をさらに小さくするか、横に動かすことになります。',groups:[['','',['later','doneA','books','note','dig','task','x']]],
-    good:'行き先が全部見えていて、1回で移れる。',bad:'片手だと上に届きにくい。次の行き先が入らない。'},
-  a:{t:'A',say:'することで4つに分けます。本は書影だけの棚にして、記事のカードと混ぜません。',
-    groups:[['読む','read',['later','books']],['読んだ','done',['doneA','x']],['記録','note',['note','dig']],['タスク','task',['task']]],
-    good:'読みかけの本と、あとで読む記事が1画面に出て、絞り込みがいらない。これから行き先が増えても、下の4つは変わらない。',
-    bad:'「Xで紹介」と「読んだ本」は、もう1回押す。本の棚の分、最初に見える記事が2枚ほど減る。'},
-  b:{t:'B',say:'今の名前のまま、よく使う4つを下に出し、残りは「その他」に入れます。',
-    groups:[['あとで読む','later',['later']],['本','book',['books']],['日記','note',['note']],['タスク','task',['task']],['その他','more',['doneA','dig','x']]],
-    good:'名前が変わらないので、覚え直しがいらない。本と記事も混ざらない。',
-    bad:'「その他」の中は必ず2回。本の絞り込みは、今と同じだけ押す。'},
-  c:{t:'C',say:'下のボタンを押すと、絞り込んだあとの一覧まで全部並びます。絞り込みの段はなくなります。',groups:[['','',['later','doneA','x','books','note','dig','task']]],
-    good:'どこへでも必ず2回で、絞り込みを別に押すことがない。画面の上が空いて、記事が多く見える。',
-    bad:'いちばんよく行く所にも2回かかる。開くまで、どこへ行けるか見えない。'}}
-const TABS={
-  a:[{n:'読む',i:'read',v:['later'],shelf:1},{n:'読んだ',i:'done',v:['doneA','doneB','x'],names:['記事','本','Xで紹介']},{n:'記録',i:'note',v:['allN','day','week','dig']},{n:'タスク',i:'task',v:['task','mac','fin']}],
-  b:[{n:'あとで読む',i:'later',v:['later']},{n:'本',i:'book',v:['reading','laterB','doneB','allB']},{n:'日記',i:'note',v:['jn','day','week']},{n:'タスク',i:'task',v:['task','mac','fin']},{n:'その他',i:'more',v:['hub'],hub:['doneA','dig','x']}]}
-const PANEL=[['記事',['later','doneA','x']],['本',['laterB','reading','doneB']],['記録',['day','week','dig']],['タスク',['task','mac','fin']]]
-const COUNT=[['あとで読む記事',1,1,1,2],['読みかけの本',2,1,1,2],['昨日の日記',1,1,1,2],['残りのタスク',1,1,1,2],['読んだ記事',1,1,2,2],['読んだ本',2,2,2,2],['まとめだけの一覧',1,2,2,2],['Xで紹介',0,2,2,2]]
-const FL={1:{t:'1 消すのはボタンだけ',good:'終わらせるのは振り切りで速く、消すのは見て押すので、間違えて消えない。',bad:'消すときは「軽く動かす、押す」の2手になる。'},
-  2:{t:'2 消すのも振り切り',good:'どちらの向きも同じ手つきで、いちばん速い。',bad:'勢いで消えることがある。6秒の「元に戻す」を逃すと戻らない。'}}
+// ---- 画面。場所は # の後ろに持つので、ブラウザの「戻る」がそのまま効く
+const NAME={home:'ホーム',later:'あとで読む',x:'あとで読む',done:'読んだ',journal:'日記',tasks:'タスク',finished:'タスク',books:'本',digests:'まとめ'}
+let five=false, place='doc', from='home'
+const tabs=()=>[['home','home'],['later','later'],...(five?[['done','done']]:[]),['journal','note'],['tasks','task']]
+const all=()=>[...D.later,...D.x,...D.done,...D.books,...D.note,...D.dig]
+const owner=x=>({article:D.done.includes(x)?'done':x.x?'x':'later',book:'books',note:'journal',dig:'digests'}[x.kind])
 
-// ---- 状態。案ごとに、最後に見ていた絞り込みを覚える
-let plan='a', mock=false, flick=1, tab=0, at={a:[0,0,0,0],b:[0,0,0,0,0]}, placeC='later', open=false, sub=null
-const now=()=>plan==='c'?placeC:sub||TABS[plan][tab].v[at[plan][tab]]
-
-// ---- くらべるページ
-const figure=()=>{const f=$('fig'), was={}
-  f.querySelectorAll('[data-d]').forEach(e=>was[e.dataset.d]=e.getBoundingClientRect())
-  const p=PLANS[plan], one=p.groups.length===1, cols=`grid-template-columns:repeat(${p.groups.length},minmax(0,1fr))`
-  const chip=d=>{const[k,n,c,nw]=DEST.find(x=>x[0]===d);return`<div class="dest${nw?' new':''}" data-d="${k}" style="color:var(--${c});background:var(--${c}b)">${n}</div>`}
-  f.className='fig'+(one?' wrap':'')+(plan==='now'?' top':'')
-  f.innerHTML=`<p class="say">${p.say}</p><div class="groups" style="${cols}">${h(p.groups,g=>`<div class="group">${h(g[2],chip)}</div>`)}</div>`
-    +(plan==='now'?'':`<div class="figbar" style="${cols}">${one?`<span class="one">あとで読む ${icon('up')}</span>`:h(p.groups,g=>`<span>${icon(g[1])}${g[0]}</span>`)}</div>`)
-  f.querySelectorAll('[data-d]').forEach(e=>{const w=was[e.dataset.d];if(!w)return
-    const r=e.getBoundingClientRect();e.style.transition='none';e.style.transform=`translate(${w.x-r.x}px,${w.y-r.y}px)`
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition='';e.style.transform=''}))})
-  $('plans').innerHTML=h(Object.entries(PLANS),([k,x])=>`<button data-plan="${k}" aria-pressed="${k===plan}">${x.t}${k==='a'?'<br>おすすめ':''}</button>`)
-  $('trade').innerHTML=`<dt>良くなる</dt><dd>${p.good}</dd><dt>諦める</dt><dd>${p.bad}</dd>`
-  if(plan==='now')$('trade').innerHTML=`<dt>良い所</dt><dd>${p.good}</dd><dt>困る所</dt><dd>${p.bad}</dd>`
-  $('go').hidden=plan==='now';$('go').textContent=`案${p.t}を触る`
-  const col=['now','a','b','c'].indexOf(plan)
-  $('th').innerHTML=`<tr><th scope="col">見たいもの</th>${h(['今','A','B','C'],(x,i)=>`<th scope="col" class="${i===col?'pick':''}">${x}</th>`)}</tr>`
-  $('tb').innerHTML=h(COUNT,r=>`<tr><th scope="row">${r[0]}</th>${r.slice(1).map((n,i)=>`<td class="${i===col?'pick':''}">${n?`<span class="dots${n>1?' two':''}" role="img" aria-label="${n}回">${'<i></i>'.repeat(n)}</span>`:'なし'}</td>`).join('')}</tr>`)}
-const flicks=()=>{
-  $('flicks').innerHTML=h([1,2],k=>`<button data-flick="${k}" aria-pressed="${k===flick}">${FL[k].t}${k===1?'<br>おすすめ':''}</button>`)
-  $('ftrade').innerHTML=`<dt>良くなる</dt><dd>${FL[flick].good}</dd><dt>諦める</dt><dd>${FL[flick].bad}</dd>`
-  const a=[D.task[0],D.later[0]].filter(Boolean)
-  $('tryrows').innerHTML=h(a,x=>row(x,true))||`<li><button class="reset" data-reset>見本を最初に戻す</button></li>`}
-
-// ---- 1行。タスクと、あとで読む記事だけがフリックできる
-const row=(x,swipe)=>{
+const cover=b=>`<span class="cover" style="background:${C[b.c]}">${b.title}</span>`
+const row=(x,swipe,by)=>{
   const right=x.kind==='task'?(x.fin?['残りに戻す','back']:['終わらせる','task']):['見送る','skip']
   const acts=swipe?`<div class="under r"><button data-act="r" tabindex="-1">${icon(right[1])}${right[0]}</button></div><div class="under l"><button data-act="l" tabindex="-1">${icon('bin')}消す</button></div>`:''
   const det=x.kind==='task'?`${x.mac?tag('Macが要る'):''}${x.due?`<span>${x.due}</span>`:''}<span class="end">${x.end}</span>`
     :x.kind==='note'?`${tag(x.k)}<span>${x.day}</span>`
-    :x.kind==='book'?`${tag(x.genre)}<span class="end">${x.end}</span>`
-    :`${tag(x.genre)}<span>${x.site}</span><span>${x.day}</span>${x.end?`<b class="end" style="color:var(--text)">${x.end}</b>`:''}`
-  const body=`<div><p class="details">${det}</p><h3>${x.kind==='task'?x.title:`<button class="card" data-open>${x.title}</button>`}</h3>${x.sum?`<p class="sum">${x.sum}</p>`:''}</div>`
+    :x.kind==='dig'?`${tag(x.genre)}<span>${x.day}</span>`
+    :x.kind==='book'?`${tag(x.genre)}<span class="end">${x.state}</span>`
+    :`${tag(by?x.by||(x.x?'Xで紹介済み':''):x.genre)}<span>${x.site}</span>${by?'':`<span>${x.day}</span>`}${x.end?`<b class="end" style="color:var(--text)">${x.end}</b>`:''}`
+  const t=x.kind==='task'?x.title:`<button class="card" data-to="${x.id}">${x.title}</button>`
   return`<li class="row ${x.kind==='task'?'task':'clip'}${x.kind==='book'?' booked':''}" data-id="${x.id}"${swipe?' data-swipe':''}>${acts}<div class="front">${
-    x.kind==='task'?`<button class="check${x.fin?' on':''}" data-check aria-label="「${x.title}」を${x.fin?'残りに戻す':'終わらせる'}"></button>`:x.kind==='book'?cover(x):''}${body}</div></li>`}
-const cover=b=>`<span class="cover" style="background:${C[b.c]}">${b.title}</span>`
+    x.kind==='task'?`<button class="check${x.fin?' on':''}" data-check aria-label="「${x.title}」を${x.fin?'残りに戻す':'終わらせる'}"></button>`:x.kind==='book'?cover(x):''}<div><p class="details">${det}</p><h3>${t}</h3>${x.sum?`<p class="sum">${x.sum}</p>`:''}</div></div></li>`}
+const rows=(a,swipe,by)=>`<ul class="rows">${h(a,x=>row(x,swipe,by))}</ul>${a.length?'':'<p class="empty">ここには何もありません。</p>'}`
+const cap=(t,to,label='すべて見る')=>`<div class="cap plain"><h3 style="font:inherit">${t}</h3>${to?`<button data-to="${to}">${label}</button>`:''}</div>`
+const chips=a=>`<div class="choices" role="group" aria-label="絞り込み">${h(a,([k,n])=>`<button data-to="${k}" aria-pressed="${k===place}">${n}</button>`)}</div>`
+const WEEK=[['日',1],['月',3],['火',2],['水',4],['木',3],['金',2]]
 
-// ---- 触る見本
+const SCREEN={
+  home(){const r=reading(), u=unread().slice(0,4), n=D.later.filter(x=>x.day==='今日').slice(0,3), x=D.x[0], d=D.note
+    const week=[...WEEK,['今日',today(D.done)]], max=Math.max(...week.map(w=>w[1]))
+    return`<div class="sec">${cap(r.length?'読んでいる本':'次に読む本','books')}${r.length?'':'<p class="pickbook">いま読んでいる本はありません。1冊選んで、「読み始める」を押すとここに残ります。</p>'}
+      <div class="shelf">${h(r.length?r:u,b=>`<button data-to="${b.id}">${cover(b)}${r.length?`<span class="prog">${b.at} / ${b.of}章</span>`:`全${b.of}章`}</button>`)}</div></div>
+    <div class="sec">${cap('今日入った記事','later','あとで読むへ')}${rows(n,true,true)}</div>
+    ${x?`<div class="sec">${cap('感想を書く1本','x')}<div class="next">${rows([x],false,true)}</div><p class="nextnote">点線は、Xの記事を移したあとの版で入れます</p></div>`:''}
+    <div class="sec">${cap('昨日の日記と、今週の週報','journal')}${rows(d.slice(0,2))}</div>
+    <div class="sec">${cap('昨日と今日')}<div class="nums">
+      <button data-to="done"><b>${yes(D.done)} → ${today(D.done)}</b>読んだ記事</button>
+      <button data-to="finished"><b>${yes(D.fin,'due')} → ${today(D.fin,'due')}</b>終わったタスク</button>
+      <button data-to="later"><b>4 → ${today(D.later)}</b>入った記事</button></div>
+      <div class="week">この7日に読んだ記事<div class="bars">${h(week,([l,v])=>`<div><span class="t">${v}</span><i style="height:${Math.round(v/max*48)}px"></i>${l}</div>`)}</div></div></div>
+    <div class="list">${five?'':`<button data-to="done">${icon('done')}読んだ<span class="end">›</span></button>`}<button data-to="digests">${icon('note')}まとめ<span class="end">›</span></button><button data-to="books">${icon('book')}本<span class="end">›</span></button></div>`},
+  later:()=>chips([['later','ふだんの分'],['x','Xで紹介済み']])+rows(D.later,true)+reset,
+  x:()=>chips([['later','ふだんの分'],['x','Xで紹介済み']])+rows(D.x,true)+'<p class="empty">ふだんの一覧には混ぜず、ここでだけ全部見られます。</p>'+reset,
+  done:()=>rows(D.done), books:()=>rows([...reading(),...unread(),...D.books.filter(b=>b.state==='読んだ')]), digests:()=>rows(D.dig), journal:()=>rows(D.note),
+  tasks:()=>chips([['tasks','残り'],['finished','終わった']])+rows(D.task,true)+reset,
+  finished:()=>chips([['tasks','残り'],['finished','終わった']])+rows(D.fin,true)+reset}
+const reset='<button class="reset" data-reset>見本を最初に戻す</button>'
+const one=x=>x.kind==='book'
+  ?`<div class="page"><div class="bk">${cover(x)}<div><p class="details">${tag(x.genre)}<span>${x.state}</span></p><h3>${x.title}</h3><p style="font-size:.875rem;line-height:1.5">${x.sum}</p></div></div>
+    ${x.state==='あとで読む'?`<button class="main" data-start="${x.id}">読み始める</button>`:''}${x.state==='読んでいる'?`<button class="main" data-stop="${x.id}">「あとで読む」に戻す</button>`:''}</div>
+    <div class="page">${h([...Array(x.of).keys()],i=>`<div class="chap">第${i+1}章<span>${i<x.at?'読んだ':i===x.at&&x.state==='読んでいる'?'次はここ':''}</span></div>`)}</div>`
+  :`<div class="page"><p class="details">${tag(x.k||x.genre)}${x.x?tag('Xで紹介済み'):''}<span>${x.day}</span></p><h3>${x.title}</h3><p>${x.sum}</p>${x.kind==='article'
+    ?'<h4>読む前のガイド</h4><p>著者が伝えたいこと、論点、用語が、ここに並びます。</p><button class="main" data-stub>元の記事を読む</button>':'<p>ここに本文が続きます。</p>'}</div>`
+
+// ---- 組み立て
+const doc=()=>{
+  $('ucs').innerHTML=h(UC,([w,us])=>`<h3 class="when">${w}</h3>${h(us,u=>`<article class="uc"><h3>${u.t}</h3>
+    <ul class="flow">${h(u.flow,s=>s[0]==='!'?`<li class="out">${s.slice(1)}</li>`:`<li>${s}</li>`)}</ul>${u.alt?`<p class="small">${u.alt}</p>`:''}
+    <p class="meta"><span>頻度: ${u.f}</span>${u.src?`<span><b style="color:var(--green)">先輩の言葉</b> ${u.src}</span>`:''}${u.g?`<span><b style="color:var(--orange)">私の推測</b> ${u.g}</span>`:''}</p>
+    <div class="ucfoot"><span>${u.m===null?'画面では押さない':`今 ${u.n||'できない'}${u.n?'回':''} → 新しい画面 <b>${u.m}回</b>`}</span>${u.go?`<button data-go="${u.go}">試す ›</button>`:''}</div></article>`)}`)
+  $('figbar').innerHTML=h(tabs(),([k,i])=>`<span>${icon(i)}${NAME[k]}</span>`)
+  $('parts').innerHTML=h(PARTS,([n,v,a,b])=>`<div class="part"><b>${n}</b><span class="tag v${v}">${v===1?'最初の版':'次の版'}</span><p>${a}<br>${b}</p></div>`)
+  $('asks').innerHTML=h(ASKS,a=>`<li>${a}</li>`)}
 const draw=()=>{
-  $('compare').hidden=mock;$('mock').hidden=!mock;$('over').innerHTML=''
-  if(!mock){figure();flicks();return}
-  const v=now(), view=V[v], T=plan==='c'?null:TABS[plan][tab], swipe=['later','task','mac','fin'].includes(v)
-  const top=`<div class="demo"><button data-compare>‹ くらべる</button>${h(['a','b','c'],k=>`<button data-plan="${k}" aria-pressed="${k===plan}" aria-label="案${PLANS[k].t}">${PLANS[k].t}</button>`)}<button class="f" data-flick="${3-flick}" aria-label="フリックを${3-flick}に変える">フリック ${flick}</button></div>`
-  let mid=''
-  if(sub)mid+=`<div class="cap"><button data-up>‹ ${T.n}</button></div>`
-  else if(T&&T.v.length>1)mid+=`<div class="choices" role="group" aria-label="絞り込み">${h(T.v.map((k,i)=>[k,i]),([k,i])=>`<button data-view="${i}" aria-pressed="${k===v}">${T.names?T.names[i]:V[k].n}</button>`)}</div>`
-  if(v==='hub')mid+=`<div class="list">${h(T.hub,k=>`<button data-sub="${k}">${icon({doneA:'done',dig:'note',x:'more'}[k])}${V[k].n}<span class="end">›</span></button>`)}</div>`
-  else{
-    if(T&&T.shelf&&!sub){const bs=[...V.reading.of(),...V.laterB.of()]
-      mid+=`<div class="cap">本<button data-sub="unread">すべて見る</button></div><div class="shelf">${h(bs,b=>`<button data-open="${b.title}">${cover(b)}${b.state}</button>`)}</div><div class="cap" style="min-height:32px">あとで読む記事</div>`}
-    const list=(view||{of:()=>[...V.reading.of(),...V.laterB.of()]}).of()
-    mid+=`<ul class="rows">${h(list,x=>row(x,swipe))}</ul>${list.length?'':'<p class="empty">ここには何もありません。</p>'}${view&&view.more?`<p class="empty">${view.more}</p>`:''}`
-      +(swipe?'<button class="reset" data-reset>見本を最初に戻す</button>':'')}
-  $('mock').innerHTML=top+mid
-  const label=plan==='c'&&PANEL.find(g=>g[1].includes(v))
-  $('over').innerHTML=plan==='c'
-    ?(open?`<button class="shade" data-close aria-label="閉じる"></button><nav class="panel"><div>${h(PANEL,([n,ks])=>`<b>${n}</b>${h(ks,k=>`<button data-place="${k}"${k===v?' aria-current="page"':''}>${V[k].n}</button>`)}`)}</div></nav>`:'')
-      +`<div class="bar"><div><button class="place" data-place-open aria-expanded="${open}">${label[0]}: ${view.n} ${icon('up')}</button></div></div>`
-    :`<nav class="bar"><div>${h(TABS[plan].map((t,i)=>[t,i]),([t,i])=>`<button class="tab" data-tab="${i}"${i===tab?' aria-current="page"':''}><span>${icon(t.i)}</span>${t.n}</button>`)}</div></nav>`}
-V.unread=null
-const show=()=>{draw();scrollTo(0,0)}
+  const isDoc=place==='doc';$('doc').hidden=!isDoc;$('mock').hidden=isDoc;$('over').innerHTML=''
+  if(isDoc)return
+  const x=SCREEN[place]?null:all().find(y=>y.id===place); if(!SCREEN[place]&&!x){location.hash='home';return}
+  const home=x?owner(x):place, back=x?(NAME[from]?from:home):['books','digests',...(five?[]:['done'])].includes(place)?'home':null
+  const r=reading().length
+  const top=`<div class="demo"><button data-go="doc">‹ 使い方</button><button class="f" data-books aria-label="読んでいる本が0冊のときを見る">読んでいる本 ${r}冊</button><button data-five style="border:1px solid var(--line)">メニュー ${five?5:4}</button></div>`
+  $('mock').innerHTML=top+(back?`<div class="cap"><button data-to="${back}">‹ ${NAME[back]}</button></div>`:'')+`<h2 class="unseen" style="position:absolute;clip-path:inset(50%)">${x?x.title:NAME[place]}</h2>`+(x?one(x):SCREEN[place]())
+  const on={x:'later',finished:'tasks',books:'home',digests:'home',done:five?'done':'home'}[home]||home
+  $('over').innerHTML=`<nav class="bar"><div>${h(tabs(),([k,i])=>`<button class="tab" data-to="${k}"${k===on?' aria-current="page"':''}><span>${icon(i)}</span>${NAME[k]}</button>`)}</div></nav>`}
 
 // ---- 知らせと「元に戻す」
 let timer
@@ -339,16 +360,15 @@ const say=(text,undo)=>{const t=$('toast');clearTimeout(timer);t.hidden=false;t.
   timer=setTimeout(()=>t.hidden=true,undo?6000:2200)}
 const act=(li,side)=>{
   const id=li.dataset.id, was=structuredClone(D)
-  const from=['later','task','fin'].find(k=>D[k].some(x=>x.id===id)); if(!from)return
-  const x=D[from].find(x=>x.id===id); D[from]=D[from].filter(y=>y!==x)
-  if(side==='r'&&from==='task')D.fin=[{...x,fin:1,due:'今日終わった'},...D.fin]
-  if(side==='r'&&from==='fin')D.task=[...D.task,{...x,fin:0,due:''}]
-  const word=side==='l'?'消しました':from==='later'?'見送りました':from==='fin'?'残りに戻しました':'終わらせました'
+  const list=['later','x','task','fin'].find(k=>D[k].some(x=>x.id===id)); if(!list)return
+  const x=D[list].find(x=>x.id===id); D[list]=D[list].filter(y=>y!==x)
+  if(side==='r'&&list==='task')D.fin=[{...x,fin:1,due:'今日終わった'},...D.fin]
+  if(side==='r'&&list==='fin')D.task=[...D.task,{...x,fin:0,due:''}]
   li.querySelector('.front').style.transform=`translateX(${side==='r'?110:-110}%)`
   li.style.height=li.offsetHeight+'px'
   setTimeout(()=>{li.classList.add('going');li.style.height='0px'},120)
   setTimeout(()=>{if(g)li.remove();else draw()},330) // 続けて動かしている最中は、並べ直さない
-  say(word,()=>{D=was})}
+  say(side==='l'?'消しました':list==='task'?'終わらせました':list==='fin'?'残りに戻しました':'見送りました',()=>{D=was})}
 
 // ---- フリック。縦はブラウザに任せ(touch-action: pan-y)、横だけを受け取る
 const EDGE=24, START=10, BUTTON=92
@@ -368,7 +388,7 @@ addEventListener('pointermove',e=>{
     if(Math.abs(mx)<Math.abs(my)*1.2){g=null;return}
     g.on=true;g.li.classList.add('drag');try{g.li.setPointerCapture(g.id)}catch{}}
   let dx=g.from+mx;const w=g.li.offsetWidth,side=dx>0?'r':'l'
-  const full=side==='r'||flick===2
+  const full=side==='r'
   if(!full&&dx<-BUTTON)dx=-BUTTON+(dx+BUTTON)*.25 // 消すのがボタンだけのときは、それ以上は重くする
   g.dx=dx;g.li.dataset.side=side
   g.li.classList.toggle('armed',full&&Math.abs(dx)>w/2)
@@ -387,29 +407,37 @@ const end=e=>{
 addEventListener('pointerup',end);addEventListener('pointercancel',end)
 addEventListener('scroll',()=>{if(!g?.on)shut()},{passive:true})
 
+
 // ---- 押したとき
 addEventListener('click',e=>{
   if(swallow){swallow=false;e.preventDefault();e.stopPropagation();return}
   const b=e.target.closest?.('button');if(!b)return
   const d=b.dataset
-  if('act'in d){const li=b.closest('.row');opened=null;act(li,d.act);return}
+  if('act'in d){opened=null;act(b.closest('.row'),d.act);return}
   if('check'in d){act(b.closest('.row'),'r');return}
-  if(d.plan){plan=d.plan;sub=null;tab=0;open=false;mock?(history.replaceState(null,'','#'+plan),show()):draw();return}
-  if(d.flick){flick=+d.flick;opened=null;mock?(draw(),say(FL[flick].t)):flicks();return}
-  if(b.id==='go'){sub=null;tab=0;location.hash=plan;return}
-  if('compare'in d){location.hash='compare';return}
-  if(d.tab){const i=+d.tab;sub=null;tab=i;show();return}
-  if(d.view){at[plan][tab]=+d.view;show();return}
-  if(d.sub){sub=d.sub;show();return}
-  if('up'in d){sub=null;show();return}
-  if('placeOpen'in d){open=!open;draw();return}
-  if('close'in d){open=false;draw();return}
-  if(d.place){placeC=d.place;open=false;show();return}
+  if(opened&&'to'in d&&b.closest('.row')===opened){shut();return}
+  if(d.to){if(d.to===place)scrollTo(0,0);else location.hash=d.to;return}
+  if(d.go){location.hash=d.go;return}
+  if('five'in d){five=!five;draw();say(five?'「読んだ」を5つ目に入れました':'「読んだ」はホームから開きます');return}
+  if('books'in d){const r=reading();if(r.length)r.forEach(b=>b.state='あとで読む');else D.books.slice(0,2).forEach(b=>b.state='読んでいる')
+    if(place==='home'){draw();scrollTo(0,0)}else location.hash='home';return}
+  if(d.start||d.stop){const k=D.books.find(x=>x.id===(d.start||d.stop));k.state=d.start?'読んでいる':'あとで読む';draw();say(d.start?'ホームの「読んでいる本」に出ます':'「あとで読む」に戻しました');return}
   if('reset'in d){D=fresh();draw();return}
-  if('open'in d)say('見本なので、ここで止まります')},true)
+  if('stub'in d)say('見本なので、ここで止まります')},true)
 
-const route=()=>{const k=location.hash.slice(1);mock=['a','b','c'].includes(k);if(mock)plan=k;$('toast').hidden=true;opened=null;show()}
+const route=()=>{const k=location.hash.slice(1)||'doc', was=place
+  if(!/^i\d+$/.test(was)&&was!=='doc')from=was
+  place=k;$('toast').hidden=true;opened=null;draw();scrollTo(0,k==='doc'?keep:0)}
+// 説明のページへ戻ったときは、読んでいた所から続ける
+let keep=0
+addEventListener('scroll',()=>{if(place==='doc'&&!$('doc').hidden)keep=scrollY},{passive:true})
 addEventListener('hashchange',route)
+
+// 使い方の流れを、画面に入ったときに左から順に光らせる
+const play=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||matchMedia('(prefers-reduced-motion:reduce)').matches)return
+  play.unobserve(e.target)
+  const ls=[...e.target.children];ls.forEach((l,i)=>{setTimeout(()=>l.classList.add('hit'),300+i*450);setTimeout(()=>l.classList.remove('hit'),300+(i+1)*450)})}),{threshold:1})
+doc();document.querySelectorAll('.flow').forEach(f=>play.observe(f))
 route()
 }
 </script></body></html>
