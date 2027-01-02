@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
+import { some } from '../../src/option'
 import type { Article } from '../../src/domain/article'
-import { addArticle } from '../../src/server/articles'
+import { addArticle, ALL, findArticle, listArticles } from '../../src/server/articles'
 
 const article = (changes: Partial<Article>): Article => ({
   id: newArticleId(),
@@ -13,6 +14,7 @@ const article = (changes: Partial<Article>): Article => ({
   summary: '作り物の概要',
   guide: '作り物のガイド',
   addedAt: '2026-12-31T00:00:00.000Z',
+  xPost: null,
   reading: { state: 'あとで読む' },
   ...changes,
 })
@@ -88,4 +90,20 @@ test('題名が同じでも、別の記事だと分かっていれば足せる',
 
   // Assert
   expect(result.added).toBe(true)
+})
+
+test.each([
+  ['ひとことのある投稿', { postedOn: '2026-03-05', comment: '1行目\n作り物のひとこと ' }],
+  ['リンクだけの投稿', { postedOn: '2026-03-06', comment: null }],
+] as const)('Xで紹介した記事を、%sのまま読める', async (_, xPost) => {
+  // Arrange
+  const added = article({ xPost })
+
+  // Act
+  await addArticle(env.DB, added)
+
+  // Assert
+  expect(await findArticle(env.DB, added.id)).toEqual(some(added))
+  const listed = await listArticles(env.DB, { state: ALL, genre: ALL, foundBy: ALL }, 100)
+  expect(listed.articles.find((each) => each.id === added.id)).toMatchObject({ xPost })
 })

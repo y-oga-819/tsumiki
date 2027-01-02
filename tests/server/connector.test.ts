@@ -180,7 +180,9 @@ test.each([
   // Assert
   // 返事は、ツールが動き終える前に届き始める。最後まで読んでから、表を見る
   expect(await response.text()).toContain(String.raw`\"added\":true`)
-  expect(await findByUrl(moved.url)).toEqual(some({ id: expect.any(String), ...moved }))
+  expect(await findByUrl(moved.url)).toEqual(
+    some({ id: expect.any(String), xPost: null, ...moved }),
+  )
 })
 
 test('同じURLの記事がもうあれば、移さずに前の記事を残す', async () => {
@@ -331,6 +333,7 @@ test('Claudeからガイドに図を入れると、ほかの文章と感想は�
     ...fromNotion,
     url: 'https://example.com/posts/with-figure',
     title: '図を入れる作り物の記事',
+    xPost: null,
     guide: '前の文章\n\n図の題\n\n後の文章',
   } as const
   const id = newArticleId()

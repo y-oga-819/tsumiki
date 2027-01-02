@@ -120,6 +120,7 @@ const createConnector = (site: string): McpServer => {
       addArticle(env.DB, {
         id: newArticleId(),
         ...moved,
+        xPost: null,
         // 読了日が暦にある日付だと、上の z.iso.date() で確かめてある
         reading: moved.reading as ReadingState,
       }).then((result) => answer({ ...result, article: withPage(site)(result.article) })),

@@ -12,6 +12,7 @@ const article: Article = {
   summary: '作り物の概要',
   guide: '**論点**: 作り物のガイド',
   addedAt: '2027-01-01T00:00:00.000Z',
+  xPost: null,
   reading: { state: 'あとで読む' },
 }
 

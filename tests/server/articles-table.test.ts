@@ -31,6 +31,10 @@ const insert = (row: Record<string, string | number>) =>
 test.each([
   ['あとで読む記事', later],
   ['評価も読了日もまだない、読んだ記事', read],
+  [
+    'リンクだけをXに投稿した記事',
+    { ...later, normalized_url: 'example.com/x', x_posted_on: '2026-03-05' },
+  ],
 ])('%s を入れられる', async (_, row) => {
   // Act & Assert
   expect((await insert(row)).success).toBe(true)
@@ -52,6 +56,8 @@ test.each([
   ['感想の付いた、見送りの記事', { ...later, state: '見送り', thoughts: '作り物の感想' }],
   ['感想のない、読んだ記事', { ...later, state: '読んだ' }],
   ['決めていない状態の記事', { ...later, state: '読みかけ' }],
+  ['暦にない日に、Xに投稿した記事', { ...later, x_posted_on: '2026-02-30' }],
+  ['投稿した日のない、Xのひとこと', { ...later, x_comment: '作り物のひとこと' }],
 ])('%s は、入らない', async (_, row) => {
   // Act & Assert
   await expect(insert({ ...row, normalized_url: 'example.com/broken' })).rejects.toThrow('CHECK')
