@@ -75,10 +75,30 @@ test.each([
   expect(list).toContain(expected)
 })
 
-test('続きがあるときは、全部ではないと書く', () => {
+const many = (count: number) =>
+  Array.from({ length: count }, () => ({ ...item, id: newArticleId() }))
+
+test('続きがあれば、50本を足した一覧の、今の最後の記事の所を開くリンクを出す', () => {
+  // Arrange
+  const shown = many(50)
+
   // Act
-  const list = articleList('あとで読む', { articles: [item], hasMore: true }).html
+  const list = articleList('あとで読む', { articles: shown, hasMore: true }).html
 
   // Assert
-  expect(list).toContain('新しい1本だけを出しています。')
+  const last = `/articles/${shown.at(-1)?.id}`
+  expect(list).toContain(`<a href="?shown=100#${last}">続きを読み込む</a>`)
+  expect(list).toContain(`<li id="${last}">`)
+})
+
+test.each([
+  ['続きを読み込んだあとなら、全部だと書く', 51, true],
+  ['最初から全部出ていれば、何も書かない', 50, false],
+])('続きがないとき、%s', (_, count, expected) => {
+  // Act
+  const list = articleList('あとで読む', { articles: many(count), hasMore: false }).html
+
+  // Assert
+  expect(list.includes(`ここまでで全部です(${count}本)。`)).toBe(expected)
+  expect(list).not.toContain('続きを読み込む')
 })

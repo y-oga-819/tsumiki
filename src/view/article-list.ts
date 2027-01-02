@@ -1,6 +1,6 @@
 import type { Article, Finished, ReadingState } from '../domain/article'
 import { html, type Html } from '../html'
-import { type Card, cardPage, label, links } from './cards'
+import { type Card, cards, label, links, listPage } from './cards'
 import { shortDate } from './date'
 
 // 一覧に出す分だけの記事
@@ -42,14 +42,28 @@ const card =
 // まだ読んでいない記事のカード。ホームにも出す
 export const unreadCard = card('あとで読む')
 
+// 1度に足す本数
+export const STEP = 50
+
+// 続きがあれば、足したあとの一覧を開くリンク。今の最後の記事の所まで、画面を動かす
+const rest = (shown: readonly ArticleItem[], hasMore: boolean): Html | string | null => {
+  // あるかを確かめてから、その識別子を使うので、つながずに名前を付けて持つ
+  const last = shown.at(-1)
+  if (hasMore && last) {
+    return html`<a href="?shown=${shown.length + STEP}#/articles/${last.id}">続きを読み込む</a>`
+  }
+  return shown.length > STEP ? `ここまでで全部です(${shown.length}本)。` : null
+}
+
 export const articleList = (
   chosen: Choice,
   found: { articles: readonly ArticleItem[]; hasMore: boolean },
 ): Html =>
-  cardPage({
-    heading: '記事',
-    choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
-    cards: found.articles.map(card(chosen)),
-    empty: chosen === 'すべて' ? '記事は、まだありません。' : `「${chosen}」の記事はありません。`,
-    hasMore: found.hasMore,
-  })
+  html`${listPage({
+      heading: '記事',
+      choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
+      list: cards(found.articles.map(card(chosen))),
+      empty: chosen === 'すべて' ? '記事は、まだありません。' : `「${chosen}」の記事はありません。`,
+      rest: rest(found.articles, found.hasMore),
+    })}
+    <script type="module" src="/load-more.js"></script>`

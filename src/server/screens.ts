@@ -9,7 +9,7 @@ import type { Day } from '../domain/article'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
-import { articleList } from '../view/article-list'
+import { articleList, STEP } from '../view/article-list'
 import { articlePage } from '../view/article-page'
 import { bookList } from '../view/book-list'
 import { bookPage } from '../view/book-page'
@@ -87,7 +87,7 @@ const onlyForOwner =
 const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): OpenPage =>
   onlyForOwner((request, env) => open(request, env).then(show(request, env)))
 
-// 1回で出す本数。日記は、およそ3か月分になる
+// 1回で出す本数。記事だけは、続きを読み込めるので、別に決める。日記は、およそ3か月分になる
 const LIMIT = 100
 
 // ホームに出す記事の数。iPhoneの1画面に、その下の「まとめ」まで入る数にする
@@ -99,9 +99,16 @@ export const home = pageForOwner((_, env) =>
   ),
 )
 
+// 上から何本目まで出すか。例: /articles?shown=100 なら100本。書いていないか、数でなければ、最初の分だけ
+const shownIn = (request: Request): number =>
+  Math.max(
+    STEP,
+    Number(new URL(request.url).searchParams.get('shown')?.match(/^\d{1,5}$/)?.[0] ?? STEP),
+  )
+
 const articlesOf = (state: 'あとで読む' | '読んだ' | typeof ALL): OpenPage =>
-  pageForOwner((_, env) =>
-    listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) => ({
+  pageForOwner((request, env) =>
+    listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, shownIn(request)).then((found) => ({
       body: articleList(state, found),
       status: 200,
     })),
