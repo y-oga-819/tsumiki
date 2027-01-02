@@ -26,7 +26,7 @@ const shift = (page: Page, text: string) =>
     .locator('.front')
     .evaluate((e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).e))
 
-for (const hash of ['', '#home', '#all', '#later', '#journal', '#tasks', '#books', '#a5', '#b0', '#n0', '#prs'])
+for (const hash of ['', '#home', '#all', '#later', '#journal', '#tasks', '#books', '#a0', '#a354', '#b0', '#b2', '#b5', '#b6', '#n0', '#prs'])
   for (const width of [420, 360])
     test(`はみ出さず、字は12px以上、押す所は44px以上 ${hash || '説明'} ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 })
@@ -42,7 +42,7 @@ for (const hash of ['', '#home', '#all', '#later', '#journal', '#tasks', '#books
             .filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
             .map((e) => e.textContent),
           cut: all
-            .filter((e) => e.matches('.tab,.demo,.tiles div,.tiles button,.nowrow > *,.line .top,.prs button,.details') && e.scrollWidth > e.clientWidth + 1)
+            .filter((e) => e.matches('.tab,.demo,.thumb button,.next small,.prs small span,.tiles div,.tiles button,.nowrow > *,.line .top,.prs button,.details') && e.scrollWidth > e.clientWidth + 1)
             .map((e) => e.textContent),
         }
       })
@@ -162,6 +162,57 @@ test('読んでいる本が0冊のとき、選んで「読み始める」を押�
   await expect(page.locator('.shelf button')).toHaveCount(1)
 })
 
+test('記事の詳細: 読む前だけ大きいボタンが出て、下のメニューと重ならない', async ({ page }) => {
+  await open(page, '#a0')
+  const gap = await page.evaluate(() => {
+    const box = (s: string) => document.querySelector(s)!.getBoundingClientRect()
+    return box('.tab.home span').top - box('.thumb button').bottom
+  })
+  expect(gap).toBeGreaterThanOrEqual(4)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  const clear = await page.evaluate(() => {
+    const pages = [...document.querySelectorAll('#mock .page')]
+    return document.querySelector('.thumb button')!.getBoundingClientRect().top - pages.at(-1)!.getBoundingClientRect().bottom
+  })
+  expect(clear).toBeGreaterThanOrEqual(0)
+  await open(page, '#a354')
+  await expect(page.locator('.thumb')).toHaveCount(0)
+  await expect(page.locator('.said')).toBeVisible()
+  await expect(page.locator('#mock .textlink')).toContainText('元の記事を開く')
+})
+
+test('詳細の「戻る」は、開いた元の画面の、同じ位置に戻る', async ({ page }) => {
+  await open(page, '#home')
+  await page.locator('#mock .ttl').first().tap()
+  await page.locator('#mock .cap button', { hasText: '‹ ホーム' }).tap()
+  await expect(page.locator('.tiles')).toBeVisible()
+  await open(page, '#done')
+  const card = page.locator('#list .card').nth(20)
+  await card.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(100)
+  const before = await page.evaluate(() => scrollY)
+  await card.tap()
+  await page.locator('#mock .cap button', { hasText: '‹ 記事' }).tap()
+  await expect(page.locator('.choices [aria-pressed=true]')).toHaveText('読んだ')
+  await page.waitForTimeout(100)
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
+})
+
+test('本の詳細: 次に読む章へ動き、要約は閉じていて、目次のない本も開く', async ({ page }) => {
+  await open(page, '#b0')
+  await expect(page.locator('.next')).toContainText('第5章')
+  await expect(page.locator('.pic').first()).toBeHidden()
+  await page.locator('.next').tap()
+  await page.waitForTimeout(900)
+  await expect(page.locator('#ch4')).toBeInViewport()
+  await page.locator('#ch4 summary').tap()
+  await expect(page.locator('#ch4 .pic')).toBeVisible()
+  await open(page, '#b5')
+  await expect(page.locator('#mock')).toContainText('目次は、まだありません')
+  await page.getByRole('button', { name: '読み始める' }).tap()
+  await expect(page.locator('.thumb')).toHaveCount(0)
+})
+
 test('右へ振り切ると終わり、左は振り切っても消えず、ボタンで消える', async ({ page }) => {
   await open(page, '#tasks')
   await drag(page, '写真を', 120, 250)
@@ -187,7 +238,7 @@ test('写真', async ({ page }) => {
   await open(page)
   await page.waitForTimeout(200)
   await shot(page, '0-doc', true)
-  for (const [name, hash, full] of [['1-home', '#home', true], ['2-all', '#all', false], ['5-diary', '#n0', false]] as const) {
+  for (const [name, hash, full] of [['1-home', '#home', true], ['2-all', '#all', false], ['5-diary', '#n0', false], ['7-article', '#a0', false], ['8-read', '#a354', true], ['9-book', '#b0', true], ['10-book-later', '#b2', false]] as const) {
     await open(page, hash)
     await page.reload()
     await shot(page, name, full)
