@@ -1,0 +1,62 @@
+name: e2e-setup-compare
+# 調べるためだけのもの。mainには入れない。e2eの準備のやり方を並べて、同じ時刻に測る
+on:
+  push:
+    branches: [research/e2e-setup]
+permissions:
+  contents: read
+jobs:
+  now:
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run e2e
+  image:
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.1-resolute
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npm run e2e
+  image-own-node:
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3, 4, 5, 6] } }
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.1-resolute
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --version && npm --version && whoami && (git --version; which zstd) || true
+      - run: npm ci
+      - run: npm run e2e
+  mac:
+    strategy: { fail-fast: false, matrix: { n: [1, 2, 3] } }
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npm run e2e
+  # イメージの版が package-lock.json とずれたら、どう止まるか
+  old-image:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.0-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version-file: .node-version, cache: npm }
+      - run: npm ci
+      - run: npm run e2e
