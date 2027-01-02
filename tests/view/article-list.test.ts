@@ -10,6 +10,7 @@ const item = {
   summary: '作り物の概要',
   // 日本では、もう1月2日
   addedAt: '2027-01-01T15:00:00.000Z',
+  state: 'あとで読む',
   rating: null,
 } as const
 
@@ -27,7 +28,7 @@ test('記事の題名、概要、サイト、ジャンル、日本の日付を�
 
 test('ジャンルがなければ飛ばし、評価があれば出す', () => {
   // Arrange
-  const rated = { ...item, genre: null, rating: '人に勧めたい' } as const
+  const rated = { ...item, genre: null, state: '読んだ', rating: '人に勧めたい' } as const
 
   // Act
   const list = articleList('読んだ', { articles: [rated], hasMore: false }).html
@@ -37,21 +38,41 @@ test('ジャンルがなければ飛ばし、評価があれば出す', () => {
   expect(list).toContain('>人に勧めたい</span>')
 })
 
-test('今の一覧にだけ、印を付ける', () => {
+test('選んでいる絞り込みにだけ、印を付ける', () => {
   // Act
   const list = articleList('読んだ', { articles: [], hasMore: false }).html
 
   // Assert
-  expect(list).toContain('<a href="/finished" aria-current="page">読んだ</a>')
-  expect(list).toContain('<a href="/">あとで読む</a>')
+  expect(list).toContain('<a href="/articles/finished" aria-current="page">読んだ</a>')
+  expect(list).toContain('<a href="/articles/later">あとで読む</a>')
+  expect(list).toContain('<a href="/articles">すべて</a>')
 })
 
-test('記事がなければ、ないと書く', () => {
+test.each([
+  ['まだ読んでいない記事には、付けない', 'あとで読む', null, null],
+  ['評価がある記事には、評価を出す', '読んだ', '人に勧めたい', '人に勧めたい'],
+  ['評価がまだの記事には、状態を出す', '読んだ', null, '読んだ'],
+  ['見送った記事には、状態を出す', '見送り', null, '見送り'],
+] as const)('「すべて」で、終わった記事の印を、%s', (_, state, rating, expected) => {
   // Act
-  const list = articleList('あとで読む', { articles: [], hasMore: false }).html
+  const list = articleList('すべて', {
+    articles: [{ ...item, state, rating }],
+    hasMore: false,
+  }).html
 
   // Assert
-  expect(list).toContain('「あとで読む」の記事はありません。')
+  expect(list.match(/<span class="done".*?>(.+?)<\/span>/)?.[1] ?? null).toBe(expected)
+})
+
+test.each([
+  ['すべて', '記事は、まだありません。'],
+  ['あとで読む', '「あとで読む」の記事はありません。'],
+] as const)('「%s」に記事がなければ、「%s」と書く', (chosen, expected) => {
+  // Act
+  const list = articleList(chosen, { articles: [], hasMore: false }).html
+
+  // Assert
+  expect(list).toContain(expected)
 })
 
 test('続きがあるときは、全部ではないと書く', () => {

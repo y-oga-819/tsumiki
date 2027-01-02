@@ -71,7 +71,9 @@ test('画面を開くと、そこから90日使えるように、ログインが
 
 test.each([
   ['/', true],
-  ['/finished', false],
+  ['/articles', true],
+  ['/articles/later', true],
+  ['/articles/finished', false],
 ])('あとで読む記事があるとき、%s に出るかは %s', async (path, expected) => {
   // Arrange
   await addArticle(

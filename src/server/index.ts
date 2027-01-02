@@ -4,6 +4,8 @@ import { answerClaude } from './connector'
 import { callback } from './login'
 import {
   article,
+  articles,
+  articlesToRead,
   book,
   books,
   booksInProgress,
@@ -12,12 +14,11 @@ import {
   diary,
   digest,
   digests,
-  finished,
+  finishedArticles,
   finishedBooks,
   finishedTasks,
   image,
   journal,
-  readLater,
   task,
   tasks,
   tasksOnMac,
@@ -47,9 +48,12 @@ const open = {
     const pathname = new URL(request.url).pathname
     switch (pathname) {
       case '/':
-        return readLater(request, env)
-      case '/finished':
-        return finished(request, env)
+      case '/articles/later':
+        return articlesToRead(request, env)
+      case '/articles':
+        return articles(request, env)
+      case '/articles/finished':
+        return finishedArticles(request, env)
       case '/journal':
         return journal(request, env)
       case '/journal/daily':

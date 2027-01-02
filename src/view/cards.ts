@@ -1,8 +1,7 @@
 import { html, type Html } from '../html'
 
 const TABS = [
-  { name: 'あとで読む', path: '/' },
-  { name: '読んだ', path: '/finished' },
+  { name: '記事', path: '/articles/later' },
   { name: '本', path: '/books' },
   { name: '日記', path: '/journal' },
   { name: 'まとめ', path: '/digests' },
