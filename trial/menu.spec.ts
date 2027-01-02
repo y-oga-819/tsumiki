@@ -91,7 +91,7 @@ test('右へ振り切ると終わり、ホームの数字も増え、「元に�
   await drag(page, 'インク', 120, 250)
   await expect(row(page, 'インク')).toHaveCount(0)
   await page.locator('.tab', { hasText: 'ホーム' }).tap()
-  await expect(page.locator('.nums')).toContainText('1 → 1')
+  await expect(page.locator('.nums')).toContainText('終わったタスク1昨日1今日')
   await page.locator('.tab', { hasText: 'タスク' }).tap()
   await drag(page, '写真を', 120, 250)
   await page.getByRole('button', { name: '元に戻す' }).tap()
