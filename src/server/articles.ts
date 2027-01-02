@@ -294,6 +294,22 @@ export const addThoughts = (
       .then(optionOf),
   ).map(toArticle)
 
+// まだ読んでいない記事を、見送るか、あとで読むに戻す。記事がないか、もう読んでいれば none
+export const changeArticleState = (
+  db: D1Database,
+  id: ArticleId,
+  state: (ReadLater | Skipped)['state'],
+): AsyncOption<Article> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE articles SET state = ?2 WHERE id = ?1 AND state <> '読んだ' RETURNING ${COLUMNS}`,
+      )
+      .bind(id, state)
+      .first<ArticleRow>()
+      .then(optionOf),
+  ).map(toArticle)
+
 // 読んだ記事に評価を付ける。記事がないか、まだ読んでいなければ none
 export const rateArticle = (
   db: D1Database,
