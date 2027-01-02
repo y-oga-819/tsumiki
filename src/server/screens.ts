@@ -5,7 +5,7 @@ import { dayInJapan, toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
 import { toTaskId } from '../domain/task-id'
-import type { Day } from '../domain/article'
+import { type Day, MARKS } from '../domain/article'
 import type { BookReading } from '../domain/book'
 import type { JournalEntry } from '../domain/journal'
 import { html, type Html } from '../html'
@@ -22,8 +22,16 @@ import { menu } from '../view/menu'
 import { taskList } from '../view/task-list'
 import { taskPage } from '../view/task-page'
 import { topBar } from '../view/top-bar'
-import { ALL, countArticles, findArticle, listArticles } from './articles'
-import { findBook, listBooks } from './books'
+import { type Turns, turnsIn } from '../view/turns'
+import {
+  ALL,
+  countArticles,
+  findArticle,
+  listArticles,
+  type PickedArticle,
+  pickUnread,
+} from './articles'
+import { findBook, listBookProgress, listBooks } from './books'
 import { checkBody } from './check-body'
 import { checkTask, onlyFromTsumiki } from './check-task'
 import { findDigest, listDigests } from './digests'
@@ -94,15 +102,36 @@ const LIMIT = 100
 // 条件を付けずに、全部の記事を読むとき
 const EVERY_ARTICLE = { state: ALL, genre: ALL, foundBy: ALL, onlyOnX: false } as const
 
-// ホームに出す記事の数。iPhoneの1画面に、その下の「まとめ」まで入る数にする
-const ON_HOME = 4
+// 読んでいる本がないときに、代わりに出す、まだ読んでいない本の数。iPhoneの幅に、横に並べて入る数にする
+const UNREAD_ON_HOME = 4
 
-export const home = pageForOwner((_, env) =>
-  listArticles(env.DB, { ...EVERY_ARTICLE, state: 'あとで読む' }, ON_HOME).then((found) => ({
-    body: homePage(found.articles),
+// 読む記事を、印ごとに1本ずつ選ぶ。まだ読んでいない記事がない印は、飛ばす
+const pickArticles = (env: Env, turns: Turns): Promise<PickedArticle[]> =>
+  Promise.all(
+    MARKS.map((mark) =>
+      pickUnread(env.DB, mark, turns[mark])
+        .map((picked) => [picked])
+        .unwrapOrElse(() => []),
+    ),
+  ).then((found) => found.flat())
+
+export const home = pageForOwner((request, env) => {
+  // 記事を選ぶときと、次の1本へのリンクを作るときに使うので、つながずに名前を付けて持つ
+  const turns = turnsIn(new URL(request.url).searchParams)
+  return Promise.all([
+    listJournal(env.DB, '日記', 1),
+    listJournal(env.DB, '週報', 1),
+    pickArticles(env, turns),
+    listBookProgress(env.DB, '読んでいる', LIMIT),
+    listBookProgress(env.DB, 'あとで読む', UNREAD_ON_HOME),
+  ]).then(([diary, weekly, picked, reading, unread]) => ({
+    body: homePage(
+      { journal: [...diary.entries, ...weekly.entries], picked, turns, reading, unread },
+      dayInJapan(new Date()),
+    ),
     status: 200,
-  })),
-)
+  }))
+})
 
 // 上から何本目まで出すか。例: /articles?shown=100 なら100本。書いていないか、数でなければ、最初の分だけ
 const shownIn = (request: Request): number =>

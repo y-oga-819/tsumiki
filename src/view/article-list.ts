@@ -47,9 +47,6 @@ const card =
       ${progress(chosen, item)}`,
   })
 
-// まだ読んでいない記事のカード。ホームにも出す
-export const unreadCard = card('あとで読む')
-
 // 1度に足す本数
 export const STEP = 50
 

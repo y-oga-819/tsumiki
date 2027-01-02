@@ -192,6 +192,32 @@ summary::-webkit-details-marker { display: none; }
 .heading { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 .25rem; font-size: .8125rem; }
 .heading h2 { font-size: inherit; margin: 0; color: var(--quiet); }
 .heading a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
+section:has(> .heading) { margin-bottom: .75rem; }
+section > .empty { margin: 0 .25rem .5rem; font-size: .875rem; line-height: 1.5; }
+/* ホームの、細い行をまとめて載せる1枚の紙 */
+.sheet { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 12px; }
+.sheet > li + li { border-top: 1px solid var(--line); }
+/* 日記と週報。題名は1行で切る */
+.journal a { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .25rem .875rem; font-size: .9375rem; line-height: 1.4; color: inherit; text-decoration: none; }
+.journal .kind { flex: none; font-size: .75rem; line-height: 1.5; }
+.journal .kind + span { min-width: 0; }
+.journal :is(.period, b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.journal .period { font-size: .75rem; font-weight: 400; color: var(--quiet); }
+/* 読む記事。上の段に、印、一覧、別の1本。下の段に、題名を2行まで出す。行のどこを押しても、記事を開く */
+.to-read > li { position: relative; padding: 0 .375rem .625rem .875rem; }
+.to-read .details { display: flex; align-items: center; height: 38px; font-size: .75rem; }
+.to-read .mark { margin-right: auto; }
+.to-read h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0 .5rem 0 0; font-size: .9375rem; line-height: 1.4; }
+.to-read h3 a { color: inherit; text-decoration: none; }
+.to-read h3 a::after { content: ''; position: absolute; inset: 0; }
+/* 記事を開くリンクが行の全体を覆うので、絵のリンクは、その手前に置く */
+.icon { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 本の書影を横に並べ、入らない分は横に送って見る */
+.covers { list-style: none; display: flex; gap: .625rem; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overflow-x: auto; scrollbar-width: none; }
+.covers a { display: block; position: relative; width: 78px; font-size: .75rem; line-height: 1.5; text-align: center; color: inherit; text-decoration: none; }
+.covers .cover { display: grid; box-sizing: border-box; width: 78px; height: 110px; object-fit: cover; overflow: hidden; }
+.covers div.cover { padding: .375rem; }
 /* ホームの、ほかのページへ進む行 */
 .rows { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--card); border-radius: 12px; }
 .rows a { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 1rem; color: inherit; text-decoration: none; }
