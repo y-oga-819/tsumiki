@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { dayInJapan, daysBetween, isSunday, startOfDayInJapan, toDay } from '../../src/domain/day'
+import {
+  addDays,
+  dayInJapan,
+  daysBetween,
+  isSunday,
+  startOfDayInJapan,
+  toDay,
+} from '../../src/domain/day'
 import { none, some } from '../../src/option'
 
 test.each([
@@ -48,4 +55,12 @@ test.each([
 ] as const)('何日たったかを数える: %s', (_, from, to, expected) => {
   // Act & Assert
   expect(daysBetween(from, to)).toBe(expected)
+})
+
+test.each([
+  ['前の日', '2027-01-01', -1, '2026-12-31'],
+  ['6日あと', '2026-12-28', 6, '2027-01-03'],
+] as const)('日付をずらす: %s', (_, day, days, expected) => {
+  // Act & Assert
+  expect(addDays(day, days)).toBe(expected)
 })

@@ -27,3 +27,7 @@ export const isSunday = (day: string): boolean => new Date(day).getUTCDay() === 
 // 何日たったか。同じ日なら0。時刻は見ないので、夜に足したタスクも、次の朝には1日になる
 export const daysBetween = (from: Day, to: Day): number =>
   (Date.parse(to) - Date.parse(from)) / (24 * 60 * 60 * 1000)
+
+// 何日かあとの日付。負の数なら、前の日付。例: 2027-01-02 の -2日は 2026-12-31
+export const addDays = (day: Day, days: number): Day =>
+  new Date(Date.parse(day) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10) as Day
