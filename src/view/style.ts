@@ -12,7 +12,7 @@ export const STYLE = `
   --card: light-dark(#ffffff, #1d1d20);
   /* 記事を見つけた人の色。図の帯と、一覧の印にだけ使う */
   --self: light-dark(#1d7a4c, #2f9a66);
-  --claude: light-dark(#7a55c7, #8f6fe0);
+  --claude: light-dark(#d9701f, #d9762c);
 }
 /* キーボードで進んだ先が、下のメニューに隠れないようにする */
 html { scroll-padding-bottom: 6rem; }
