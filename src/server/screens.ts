@@ -21,6 +21,7 @@ import { journalPage } from '../view/journal-page'
 import { menu } from '../view/menu'
 import { taskList } from '../view/task-list'
 import { taskPage } from '../view/task-page'
+import { topBar } from '../view/top-bar'
 import { ALL, countArticles, findArticle, listArticles } from './articles'
 import { findBook, listBooks } from './books'
 import { checkBody } from './check-body'
@@ -62,7 +63,7 @@ const show =
   (screen: Screen): Promise<Response> =>
     ownerCookie(env, new Date()).then((session) =>
       page(
-        html`${screen.body}${menu(new URL(request.url).pathname)}`,
+        html`${topBar}${screen.body}${menu(new URL(request.url).pathname)}`,
         screen.status,
         new Headers({
           'set-cookie': session,
@@ -91,7 +92,7 @@ const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): Op
 const LIMIT = 100
 
 // ホームに出す記事の数。iPhoneの1画面に、その下の「まとめ」まで入る数にする
-const ON_HOME = 5
+const ON_HOME = 4
 
 export const home = pageForOwner((_, env) =>
   listArticles(env.DB, { state: 'あとで読む', genre: ALL, foundBy: ALL }, ON_HOME).then(

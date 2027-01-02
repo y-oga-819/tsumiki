@@ -14,8 +14,8 @@ export const STYLE = `
   --self: light-dark(#1d7a4c, #2f9a66);
   --claude: light-dark(#d9701f, #d9762c);
 }
-/* キーボードで進んだ先が、下のメニューに隠れないようにする */
-html { scroll-padding-bottom: 6rem; }
+/* キーボードやリンクで進んだ先が、上の帯と下のメニューに隠れないようにする */
+html { scroll-padding: 3.5rem 0 6rem; }
 body {
   --side: 1.25rem;
   font: 17px/1.7 system-ui;
@@ -43,7 +43,27 @@ button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5re
 }
 .choices a[aria-current] { color: var(--text); background: var(--card); font-weight: 600; }
 /* 一覧のページ。机のように色を敷き、その上にカードを並べる。見出しを画面に出さないのは一覧だけなので、それを目印にする */
-body:has(> .unseen) { --side: .75rem; background: var(--table); padding-top: .5rem; }
+body:has(> .unseen) { --side: .75rem; background: var(--table); }
+/* 上の帯(44pxと、下の線の1px)のすぐ下から、中身を始める */
+body:has(> .top-bar) { padding-top: calc(45px + .5rem + env(safe-area-inset-top)); }
+/* 上の帯。iPhoneのホーム画面に置いたアプリでは、iOSが、時計の下の30pxほどをぼかす。
+   画面の上に、幅いっぱいの、透けない帯を固定しておくと、ぼかす代わりに、時計の段まで帯の色で塗られる。
+   そのため、position: fixed と、透けない背景の色は外さない。backdrop-filter も使わない */
+.top-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  height: 44px;
+  /* 広い画面でも、中身と左の端をそろえる */
+  padding: env(safe-area-inset-top) max(var(--side), env(safe-area-inset-right), 50% - 20rem + var(--side)) 0 max(var(--side), env(safe-area-inset-left), 50% - 20rem + var(--side));
+  background: inherit;
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+}
+.top-bar img { border-radius: 7px; }
 /* 画面には出さず、読み上げにだけ使う */
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 /* minmax(0, 1fr) は、サイト名が長くても、カードを画面の幅より広げない指定 */
