@@ -75,6 +75,11 @@ const toArticle = (row: ArticleRow): Article => ({
   reading: toReadingState(row),
 })
 
+// 一覧で読む列
+const LIST_COLUMNS = `
+  id, title, url, genre, found_by AS foundBy, summary, state, rating, added_at AS addedAt,
+  x_posted_on AS xPostedOn, x_comment AS xComment`
+
 // 一覧で読む1行
 type ArticleListRow = Omit<ArticleListItem, 'xPost'> & XPostColumns
 
@@ -176,9 +181,7 @@ export const listArticles = (
 ): Promise<{ articles: ArticleListItem[]; hasMore: boolean }> =>
   db
     .prepare(
-      `SELECT id, title, url, genre, found_by AS foundBy, summary, state, rating, added_at AS addedAt,
-         x_posted_on AS xPostedOn, x_comment AS xComment
-       FROM articles
+      `SELECT ${LIST_COLUMNS} FROM articles
        WHERE (?1 = '${ALL}' OR state = ?1)
          AND (?2 = '${ALL}' OR genre = ?2)
          AND (?3 = '${ALL}' OR found_by = ?3)
@@ -199,6 +202,34 @@ export const listArticles = (
       articles: found.results.slice(0, limit).map(toListItem),
       hasMore: found.results.length > limit,
     }))
+
+// 1本だけ選んだ記事と、同じ印で、まだ読んでいないほかの記事の本数
+export type PickedArticle = { article: ArticleListItem; others: number }
+
+// まだ読んでいない記事から、印が同じものを新しい順に並べ、上から turn 本を飛ばした1本を選ぶ
+// 最後の1本まで飛ばしたら、いちばん新しい記事に戻る。印が同じ記事が1本もなければ none
+export const pickUnread = (
+  db: D1Database,
+  mark: ArticleCount['mark'],
+  turn: number,
+): AsyncOption<PickedArticle> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        // まだ読んでいない記事の印は、Xで紹介していれば「Xで紹介済み」、していなければ見つけた人。markOf と同じ
+        `SELECT * FROM (
+           SELECT ${LIST_COLUMNS},
+             row_number() OVER (ORDER BY added_at DESC, id DESC) - 1 AS above,
+             count(*) OVER () AS total
+           FROM articles
+           WHERE state = 'あとで読む' AND iif(x_posted_on IS NULL, found_by, 'Xで紹介済み') = ?1
+         )
+         WHERE above = ?2 % total`,
+      )
+      .bind(mark, turn)
+      .first<ArticleListRow & { total: number }>()
+      .then(optionOf),
+  ).map((row) => ({ article: toListItem(row), others: row.total - 1 }))
 
 // 記事の一覧の頭に出す図のための、組ごとの本数
 export const countArticles = (db: D1Database): Promise<ArticleCount[]> =>
