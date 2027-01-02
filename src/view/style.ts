@@ -213,6 +213,10 @@ section > .empty { margin: 0 .25rem .5rem; font-size: .875rem; line-height: 1.5;
 /* 記事を開くリンクが行の全体を覆うので、絵のリンクは、その手前に置く */
 .icon { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 次の1本を待つ間、押した矢印を回す。動きを減らす設定の人には、回さずに薄くする */
+.turning svg { animation: turn .6s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .turning svg { animation: none; opacity: .4; } }
 /* 本の書影を横に並べ、入らない分は横に送って見る */
 .covers { list-style: none; display: flex; gap: .625rem; margin: 0 calc(-1 * var(--side)); padding: 0 var(--side); overflow-x: auto; scrollbar-width: none; }
 .covers a { display: block; position: relative; width: 78px; font-size: .75rem; line-height: 1.5; text-align: center; color: inherit; text-decoration: none; }

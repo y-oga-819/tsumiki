@@ -169,4 +169,5 @@ export const home = (items: HomeItems, today: Day): Html =>
     ${bookSection(items.reading, items.unread)}
     <ul class="rows">
       <li><a href="/digests">まとめ</a></li>
-    </ul>`
+    </ul>
+    <script type="module" src="/another-article.js"></script>`
