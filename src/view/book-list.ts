@@ -32,7 +32,6 @@ export const bookList = (
   found: { books: readonly Item[]; hasMore: boolean },
 ): Html =>
   cardPage({
-    current: '本',
     heading: '本',
     choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
     cards: found.books.map(card),

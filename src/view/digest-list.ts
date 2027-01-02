@@ -16,7 +16,6 @@ const card = (item: Item): Card => ({
 
 export const digestList = (found: { digests: readonly Item[]; hasMore: boolean }): Html =>
   cardPage({
-    current: 'まとめ',
     heading: 'まとめ',
     choices: null,
     cards: found.digests.map(card),

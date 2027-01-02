@@ -90,7 +90,6 @@ export const taskList = (
   today: Day,
 ): Html =>
   html`${listPage({
-    current: 'タスク',
     heading: 'タスク',
     choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
     list: items(found.tasks, today),

@@ -4,7 +4,10 @@ import { type Card, cardPage, label, links } from './cards'
 import { shortDate } from './date'
 
 // 一覧に出す分だけの記事
-type Item = Pick<Article, 'id' | 'title' | 'url' | 'genre' | 'summary' | 'addedAt'> & {
+export type ArticleItem = Pick<
+  Article,
+  'id' | 'title' | 'url' | 'genre' | 'summary' | 'addedAt'
+> & {
   state: ReadingState['state']
   rating: Finished['rating']
 }
@@ -18,14 +21,14 @@ const CHOICES = [
 type Choice = (typeof CHOICES)[number]['name']
 
 // 「すべて」では、読み終えた記事と見送った記事に done を付け、題名を薄くして、まだの記事を目立たせる
-const progress = (chosen: Choice, item: Item): Html | null =>
+const progress = (chosen: Choice, item: ArticleItem): Html | null =>
   chosen === 'すべて' && item.state !== 'あとで読む'
     ? label('done', item.rating ?? item.state)
     : label('rating', item.rating)
 
 const card =
   (chosen: Choice) =>
-  (item: Item): Card => ({
+  (item: ArticleItem): Card => ({
     path: `/articles/${item.id}`,
     cover: null,
     title: item.title,
@@ -36,12 +39,14 @@ const card =
       ${progress(chosen, item)}`,
   })
 
+// まだ読んでいない記事のカード。ホームにも出す
+export const unreadCard = card('あとで読む')
+
 export const articleList = (
   chosen: Choice,
-  found: { articles: readonly Item[]; hasMore: boolean },
+  found: { articles: readonly ArticleItem[]; hasMore: boolean },
 ): Html =>
   cardPage({
-    current: '記事',
     heading: '記事',
     choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
     cards: found.articles.map(card(chosen)),

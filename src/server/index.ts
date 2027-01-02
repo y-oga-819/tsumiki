@@ -17,6 +17,7 @@ import {
   finishedArticles,
   finishedBooks,
   finishedTasks,
+  home,
   image,
   journal,
   task,
@@ -48,6 +49,7 @@ const open = {
     const pathname = new URL(request.url).pathname
     switch (pathname) {
       case '/':
+        return home(request, env)
       case '/articles/later':
         return articlesToRead(request, env)
       case '/articles':

@@ -65,12 +65,11 @@ test('書影がまだない本は、枠に「No Image」と出す', () => {
   expect(list).not.toContain('<img')
 })
 
-test('今の絞り込みと、本のタブに印を付ける', () => {
+test('今の絞り込みにだけ、印を付ける', () => {
   // Act
   const list = bookList('読んでいる', { books: [], hasMore: false }).html
 
   // Assert
-  expect(list).toContain('<a href="/books" aria-current="page">本</a>')
   expect(list).toContain('<a href="/books/reading" aria-current="page">読んでいる</a>')
   expect(list).toContain('「読んでいる」の本はありません。')
 })

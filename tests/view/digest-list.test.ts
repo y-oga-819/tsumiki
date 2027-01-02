@@ -21,11 +21,10 @@ test('まとめのジャンル、最後に直した日、題名、概要を出�
   expect(list).toContain('作り物の概要')
 })
 
-test('1本もなければ、まだないと書き、まとめのタブに印を付ける', () => {
+test('1本もなければ、まだないと書く', () => {
   // Act
   const list = digestList({ digests: [], hasMore: false }).html
 
   // Assert
   expect(list).toContain('まとめは、まだありません。')
-  expect(list).toContain('<a href="/digests" aria-current="page">まとめ</a>')
 })

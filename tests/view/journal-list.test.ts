@@ -35,12 +35,11 @@ test('1本もなければ、まだないと書く', () => {
   expect(list).toContain('日記と週報は、まだありません。')
 })
 
-test('今の絞り込みと、日記のタブに印を付ける', () => {
+test('今の絞り込みにだけ、印を付ける', () => {
   // Act
   const list = journalList('週報', { entries: [], hasMore: false }).html
 
   // Assert
-  expect(list).toContain('<a href="/journal" aria-current="page">日記</a>')
   expect(list).toContain('<a href="/journal/weekly" aria-current="page">週報</a>')
   expect(list).toContain('<a href="/journal">すべて</a>')
   expect(list).toContain('週報は、まだありません。')
