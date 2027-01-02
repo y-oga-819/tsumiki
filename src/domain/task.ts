@@ -1,4 +1,5 @@
 import type { Day } from './article'
+import { daysBetween } from './day'
 import type { TaskId } from './task-id'
 
 // 本人が1人でするタスク。Claudeと一緒に進めるタスクは入れない
@@ -18,3 +19,10 @@ export type Task = {
   // 終わらせた日時。まだなら null
   finishedAt: string | null
 }
+
+// 期限の何日前から、ホームに出すか
+const SOON = 3
+
+// 期限が近いか。過ぎたものも含める。期限がなければ、いつも false
+export const isDueSoon = (task: Pick<Task, 'dueOn'>, today: Day): boolean =>
+  task.dueOn !== null && daysBetween(today, task.dueOn) <= SOON
