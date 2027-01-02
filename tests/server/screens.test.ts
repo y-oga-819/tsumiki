@@ -8,6 +8,7 @@ import { type BookId, newBookId } from '../../src/domain/book-id'
 import { addBook } from '../../src/server/books'
 import { createDigest } from '../../src/domain/digest'
 import { newDigestId } from '../../src/domain/digest-id'
+import { dayInJapan } from '../../src/domain/day'
 import { addDigest } from '../../src/server/digests'
 import { addJournalEntry } from '../../src/server/journal'
 import { newTaskId } from '../../src/domain/task-id'
@@ -548,4 +549,40 @@ test.each([
 
   // Assert
   expect(response.status).toBe(expected)
+})
+
+test('ホームに、今日足した記事の数と、期限が近いタスクを出す', async () => {
+  // Arrange
+  const today = new Date()
+  await addArticle(
+    env.DB,
+    createArticle(newArticleId(), today, {
+      url: 'https://example.com/posts/added-today',
+      title: '今日足した記事',
+      genre: null,
+      foundBy: '自分',
+      summary: '作り物の概要',
+      guide: '作り物のガイド',
+    }),
+  )
+  await addTask(env.DB, {
+    id: newTaskId(),
+    title: '今日までのタスク',
+    memo: null,
+    body: null,
+    dueOn: dayInJapan(today),
+    needsMac: false,
+    addedAt: today.toISOString(),
+    finishedAt: null,
+  })
+
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/', {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  const page = await response.text()
+  expect(page).toMatch(/登録 [1-9]\d*本/)
+  expect(page).toMatch(/今日までのタスク[^]*今日まで/)
 })

@@ -1,12 +1,15 @@
 import { type ArticleCount, type Day, markOf } from '../domain/article'
 import type { BookProgress } from '../domain/book'
+import type { DailyCount } from '../domain/daily-count'
 import { addDays } from '../domain/day'
 import type { JournalEntry } from '../domain/journal'
+import type { Task } from '../domain/task'
 import { html, type Html } from '../html'
 import type { ArticleItem } from './article-list'
 import { coverOf } from './book-cover'
 import { label } from './cards'
 import { monthAndDay, shortDate } from './date'
+import { todayCard, yesterdayTiles } from './home-numbers'
 import { journalPath } from './journal-path'
 import { anotherPath, type Turns } from './turns'
 
@@ -16,6 +19,10 @@ type JournalItem = Pick<JournalEntry, 'kind' | 'day' | 'title'>
 type Picked = { article: ArticleItem; others: number }
 
 export type HomeItems = {
+  // 今日まで続く7日の実績
+  counts: readonly DailyCount[]
+  // 期限がいちばん近いタスク。期限が近いものがなければ null
+  due: Pick<Task, 'title' | 'dueOn'> | null
   // 日記と週報の、いちばん新しい1本ずつ
   journal: readonly JournalItem[]
   // 読む記事。印ごとに1本ずつ
@@ -58,15 +65,17 @@ const journalLine =
       </a>
     </li>`
 
-const journalSection = (items: readonly JournalItem[], today: Day): Html =>
+// 昨日の数字と、いちばん新しい日記と週報を、1枚に載せる
+const yesterdaySection = (items: HomeItems, today: Day): Html =>
   section(
-    '日記と週報',
+    '昨日の実績',
     null,
-    items.length === 0
-      ? empty('日記と週報は、まだありません。')
-      : html`<ul class="sheet journal">
-          ${items.map(journalLine(today))}
-        </ul>`,
+    html`<div class="sheet">
+      ${yesterdayTiles(items.counts, today)}
+      <ul class="journal">
+        ${items.journal.map(journalLine(today))}
+      </ul>
+    </div>`,
   )
 
 // 印ごとの、画面に出す名前と、左の絵で開く一覧
@@ -165,8 +174,9 @@ const bookSection = (reading: readonly BookProgress[], unread: readonly BookProg
 // アプリを開いて最初に出す画面
 export const home = (items: HomeItems, today: Day): Html =>
   html`<h1 class="unseen">ホーム</h1>
-    ${journalSection(items.journal, today)} ${articleSection(items.picked, items.turns)}
-    ${bookSection(items.reading, items.unread)}
+    ${yesterdaySection(items, today)}
+    ${section('今日、ここまで', null, todayCard(items.counts, items.due, today))}
+    ${articleSection(items.picked, items.turns)} ${bookSection(items.reading, items.unread)}
     <ul class="rows">
       <li><a href="/digests">まとめ</a></li>
     </ul>
