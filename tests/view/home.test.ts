@@ -5,6 +5,8 @@ import { newImageId } from '../../src/domain/image-id'
 import { home, type HomeItems } from '../../src/view/home'
 
 const nothing: HomeItems = {
+  counts: [],
+  due: [],
   journal: [],
   picked: [],
   turns: { 自分: 0, Claude: 0, Xで紹介済み: 0 },
@@ -44,7 +46,6 @@ test('何もないときは、ないと書く', () => {
   const text = textOf({})
 
   // Assert
-  expect(text).toContain('日記と週報は、まだありません。')
   expect(text).toContain('あとで読む記事はありません。')
   expect(text).toContain('まだ読んでいない本はありません。')
 })

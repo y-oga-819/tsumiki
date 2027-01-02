@@ -4,6 +4,7 @@ import { fingerprintOf } from '../domain/check'
 import { dayInJapan, toDay } from '../domain/day'
 import { toDigestId } from '../domain/digest-id'
 import { toImageId } from '../domain/image-id'
+import { isDueSoon } from '../domain/task'
 import { toTaskId } from '../domain/task-id'
 import { type Day, MARKS } from '../domain/article'
 import type { BookReading } from '../domain/book'
@@ -34,6 +35,7 @@ import {
 import { findBook, listBookProgress, listBooks } from './books'
 import { checkBody } from './check-body'
 import { checkTask, onlyFromTsumiki } from './check-task'
+import { countByDay } from './daily-counts'
 import { findDigest, listDigests } from './digests'
 import { findImage } from './images'
 import { findJournalEntry, listJournal } from './journal'
@@ -115,19 +117,39 @@ const pickArticles = (env: Env, turns: Turns): Promise<PickedArticle[]> =>
     ),
   ).then((found) => found.flat())
 
+// ホームに出す、期限が近いタスクの数
+const DUE_ON_HOME = 2
+
+// 残っているタスクは期限が近い順に並ぶので、先頭から決めた数だけを見る
+const listDueTasks = (env: Env, today: Day): Promise<TaskListItem[]> =>
+  listTasks(env.DB, { state: '残っている', onlyNeedsMac: false }, DUE_ON_HOME).then((found) =>
+    found.tasks.filter((task) => isDueSoon(task, today)),
+  )
+
 export const home = pageForOwner((request, env) => {
-  // 記事を選ぶときと、次の1本へのリンクを作るときに使うので、つながずに名前を付けて持つ
+  // 読むときと、画面を作るときに使うので、つながずに名前を付けて持つ
   const turns = turnsIn(new URL(request.url).searchParams)
+  const today = dayInJapan(new Date())
   return Promise.all([
+    countByDay(env.DB, today, 7),
+    listDueTasks(env, today),
     listJournal(env.DB, '日記', 1),
     listJournal(env.DB, '週報', 1),
     pickArticles(env, turns),
     listBookProgress(env.DB, '読んでいる', LIMIT),
     listBookProgress(env.DB, 'あとで読む', UNREAD_ON_HOME),
-  ]).then(([diary, weekly, picked, reading, unread]) => ({
+  ]).then(([counts, due, diary, weekly, picked, reading, unread]) => ({
     body: homePage(
-      { journal: [...diary.entries, ...weekly.entries], picked, turns, reading, unread },
-      dayInJapan(new Date()),
+      {
+        counts,
+        due,
+        journal: [...diary.entries, ...weekly.entries],
+        picked,
+        turns,
+        reading,
+        unread,
+      },
+      today,
     ),
     status: 200,
   }))

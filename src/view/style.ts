@@ -195,8 +195,28 @@ summary::-webkit-details-marker { display: none; }
 section:has(> .heading) { margin-bottom: .75rem; }
 section > .empty { margin: 0 .25rem .5rem; font-size: .875rem; line-height: 1.5; }
 /* ホームの、細い行をまとめて載せる1枚の紙 */
-.sheet { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 12px; }
-.sheet > li + li { border-top: 1px solid var(--line); }
+.sheet { background: var(--card); border-radius: 12px; }
+:is(.journal, .to-read) { list-style: none; margin: 0; padding: 0; }
+:is(.to-read > li + li, .journal > li, .due) { border-top: 1px solid var(--line); }
+/* 昨日と今日の数字。同じ幅で横に並べる。グラフだけは、2つ分の幅にする */
+.tiles { display: flex; align-items: center; padding: .5rem .25rem; font-size: .75rem; line-height: 1.4; text-align: center; color: var(--quiet); }
+.tiles p { flex: 1; margin: 0; }
+.tiles b { display: block; font-size: 1.375rem; line-height: 1.3; color: var(--text); }
+/* 前の日より増えたら緑にする。右端のタスクは、増えてもうれしい数ではないので、色を付けない */
+.tiles p:not(:last-child) .more { font-weight: 600; color: light-dark(#17603c, #9adbb5); }
+.chart { flex: 2; padding: 0 .5rem; border-left: 1px solid var(--line); }
+.chart > div { display: flex; gap: 3px; align-items: end; height: 46px; margin-bottom: 3px; }
+/* 棒の上の数字。12pxより小さい字を使うのは、ここだけ */
+.chart span { flex: 1; font-size: .625rem; line-height: 1.2; }
+.chart i { display: block; min-height: 2px; border-radius: 2px 2px 0 0; background: var(--quiet); opacity: .45; }
+/* いちばん右の、今日の棒だけを濃くする */
+.chart span:last-child { font-weight: 700; color: var(--text); }
+.chart span:last-child i { background: var(--link); opacity: 1; }
+/* 期限が近いタスク */
+.due { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .875rem; font-size: .9375rem; color: inherit; text-decoration: none; }
+.due b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+.due span { flex: none; font-size: .8125rem; color: var(--quiet); }
+.due .kind { font-size: .75rem; color: light-dark(#8f4309, #f5bd92); background: light-dark(#fde3cf, #55311a); }
 /* 日記と週報。題名は1行で切る */
 .journal a { display: flex; align-items: center; gap: .5rem; min-height: 44px; padding: .25rem .875rem; font-size: .9375rem; line-height: 1.4; color: inherit; text-decoration: none; }
 .journal .kind { flex: none; font-size: .75rem; line-height: 1.5; }
