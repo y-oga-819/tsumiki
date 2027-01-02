@@ -150,7 +150,9 @@ summary { min-height: 44px; display: flex; align-items: center; color: var(--lin
 summary::before { content: '＋'; margin-right: .5rem; }
 [open] > summary::before { content: '−'; }
 summary::-webkit-details-marker { display: none; }
-.empty { color: var(--quiet); }
+:is(.empty, .rest) { color: var(--quiet); }
+.rest { text-align: center; }
+.rest a { display: grid; place-items: center; min-height: 48px; text-decoration: none; }
 /* ホームの、一覧の見出しと、その一覧へのリンク */
 .heading { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 .25rem; font-size: .8125rem; }
 .heading h2 { font-size: inherit; margin: 0; color: var(--quiet); }

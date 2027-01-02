@@ -1,36 +1,15 @@
 // タスクの本文のチェック欄を、ブラウザで押して確かめる。スクリプトは public/check-body.js
 import { expect, type Page, test } from '@playwright/test'
-import { createTestHarness, experimental_readRawConfig } from 'wrangler'
 import { newTaskId, type TaskId } from '../../src/domain/task-id'
-import { ownerCookie } from '../../src/server/owner'
 import { addTask, findTask } from '../../src/server/tasks'
+import { startSite } from './site'
 
-// 本番と同じ設定のサーバーを、空のデータベースで動かす
-// httpsにするのは、ログインのcookieが、httpsのときだけ送られるものだから
-const site = createTestHarness({
-  workers: [
-    {
-      config: {
-        ...experimental_readRawConfig({ config: 'wrangler.jsonc' }).rawConfig,
-        dev: { local_protocol: 'https' },
-      },
-      secrets: { GITHUB_CLIENT_ID: 'テストのID', GITHUB_CLIENT_SECRET: 'テストの鍵' },
-    },
-  ],
-})
-const server = site.getWorker<Cloudflare.Env>()
-
-test.beforeAll(async () => {
-  await site.listen()
-  await server.applyD1Migrations('DB')
-})
-test.afterAll(() => site.close())
+const site = startSite()
 
 // 作り物のタスクを足し、ログインしたあとと同じ状態で開く
 const openTask = async (page: Page, body: string): Promise<TaskId> => {
   const id = newTaskId()
-  const env = await server.getEnv()
-  await addTask(env.DB, {
+  await addTask((await site.env()).DB, {
     id,
     // 題名が同じタスクは足されないので、テストごとに変える
     title: `作り物のタスク ${id}`,
@@ -41,16 +20,12 @@ const openTask = async (page: Page, body: string): Promise<TaskId> => {
     addedAt: '2026-12-20T00:00:00.000Z',
     finishedAt: null,
   })
-  const url = (await site.listen()).url.href
-  // 「__Host-owner=値; Path=/; …」の、値の所だけを取り出す
-  const session = (await ownerCookie(env, new Date())).replace(/^.*?=|;.*$/g, '')
-  await page.context().addCookies([{ name: '__Host-owner', value: session, url }])
-  await page.goto(`${url}tasks/${id}`)
+  await site.open(page, `/tasks/${id}`)
   return id
 }
 
 const savedBody = async (id: TaskId): Promise<string | null> =>
-  findTask((await server.getEnv()).DB, id)
+  findTask((await site.env()).DB, id)
     .map((task) => task.body)
     .unwrapOrElse(() => null)
 

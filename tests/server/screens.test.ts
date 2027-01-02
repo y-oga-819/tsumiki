@@ -139,6 +139,49 @@ test.each(['/articles/no-such-id', '/digests', '/tasks'])(
   },
 )
 
+test.each([
+  ['', 50],
+  ['?shown=100', 52],
+  // 読めない数は、書いていないのと同じにする
+  ['?shown=1', 50],
+  ['?shown=-1', 50],
+  ['?shown=all', 50],
+])('52本あるとき、/articles/finished%s に並ぶのは%d本', async (query, expected) => {
+  // Arrange
+  // 2回目からは同じURLなので足されず、52本のまま
+  await Promise.all(
+    Array.from({ length: 52 }, (_, index) =>
+      addArticle(env.DB, {
+        ...createArticle(newArticleId(), new Date(), {
+          url: `https://example.com/posts/finished-${index}`,
+          title: `読んだ記事${index}`,
+          genre: null,
+          foundBy: '自分',
+          summary: '作り物の概要',
+          guide: '作り物のガイド',
+        }),
+        reading: {
+          state: '読んだ',
+          thoughts: '作り物の感想',
+          uses: '作り物の場面',
+          rating: null,
+          readOn: '2027-01-01',
+          wantsReread: false,
+        },
+      }),
+    ),
+  )
+
+  // Act
+  const response = await exports.default.fetch(
+    `https://tsumiki.example/articles/finished${query}`,
+    { headers: { cookie: await ownerCookie(env, new Date()) } },
+  )
+
+  // Assert
+  expect((await response.text()).match(/<li id=/g)).toHaveLength(expected)
+})
+
 test('一覧の記事を開くと、ガイドを読める', async () => {
   // Arrange
   const article = createArticle(newArticleId(), new Date(), {

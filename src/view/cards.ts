@@ -26,8 +26,9 @@ export type Card = {
   details: Html
 }
 
+// id は、続きを読み込んだときに、もう出ているカードかを見分けるためと、そこまで画面を動かすために付ける
 const card = (shown: Card): Html =>
-  html`<li>
+  html`<li id="${shown.path}">
     ${shown.cover}
     <p class="details">${shown.details}</p>
     <h2><a href="${shown.path}">${shown.title}</a></h2>
@@ -50,15 +51,15 @@ type ListPage = {
   list: Html | null
   // 1つもないときに出す文
   empty: string
-  // 出しきれなかったときに出す文。全部出していれば null
-  rest: string | null
+  // 一覧の下に出す、続きについての文やリンク。なければ null
+  rest: Html | string | null
 }
 
 // 絞り込みと一覧を出すページ
 export const listPage = (shown: ListPage): Html =>
   html`<h1 class="unseen">${shown.heading}</h1>
     ${shown.choices} ${shown.list ?? html`<p class="empty">${shown.empty}</p>`}
-    ${shown.rest && html`<p class="empty">${shown.rest}</p>`}`
+    ${shown.rest && html`<p class="rest">${shown.rest}</p>`}`
 
 type CardPage = Omit<ListPage, 'list' | 'rest'> & { cards: readonly Card[]; hasMore: boolean }
 

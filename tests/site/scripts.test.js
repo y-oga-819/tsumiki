@@ -15,11 +15,13 @@ const site = createTestHarness({
 before(() => site.listen())
 after(() => site.close())
 
-void test('本文のチェック欄を動かすスクリプトは、ブラウザが動かせる種類で返る', async () => {
-  // Act
-  const response = await site.fetch('/check-body.js')
+for (const script of ['/check-body.js', '/load-more.js']) {
+  void test(`画面で動かす ${script} は、ブラウザが動かせる種類で返る`, async () => {
+    // Act
+    const response = await site.fetch(script)
 
-  // Assert
-  assert.equal(response.status, 200)
-  assert.match(response.headers.get('content-type'), /^text\/javascript/)
-})
+    // Assert
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /^text\/javascript/)
+  })
+}
