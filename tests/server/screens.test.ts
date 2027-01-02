@@ -1,7 +1,7 @@
 import { env, exports } from 'cloudflare:workers'
 import { expect, test } from 'vitest'
 import { newArticleId } from '../../src/domain/article-id'
-import { createArticle } from '../../src/domain/article'
+import { createArticle, createArticleFromX } from '../../src/domain/article'
 import { addArticle } from '../../src/server/articles'
 import type { Book } from '../../src/domain/book'
 import { type BookId, newBookId } from '../../src/domain/book-id'
@@ -74,6 +74,7 @@ test.each([
   ['/articles', true],
   ['/articles/later', true],
   ['/articles/finished', false],
+  ['/articles/x', false],
 ])('あとで読む記事があるとき、%s に出るかは %s', async (path, expected) => {
   // Arrange
   await addArticle(
@@ -181,6 +182,53 @@ test.each([
   // Assert
   expect((await response.text()).match(/<li id=/g)).toHaveLength(expected)
 })
+
+test.each([
+  ['まだ読んでいない', { state: 'あとで読む' }, ['/articles', '/articles/later', '/articles/x']],
+  [
+    '感想を書いた',
+    {
+      state: '読んだ',
+      thoughts: '作り物の感想',
+      uses: '作り物の場面',
+      rating: null,
+      readOn: '2027-01-01',
+      wantsReread: false,
+    },
+    ['/articles', '/articles/finished'],
+  ],
+] as const)(
+  'Xで紹介した記事のうち、%sものは、決めた一覧にだけ並ぶ',
+  async (_, reading, expected) => {
+    // Arrange
+    const title = `Xの記事 ${crypto.randomUUID()}`
+    await addArticle(env.DB, {
+      ...createArticleFromX(newArticleId(), {
+        url: `https://example.com/${crypto.randomUUID()}`,
+        title,
+        postedOn: '2026-03-05',
+        comment: null,
+      }),
+      // ほかのテストの記事より前に並べて、最初に出る分に入れる
+      addedAt: new Date().toISOString(),
+      reading,
+    })
+    const cookie = await ownerCookie(env, new Date())
+
+    // Act
+    const shown = await Promise.all(
+      ['/articles', '/articles/later', '/articles/finished', '/articles/x'].map((path) =>
+        exports.default
+          .fetch(`https://tsumiki.example${path}`, { headers: { cookie } })
+          .then((response) => response.text())
+          .then((text) => (text.includes(title) ? path : null)),
+      ),
+    )
+
+    // Assert
+    expect(shown.filter((path) => path !== null)).toEqual(expected)
+  },
+)
 
 test('一覧の記事を開くと、ガイドを読める', async () => {
   // Arrange

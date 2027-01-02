@@ -5,6 +5,8 @@ export const GENRES = ['仕事', '開発', 'ゲーム', '家族', '学習'] as c
 export const STATES = ['あとで読む', '読んだ', '見送り'] as const
 export const RATINGS = ['人に勧めたい', '読んでよかった', '合わなかった'] as const
 export const FINDERS = ['自分', 'Claude'] as const
+// 記事を見分ける印。見つけた人か、Xで紹介済みか
+export const MARKS = [...FINDERS, 'Xで紹介済み'] as const
 
 // 時刻のない日付。例: 2026-12-31
 export type Day = `${number}-${number}-${number}`
@@ -58,6 +60,12 @@ export type Finished = {
   readOn: Day | null
   wantsReread: boolean
 }
+
+// 感想を書いて「読んだ」に入ったら、Xで紹介した記事も、ほかの記事と同じ印にする
+export const markOf = (
+  article: Pick<Article, 'foundBy' | 'xPost'> & { state: ReadingState['state'] },
+): (typeof MARKS)[number] =>
+  article.xPost === null || article.state === '読んだ' ? article.foundBy : 'Xで紹介済み'
 
 // 見つけた人、状態、評価の組ごとの、記事の本数
 export type ArticleCount = {

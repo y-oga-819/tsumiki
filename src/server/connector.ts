@@ -143,6 +143,7 @@ const createConnector = (site: string): McpServer => {
           .enum([...FINDERS, ALL])
           .default(ALL)
           .describe('見つけた人'),
+        onlyOnX: z.boolean().default(false).describe('true なら、本人がXで紹介した記事だけ'),
         limit: z.int().min(1).max(100).default(20),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },

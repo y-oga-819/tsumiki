@@ -1,4 +1,10 @@
-import type { Article, ArticleCount, Finished, ReadingState } from '../domain/article'
+import {
+  type Article,
+  type ArticleCount,
+  type Finished,
+  markOf,
+  type ReadingState,
+} from '../domain/article'
 import { html, type Html } from '../html'
 import { articleFlow } from './article-flow'
 import { type Card, cards, label, links, listPage } from './cards'
@@ -7,7 +13,7 @@ import { shortDate } from './date'
 // 一覧に出す分だけの記事
 export type ArticleItem = Pick<
   Article,
-  'id' | 'title' | 'url' | 'genre' | 'foundBy' | 'summary' | 'addedAt'
+  'id' | 'title' | 'url' | 'genre' | 'foundBy' | 'summary' | 'addedAt' | 'xPost'
 > & {
   state: ReadingState['state']
   rating: Finished['rating']
@@ -17,6 +23,7 @@ const CHOICES = [
   { name: 'すべて', path: '/articles' },
   { name: 'あとで読む', path: '/articles/later' },
   { name: '読んだ', path: '/articles/finished' },
+  { name: 'Xで紹介済み', path: '/articles/x' },
 ] as const
 
 type Choice = (typeof CHOICES)[number]['name']
@@ -27,14 +34,18 @@ const progress = (chosen: Choice, item: ArticleItem): Html | null =>
     ? label('done', item.rating ?? item.state)
     : label('rating', item.rating)
 
+// 概要がまだなければ、Xに投稿したときの本人の言葉を「」に入れて出す
+const summaryOf = (item: ArticleItem): string | null =>
+  item.summary ?? (item.xPost?.comment ? `「${item.xPost.comment.trim()}」` : null)
+
 const card =
   (chosen: Choice) =>
   (item: ArticleItem): Card => ({
     path: `/articles/${item.id}`,
     cover: null,
     title: item.title,
-    summary: item.summary,
-    details: html`${label('genre', item.genre)} ${label('found-by', item.foundBy)}
+    summary: summaryOf(item),
+    details: html`${label('genre', item.genre)} ${label('mark', markOf(item))}
       <span class="site">${new URL(item.url).host}</span>
       <span>${shortDate(item.addedAt)}</span>
       ${progress(chosen, item)}`,

@@ -11,9 +11,12 @@ const item = {
   summary: '作り物の概要',
   // 日本では、もう1月2日
   addedAt: '2027-01-01T15:00:00.000Z',
+  xPost: null,
   state: 'あとで読む',
   rating: null,
 } as const
+
+const onX = { ...item, xPost: { postedOn: '2027-01-02', comment: '作り物の\nひとこと' } } as const
 
 test('記事の題名、概要、サイト、ジャンル、日本の日付を出す', () => {
   // Act
@@ -78,6 +81,35 @@ test.each([
 
   // Assert
   expect(list).toContain(expected)
+})
+
+test('「Xで紹介済み」で絞るリンクを出す', () => {
+  // Act
+  const list = articleList('Xで紹介済み', { articles: [onX], hasMore: false }, []).html
+
+  // Assert
+  expect(list).toContain('<a href="/articles/x" aria-current="page">Xで紹介済み</a>')
+})
+
+test.each([
+  ['概要があれば、概要を出す', onX, '作り物の概要'],
+  [
+    '概要がなければ、Xでのひとことを「」に入れて出す',
+    { ...onX, summary: null },
+    '「作り物の\nひとこと」',
+  ],
+  ['どちらもなければ、行ごと出さない', { ...item, summary: null }, null],
+  [
+    'リンクだけの投稿でも、行ごと出さない',
+    { ...onX, summary: null, xPost: { ...onX.xPost, comment: null } },
+    null,
+  ],
+])('題名の下に、%s', (_, shown, expected) => {
+  // Act
+  const list = articleList('あとで読む', { articles: [shown], hasMore: false }, []).html
+
+  // Assert
+  expect(list.match(/<p class="summary">(.*?)<\/p>/s)?.[1] ?? null).toBe(expected)
 })
 
 const many = (count: number) =>

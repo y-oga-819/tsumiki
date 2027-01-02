@@ -16,6 +16,7 @@ test('あとで読む記事と、「まとめ」へのリンクを出す', () =>
       foundBy: '自分',
       summary: '作り物の概要',
       addedAt: '2027-01-01T00:00:00.000Z',
+      xPost: null,
       state: 'あとで読む',
       rating: null,
     },
