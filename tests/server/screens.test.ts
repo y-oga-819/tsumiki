@@ -97,6 +97,48 @@ test.each([
   expect((await response.text()).includes('画面に出す記事')).toBe(expected)
 })
 
+test('ホームには、あとで読む記事の新しい5本だけを出す', async () => {
+  // Arrange
+  const titles = ['一', '二', '三', '四', '五', '六'].map((number) => `ホームの記事${number}`)
+  await Promise.all(
+    titles.map((title, index) =>
+      addArticle(
+        env.DB,
+        // ほかのテストで足した記事より、新しくする
+        createArticle(newArticleId(), new Date(Date.now() + (index + 1) * DAY), {
+          url: `https://example.com/posts/home-${index}`,
+          title,
+          genre: null,
+          foundBy: '自分',
+          summary: '作り物の概要',
+          guide: '作り物のガイド',
+        }),
+      ),
+    ),
+  )
+
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/', {
+    headers: { cookie: await ownerCookie(env, new Date()) },
+  })
+
+  // Assert
+  expect((await response.text()).match(/ホームの記事./g)).toEqual(titles.slice(1).toReversed())
+})
+
+test.each(['/articles/no-such-id', '/digests', '/tasks'])(
+  '%s を開いても、下のメニューが出る',
+  async (path) => {
+    // Act
+    const response = await exports.default.fetch(`https://tsumiki.example${path}`, {
+      headers: { cookie: await ownerCookie(env, new Date()) },
+    })
+
+    // Assert
+    expect(await response.text()).toContain('<nav class="menu"')
+  },
+)
+
 test('一覧の記事を開くと、ガイドを読める', async () => {
   // Arrange
   const article = createArticle(newArticleId(), new Date(), {

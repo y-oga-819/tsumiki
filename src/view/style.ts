@@ -11,33 +11,21 @@ export const STYLE = `
   --table: light-dark(#f1f2f4, #0e0e10);
   --card: light-dark(#ffffff, #1d1d20);
 }
+/* キーボードで進んだ先が、下のメニューに隠れないようにする */
+html { scroll-padding-bottom: 6rem; }
 body {
+  --side: 1.25rem;
   font: 17px/1.7 system-ui;
   color: var(--text);
   background: var(--page);
   max-width: 40rem;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 4rem;
+  /* 横に倒したときは、カメラの切り欠きに重ならないようにする。下は、メニューの高さの分も空ける */
+  padding: 1.5rem max(var(--side), env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
   overflow-wrap: anywhere;
 }
 h1 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 1rem; }
 button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5rem 0 0; }
-.tabs { display: flex; gap: .25rem; margin-bottom: .5rem; }
-.tabs a {
-  min-height: 44px;
-  min-width: 44px;
-  box-sizing: border-box;
-  padding: 0 .5rem;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: var(--quiet);
-  text-decoration: none;
-}
-.tabs a[aria-current] { color: var(--text); background: var(--chosen); font-weight: 600; }
-/* タブより小さく見せて、タブの中を絞るものだと分かるようにする */
 .choices { display: flex; gap: .375rem; margin-bottom: .5rem; font-size: .8125rem; }
 .choices a {
   min-height: 40px;
@@ -51,9 +39,8 @@ button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5re
   text-decoration: none;
 }
 .choices a[aria-current] { color: var(--text); background: var(--card); font-weight: 600; }
-/* 一覧のページ。机のように色を敷き、その上にカードを並べる */
-body:has(.tabs) { background: var(--table); padding: .5rem .75rem 4rem; }
-body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
+/* 一覧のページ。机のように色を敷き、その上にカードを並べる。見出しを画面に出さないのは一覧だけなので、それを目印にする */
+body:has(> .unseen) { --side: .75rem; background: var(--table); padding-top: .5rem; }
 /* 画面には出さず、読み上げにだけ使う */
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 /* minmax(0, 1fr) は、サイト名が長くても、カードを画面の幅より広げない指定 */
@@ -137,8 +124,8 @@ li:has(> .check, > p:first-child > .check) { position: relative; list-style: non
 ol > li:has(> .check, > p:first-child > .check) { list-style: decimal; padding-left: 44px; }
 ol > li > .check, ol > li > p:first-child > .check { left: 0; }
 li > p:first-child:has(> .check) { margin-top: 0; }
-/* チェックを保存できなかったときの知らせ。長い本文の途中でも見えるように、画面の下に重ねる */
-.notice { position: fixed; inset: auto 1rem max(1rem, env(safe-area-inset-bottom)); margin: 0 auto; max-width: 38rem; box-sizing: border-box; padding: .75rem 1rem .25rem; background: var(--card); border: 1px solid var(--quiet); border-radius: 12px; }
+/* チェックを保存できなかったときの知らせ。長い本文の途中でも見えるように、メニューのすぐ上に重ねる */
+.notice { position: fixed; inset: auto 1rem calc(5rem + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 38rem; box-sizing: border-box; padding: .75rem 1rem .25rem; background: var(--card); border: 1px solid var(--quiet); border-radius: 12px; }
 .notice a { display: flex; align-items: center; min-height: 44px; }
 /* しまった画像。横幅に合わせて縮め、押すと元の大きさで開く */
 article img { display: block; max-width: 100%; height: auto; margin: 1rem 0; border-radius: 8px; }
@@ -164,4 +151,43 @@ summary::before { content: '＋'; margin-right: .5rem; }
 [open] > summary::before { content: '−'; }
 summary::-webkit-details-marker { display: none; }
 .empty { color: var(--quiet); }
+/* ホームの、一覧の見出しと、その一覧へのリンク */
+.heading { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 .25rem; font-size: .8125rem; }
+.heading h2 { font-size: inherit; margin: 0; color: var(--quiet); }
+.heading a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
+/* ホームの、ほかのページへ進む行 */
+.rows { list-style: none; margin: 1rem 0 0; padding: 0; background: var(--card); border-radius: 12px; }
+.rows a { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 1rem; color: inherit; text-decoration: none; }
+.rows a::after { content: '›'; color: var(--quiet); }
+/* 画面の下のメニュー。本文やカードより手前に置く */
+.menu {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+.menu a {
+  flex: 1;
+  max-width: 6rem;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: .75rem;
+  line-height: 1.3;
+  color: var(--quiet);
+  text-decoration: none;
+}
+.menu a[aria-current] { color: var(--text); font-weight: 600; }
+.menu svg { box-sizing: border-box; width: 52px; height: 26px; padding: 1px 14px; border-radius: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.menu a[aria-current] svg { background: var(--chosen); }
+/* ホームだけは、丸で囲んで、メニューの上に少しはみ出させる */
+.menu a[href='/'] svg { width: 50px; height: 50px; margin-top: -20px; padding: 12px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--card); color: var(--text); }
+.menu a[href='/'][aria-current] svg { border-color: var(--text); background: var(--text); color: var(--card); }
 `

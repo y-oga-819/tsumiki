@@ -81,7 +81,6 @@ test.each([
 
   // Assert
   expect(list).toContain(expected)
-  expect(list).toContain('<a href="/tasks" aria-current="page">タスク</a>')
   expect(list).toMatch(new RegExp(`aria-current="page">${chosen}</a>`))
 })
 

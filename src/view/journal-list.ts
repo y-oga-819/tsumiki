@@ -26,7 +26,6 @@ export const journalList = (
   found: { entries: readonly Item[]; hasMore: boolean },
 ): Html =>
   cardPage({
-    current: '日記',
     heading: '日記と週報',
     choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
     cards: found.entries.map(card),

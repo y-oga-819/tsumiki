@@ -1,15 +1,5 @@
 import { html, type Html } from '../html'
 
-const TABS = [
-  { name: '記事', path: '/articles/later' },
-  { name: '本', path: '/books' },
-  { name: '日記', path: '/journal' },
-  { name: 'まとめ', path: '/digests' },
-  { name: 'タスク', path: '/tasks' },
-] as const
-
-type Tab = (typeof TABS)[number]['name']
-
 // 切り替えのリンクを並べ、今見ているものに印を付ける
 export const links = (
   current: string,
@@ -44,10 +34,17 @@ const card = (shown: Card): Html =>
     ${shown.summary && html`<p class="summary">${shown.summary}</p>`}
   </li>`
 
+// 1枚もなければ null
+export const cards = (shown: readonly Card[]): Html | null =>
+  shown.length === 0
+    ? null
+    : html`<ul class="cards">
+        ${shown.map(card)}
+      </ul>`
+
 type ListPage = {
-  current: Tab
   heading: string
-  // タブの下に出す、絞り込みの切り替え
+  // 一覧の上に出す、絞り込みの切り替え
   choices: Html | null
   // 並べたもの。1つもなければ null
   list: Html | null
@@ -57,10 +54,9 @@ type ListPage = {
   rest: string | null
 }
 
-// 上にタブ、下に一覧を出すページ
+// 絞り込みと一覧を出すページ
 export const listPage = (shown: ListPage): Html =>
   html`<h1 class="unseen">${shown.heading}</h1>
-    <nav class="tabs">${links(shown.current, TABS)}</nav>
     ${shown.choices} ${shown.list ?? html`<p class="empty">${shown.empty}</p>`}
     ${shown.rest && html`<p class="empty">${shown.rest}</p>`}`
 
@@ -70,11 +66,6 @@ type CardPage = Omit<ListPage, 'list' | 'rest'> & { cards: readonly Card[]; hasM
 export const cardPage = (shown: CardPage): Html =>
   listPage({
     ...shown,
-    list:
-      shown.cards.length === 0
-        ? null
-        : html`<ul class="cards">
-            ${shown.cards.map(card)}
-          </ul>`,
+    list: cards(shown.cards),
     rest: shown.hasMore ? `新しい${shown.cards.length}本だけを出しています。` : null,
   })

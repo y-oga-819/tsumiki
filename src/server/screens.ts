@@ -15,8 +15,10 @@ import { bookList } from '../view/book-list'
 import { bookPage } from '../view/book-page'
 import { digestList } from '../view/digest-list'
 import { digestPage } from '../view/digest-page'
+import { home as homePage } from '../view/home'
 import { journalList } from '../view/journal-list'
 import { journalPage } from '../view/journal-page'
+import { menu } from '../view/menu'
 import { taskList } from '../view/task-list'
 import { taskPage } from '../view/task-page'
 import { ALL, findArticle, listArticles } from './articles'
@@ -56,11 +58,11 @@ type OpenPage = (request: Request, env: Env) => Promise<Response>
 
 // 開くたびにセッションの期限を延ばすので、使い続けている間は、ログインが切れない
 const show =
-  (env: Env) =>
+  (request: Request, env: Env) =>
   (screen: Screen): Promise<Response> =>
     ownerCookie(env, new Date()).then((session) =>
       page(
-        screen.body,
+        html`${screen.body}${menu(new URL(request.url).pathname)}`,
         screen.status,
         new Headers({
           'set-cookie': session,
@@ -83,10 +85,19 @@ const onlyForOwner =
 
 // 渡した関数が作ったHTMLを、ページの形にして、本人だけに見せる。開くたびに、ログインの期限も延ばす
 const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): OpenPage =>
-  onlyForOwner((request, env) => open(request, env).then(show(env)))
+  onlyForOwner((request, env) => open(request, env).then(show(request, env)))
 
 // 1回で出す本数。日記は、およそ3か月分になる
 const LIMIT = 100
+
+// ホームに出す記事の数。iPhoneの1画面に、その下の「まとめ」まで入る数にする
+const ON_HOME = 5
+
+export const home = pageForOwner((_, env) =>
+  listArticles(env.DB, { state: 'あとで読む', genre: ALL, foundBy: ALL }, ON_HOME).then(
+    (found) => ({ body: homePage(found.articles), status: 200 }),
+  ),
+)
 
 const articlesOf = (state: 'あとで読む' | '読んだ' | typeof ALL): OpenPage =>
   pageForOwner((_, env) =>
