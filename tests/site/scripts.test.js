@@ -15,7 +15,7 @@ const site = createTestHarness({
 before(() => site.listen())
 after(() => site.close())
 
-for (const script of ['/check-body.js', '/load-more.js']) {
+for (const script of ['/check-body.js', '/load-more.js', '/another-article.js']) {
   void test(`画面で動かす ${script} は、ブラウザが動かせる種類で返る`, async () => {
     // Act
     const response = await site.fetch(script)
