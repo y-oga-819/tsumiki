@@ -23,13 +23,11 @@ body {
 h1 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 1rem; }
 button { font: inherit; min-height: 48px; padding: 0 1.25rem; margin: .5rem .5rem 0 0; }
 .tabs { display: flex; gap: .25rem; margin-bottom: .5rem; }
-/* iPhoneの幅に、タブが6つ並ぶ大きさにする */
 .tabs a {
   min-height: 44px;
   min-width: 44px;
   box-sizing: border-box;
-  padding: 0 .25rem;
-  font-size: .9375rem;
+  padding: 0 .5rem;
   white-space: nowrap;
   display: flex;
   align-items: center;
@@ -72,7 +70,8 @@ body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 /* 「No Image」を枠の真ん中に出す */
 div.cover { display: grid; place-content: center; font-size: .75rem; line-height: 1.3; text-align: center; color: var(--quiet); }
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.rating { margin-left: auto; font-weight: 600; color: var(--text); }
+:is(.rating, .done) { margin-left: auto; font-weight: 600; color: var(--text); }
+.cards li:has(.done) h2 { font-weight: 400; color: var(--quiet); }
 :is(.genre, .kind) { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }
 .genre[data-label='仕事'] { color: light-dark(#1d4b8a, #a9cbf7); background: light-dark(#dbe8fb, #1f3a5c); }
 .genre[data-label='開発'] { color: light-dark(#17603c, #9adbb5); background: light-dark(#d5efdf, #1b4030); }

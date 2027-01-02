@@ -85,10 +85,10 @@ const onlyForOwner =
 const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): OpenPage =>
   onlyForOwner((request, env) => open(request, env).then(show(env)))
 
-// 1回で出す本数。Notionから移す記事は86本なので、どちらの一覧も1回で全部出る。日記は、およそ3か月分になる
+// 1回で出す本数。日記は、およそ3か月分になる
 const LIMIT = 100
 
-const list = (state: 'あとで読む' | '読んだ'): OpenPage =>
+const articlesOf = (state: 'あとで読む' | '読んだ' | typeof ALL): OpenPage =>
   pageForOwner((_, env) =>
     listArticles(env.DB, { state, genre: ALL, foundBy: ALL }, LIMIT).then((found) => ({
       body: articleList(state, found),
@@ -96,9 +96,11 @@ const list = (state: 'あとで読む' | '読んだ'): OpenPage =>
     })),
   )
 
-export const readLater = list('あとで読む')
+export const articles = articlesOf(ALL)
 
-export const finished = list('読んだ')
+export const articlesToRead = articlesOf('あとで読む')
+
+export const finishedArticles = articlesOf('読んだ')
 
 // URLの最後の部分。例: /articles/<識別子> なら識別子、/journal/daily/2027-01-01 なら日付
 const lastPart = (request: Request): string => new URL(request.url).pathname.split('/').at(-1) ?? ''

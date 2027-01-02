@@ -29,10 +29,11 @@ const impressions = (reading: Finished): Html =>
     ${fromMarkdown(reading.uses)}
   </section>`
 
+// 開いた記事が入っている一覧
+const LISTS = { あとで読む: '/articles/later', 読んだ: '/articles/finished', 見送り: '/articles' }
+
 export const articlePage = (article: Article): Html =>
-  html`<a class="back" href="${article.reading.state === '読んだ' ? '/finished' : '/'}"
-      >一覧へ戻る</a
-    >
+  html`<a class="back" href="${LISTS[article.reading.state]}">一覧へ戻る</a>
     <article>
       <h1>${article.title}</h1>
       <p class="details">${facts(article)}</p>

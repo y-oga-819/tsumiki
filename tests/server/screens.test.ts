@@ -71,7 +71,9 @@ test('画面を開くと、そこから90日使えるように、ログインが
 
 test.each([
   ['/', true],
-  ['/finished', false],
+  ['/articles', true],
+  ['/articles/later', true],
+  ['/articles/finished', false],
 ])('あとで読む記事があるとき、%s に出るかは %s', async (path, expected) => {
   // Arrange
   await addArticle(
@@ -93,6 +95,16 @@ test.each([
 
   // Assert
   expect((await response.text()).includes('画面に出す記事')).toBe(expected)
+})
+
+test('前の版の「読んだ」のURLを開くと、今のURLへ送る', async () => {
+  // Act
+  const response = await exports.default.fetch('https://tsumiki.example/finished', {
+    redirect: 'manual',
+  })
+
+  // Assert
+  expect(response.headers.get('location')).toBe('https://tsumiki.example/articles/finished')
 })
 
 test('一覧の記事を開くと、ガイドを読める', async () => {
