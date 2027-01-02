@@ -21,6 +21,7 @@ import {
   findArticle,
   listArticles,
   rateArticle,
+  writeGuide,
 } from './articles'
 import { registerBookTools } from './book-tools'
 import { registerChapterTools } from './chapter-tools'
@@ -132,7 +133,7 @@ const createConnector = (site: string): McpServer => {
     {
       title: '記事の一覧を読む',
       description:
-        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。page は、本人が画面で読むURL。url は、元の記事のURL。',
+        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasGuide が false の記事は、概要とガイドがまだない。xPost は、本人がXで紹介したときの投稿した日とひとこと。hasMore が true なら、読んだ本数を skip に入れて、続きを読む。page は、本人が画面で読むURL。url は、元の記事のURL。',
       inputSchema: z.object({
         state: z.enum([...STATES, ALL]).default(ALL),
         genre: z
@@ -145,11 +146,12 @@ const createConnector = (site: string): McpServer => {
           .describe('見つけた人'),
         onlyOnX: z.boolean().default(false).describe('true なら、本人がXで紹介した記事だけ'),
         limit: z.int().min(1).max(100).default(20),
+        skip: z.int().min(0).default(0).describe('新しいほうから、何本を飛ばして読むか'),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     (conditions) =>
-      listArticles(env.DB, conditions, conditions.limit).then((found) =>
+      listArticles(env.DB, conditions, conditions.limit, conditions.skip).then((found) =>
         answer({ ...found, articles: found.articles.map(withPage(site)) }),
       ),
   )
@@ -224,6 +226,28 @@ const createConnector = (site: string): McpServer => {
         .map(withPage(site))
         .map(answer)
         .unwrapOrElse(() => refuse(`${asked.id} の、感想がある記事はありません`)),
+  )
+
+  connector.registerTool(
+    'write_guide',
+    {
+      title: 'ガイドを書く',
+      description:
+        '概要とガイドがまだない記事(list_articles の hasGuide が false)に、ジャンル、概要、ガイドを書く。Xから移した記事を、感想を書く1本に選んだときに使う。元の記事を最後まで読んでから書く。もうガイドがある記事には書かないので、edit_guide で直す。',
+      inputSchema: z.object({
+        id: ID,
+        genre: WRITTEN.genre,
+        summary: WRITTEN.summary,
+        guide: WRITTEN.guide,
+      }),
+      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    (written) =>
+      toArticleId(written.id)
+        .asyncAndThen((id) => writeGuide(env.DB, id, written))
+        // ガイドは、今渡されたものなので返さない
+        .map((article) => answer(withPage(site)({ id: article.id, title: article.title })))
+        .unwrapOrElse(() => refuse(`${written.id} の、ガイドがまだない記事はありません`)),
   )
 
   connector.registerTool(

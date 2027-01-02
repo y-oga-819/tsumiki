@@ -22,13 +22,16 @@ import { appendThoughts } from './append-thoughts'
 export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
   state: ReadingState['state']
   rating: Finished['rating']
+  // ガイドは長いので、あるかどうかだけを入れる
+  hasGuide: boolean
 }
 
 // 一覧で読む列。名前を、Articleの項目と同じにする
 // まだない概要とガイドは、表には空の文字で入れ、読むときに null にする。null を知らない前の版に戻しても、画面が開く
 const LIST_COLUMNS = `
   id, url, title, genre, found_by AS foundBy, NULLIF(summary, '') AS summary, added_at AS addedAt,
-  x_posted_on AS xPostedOn, x_comment AS xComment, state, rating`
+  x_posted_on AS xPostedOn, x_comment AS xComment, state, rating,
+  guide <> '' AS hasGuide`
 
 const COLUMNS = `
   id, url, title, genre, found_by AS foundBy, NULLIF(summary, '') AS summary,
@@ -100,7 +103,8 @@ const toArticle = (row: ArticleRow): Article => ({
 })
 
 // 一覧で読む1行
-type ArticleListRow = Omit<ArticleListItem, 'xPost'> & XPostColumns
+type ArticleListRow = Omit<ArticleListItem, 'xPost' | 'hasGuide'> &
+  XPostColumns & { hasGuide: 0 | 1 }
 
 const toListItem = (row: ArticleListRow): ArticleListItem => ({
   id: row.id,
@@ -113,6 +117,7 @@ const toListItem = (row: ArticleListRow): ArticleListItem => ({
   xPost: toXPost(row),
   state: row.state,
   rating: row.rating,
+  hasGuide: row.hasGuide === 1,
 })
 
 export type AddResult =
@@ -197,6 +202,8 @@ export const listArticles = (
   db: D1Database,
   filter: ArticleFilter,
   limit: number,
+  // 新しいほうから、何本を飛ばして読むか
+  skip = 0,
 ): Promise<{ articles: ArticleListItem[]; hasMore: boolean }> =>
   db
     .prepare(
@@ -207,7 +214,7 @@ export const listArticles = (
          AND (?3 = '${ALL}' OR found_by = ?3)
          AND (?4 = 0 OR x_posted_on IS NOT NULL)
        ORDER BY added_at DESC, id DESC
-       LIMIT ?5`,
+       LIMIT ?5 OFFSET ?6`,
     )
     .bind(
       filter.state,
@@ -216,6 +223,7 @@ export const listArticles = (
       filter.onlyOnX ? 1 : 0,
       // 続きがあるかを知るために、1本多く読む
       limit + 1,
+      skip,
     )
     .all<ArticleListRow>()
     .then((found) => ({
@@ -295,6 +303,26 @@ export const editGuide = (
     .okOr('記事がない')
     .andThen((found) => (found.guide === null ? fail('ガイドがまだない') : ok(found)))
     .asyncAndThen(changeGuide(db, change))
+
+export type NewGuide = Pick<Article, 'genre'> & { summary: string; guide: string }
+
+// ガイドがまだない記事に、ジャンル、概要、ガイドを書く。記事がないか、もうガイドがあれば none
+export const writeGuide = (
+  db: D1Database,
+  id: ArticleId,
+  written: NewGuide,
+): AsyncOption<Article> =>
+  AsyncOption.from(
+    db
+      .prepare(
+        `UPDATE articles SET genre = ?2, summary = ?3, guide = ?4
+         WHERE id = ?1 AND guide = ''
+         RETURNING ${COLUMNS}`,
+      )
+      .bind(id, written.genre, written.summary, written.guide)
+      .first<ArticleRow>()
+      .then(optionOf),
+  ).map(toArticle)
 
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 

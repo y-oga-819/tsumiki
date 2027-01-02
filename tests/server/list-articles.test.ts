@@ -63,6 +63,15 @@ test.each([
   expect(found.hasMore).toBe(hasMore)
 })
 
+test('途中から読むと、飛ばした分のあとに続く', async () => {
+  // Act
+  const found = await listArticles(env.DB, everything, 1, 1)
+
+  // Assert
+  expect(found.articles.map((article) => article.title)).toEqual(['間'])
+  expect(found.hasMore).toBe(true)
+})
+
 test('印、状態、評価が同じ記事ごとに、本数を数える', async () => {
   // Act
   const counts = await countArticles(env.DB)

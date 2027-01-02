@@ -111,6 +111,7 @@ test.each([
   )
   expect(listed.articles.find((each) => each.id === added.id)).toMatchObject({
     summary: null,
+    hasGuide: false,
     xPost,
   })
 })
