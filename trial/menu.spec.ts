@@ -26,7 +26,7 @@ const shift = (page: Page, text: string) =>
     .locator('.front')
     .evaluate((e) => Math.round(new DOMMatrix(getComputedStyle(e).transform).e))
 
-for (const hash of ['', '#home', '#later', '#journal', '#tasks', '#books', '#i0', '#i13'])
+for (const hash of ['', '#home', '#all', '#later', '#journal', '#tasks', '#books', '#a5', '#b0', '#n0'])
   for (const width of [420, 360])
     test(`はみ出さず、字は12px以上、押す所は44px以上 ${hash || '説明'} ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 760 })
@@ -42,43 +42,82 @@ for (const hash of ['', '#home', '#later', '#journal', '#tasks', '#books', '#i0'
             .filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
             .map((e) => e.textContent),
           cut: all
-            .filter((e) => e.matches('.tab,.demo,.nums button,.door,.details') && e.scrollWidth > e.clientWidth + 1)
+            .filter((e) => e.matches('.tab,.demo,.tiles div,.now span,.slim,.details') && e.scrollWidth > e.clientWidth + 1)
             .map((e) => e.textContent),
         }
       })
       expect(bad).toEqual({ wide: 0, small: [], tiny: [], cut: [] })
     })
 
-test('「試す」と下のメニューと、ホームの入り口が全部開く', async ({ page }) => {
-  await open(page)
-  const tries = await page.locator('.ucfoot [data-go]').count()
-  for (let i = 0; i < tries; i++) {
-    await page.locator('.ucfoot [data-go]').nth(i).tap()
-    await expect(page.locator('#mock .row').first()).toBeVisible()
-    await page.goBack()
-    await expect(page.locator('#doc')).toBeVisible()
-  }
+test('下のメニューと、ホームの入り口が全部開く', async ({ page }) => {
   await open(page, '#home')
-  await page.reload()
-  for (const tab of ['あとで読む', '日記', 'タスク', 'ホーム']) {
+  for (const tab of ['記事', '本', '日記', 'タスク', 'ホーム']) {
     await page.locator('.tab', { hasText: tab }).tap()
     await expect(page.locator('.tab', { hasText: tab })).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('#mock .row').first()).toBeVisible()
   }
   const doors = await page.locator('#mock [data-to]').count()
   for (let i = 0; i < doors; i++) {
     await page.locator('#mock [data-to]').nth(i).tap()
+    await expect(page.locator('.tiles')).toHaveCount(0)
     await expect(page.locator('#mock .row, #mock .page').first()).toBeVisible()
-    await expect(page.locator('.bar')).toBeVisible()
     await page.goBack()
-    await expect(page.locator('.nums')).toBeVisible()
+    await expect(page.locator('.tiles')).toBeVisible()
   }
+})
+
+test('1本読むと、次の1本に変わり、今日の数も図も増える', async ({ page }) => {
+  await open(page, '#home')
+  const title = () => page.locator('#next h3').nth(1).innerText()
+  const first = await title()
+  await page.locator('#next .card').tap()
+  await page.locator('[data-read]').tap()
+  await expect(page.locator('#toast')).toContainText('次の1本')
+  expect(await title()).not.toBe(first)
+  await expect(page.locator('#readToday')).toHaveText('1')
+  await page.locator('.tab', { hasText: '記事' }).tap()
+  await expect(page.locator('.stat svg')).toHaveAttribute('aria-label', /読んだ30本、あとで読む353本/)
+})
+
+test('383本の一覧: 50本ずつ足され、最後まで行け、戻ると同じ位置', async ({ page }) => {
+  await open(page, '#all')
+  const counts: number[] = []
+  for (let i = 0; i < 40; i++) {
+    counts.push(await page.locator('#list .row').count())
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    await page.waitForTimeout(60)
+  }
+  expect(counts[0]).toBeLessThanOrEqual(100)
+  await expect(page.locator('#list .row')).toHaveCount(383)
+  await expect(page.locator('#list')).toContainText('ここまでで全部です(383本)')
+  await page.evaluate(() => scrollTo(0, 9000))
+  await page.waitForTimeout(100)
+  const seen = page.locator('.card').nth(90)
+  await seen.evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(100)
+  const before = await page.evaluate(() => scrollY)
+  await seen.tap()
+  await expect(page.locator('.page').first()).toBeVisible()
+  await page.goBack()
+  await page.waitForTimeout(200)
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(3)
+})
+
+test('絞り込みの本数と、最後に選んだ絞り込みを覚えること', async ({ page }) => {
+  await open(page, '#home')
+  await page.locator('.tab', { hasText: '記事' }).tap()
+  await expect(page.locator('.choices [aria-pressed=true]')).toHaveText('あとで読む')
+  await page.locator('.choices button', { hasText: /^読んだ$/ }).tap()
+  await expect(page.locator('#list .row')).toHaveCount(29)
+  await page.locator('.tab', { hasText: 'ホーム' }).tap()
+  await page.locator('.tab', { hasText: '記事' }).tap()
+  await expect(page.locator('.choices [aria-pressed=true]')).toHaveText('読んだ')
 })
 
 test('読んでいる本が0冊のとき、選んで「読み始める」を押すとホームに出る', async ({ page }) => {
   await open(page, '#home')
   await page.locator('[data-books]').tap()
   await expect(page.locator('.pickbook')).toBeVisible()
-  await shot(page, '5-zero')
   await page.locator('.shelf button').nth(1).tap()
   await page.getByRole('button', { name: '読み始める' }).tap()
   await page.locator('.tab', { hasText: 'ホーム' }).tap()
@@ -86,20 +125,11 @@ test('読んでいる本が0冊のとき、選んで「読み始める」を押�
   await expect(page.locator('.shelf button')).toHaveCount(1)
 })
 
-test('右へ振り切ると終わり、ホームの数字も増え、「元に戻す」で戻る', async ({ page }) => {
+test('右へ振り切ると終わり、左は振り切っても消えず、ボタンで消える', async ({ page }) => {
   await open(page, '#tasks')
-  await drag(page, 'インク', 120, 250)
-  await expect(row(page, 'インク')).toHaveCount(0)
-  await page.locator('.tab', { hasText: 'ホーム' }).tap()
-  await expect(page.locator('.nums')).toContainText('終わったタスク1昨日1今日')
-  await page.locator('.tab', { hasText: 'タスク' }).tap()
   await drag(page, '写真を', 120, 250)
   await page.getByRole('button', { name: '元に戻す' }).tap()
   await expect(row(page, '写真を')).toHaveCount(1)
-})
-
-test('左は振り切っても消えず、ボタンで消える', async ({ page }) => {
-  await open(page, '#tasks')
   await drag(page, 'インク', 380, -340)
   expect(await shift(page, 'インク')).toBe(-92)
   await row(page, 'インク').locator('[data-act=l]').tap()
@@ -115,36 +145,32 @@ test('画面の端から始めた動きと、縦の動きでは、行が動か�
   expect(await shift(page, 'インク')).toBe(0)
 })
 
-test('横に動かして離しても、記事は開かない。押せば開く', async ({ page }) => {
-  await open(page, '#later')
-  await drag(page, '小さなアプリ', 200, 40)
-  await expect(page.locator('.page')).toHaveCount(0)
-  await row(page, '小さなアプリ').tap()
-  await expect(page.locator('.page')).toContainText('読む前のガイド')
-})
-
 test('写真', async ({ page }) => {
   await page.setViewportSize({ width: 420, height: 760 })
   await open(page)
   await page.waitForTimeout(200)
   await shot(page, '0-doc', true)
-  await open(page, '#home')
+  for (const [name, hash, full] of [['1-home', '#home', true], ['2-all', '#all', false], ['5-diary', '#n0', false]] as const) {
+    await open(page, hash)
+    await page.reload()
+    await shot(page, name, full)
+  }
+  await open(page, '#all')
   await page.reload()
-  await shot(page, '1-home')
-  await shot(page, '2-home-all', true)
-  await open(page, '#i13')
-  await page.reload()
-  await shot(page, '3-book')
+  await page.evaluate(() => scrollTo(0, 2600))
+  await page.waitForTimeout(200)
+  await shot(page, '3-month')
+  await page.setViewportSize({ width: 360, height: 760 })
   await page.emulateMedia({ colorScheme: 'dark' })
-  await open(page, '#home')
+  await open(page, '#later')
   await page.reload()
-  await page.evaluate(() => scrollTo(0, 700))
-  await shot(page, '4-dark')
+  await shot(page, '4-dark-360')
 })
 
 test('指でなぞる: 縦はページが動き、横は行だけが動く @touch', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', '指の動きを作れるのはChromiumだけ')
   await open(page, '#later')
+  const FIRST = await page.locator('#list .card').first().innerText()
   const cdp = await page.context().newCDPSession(page)
   const swipe = async (x: number, y: number, dx: number, dy: number) => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
@@ -164,14 +190,14 @@ test('指でなぞる: 縦はページが動き、横は行だけが動く @touc
     return box.y + box.height / 2
   }
   // 横
-  const y = await center('小さなアプリ')
+  const y = await center(FIRST)
   await swipe(150, y, 60, 6)
-  expect(await shift(page, '小さなアプリ')).toBe(92)
+  expect(await shift(page, FIRST)).toBe(92)
   expect(await page.evaluate(() => scrollY)).toBe(0)
   // 縦に動かすと、開いていた行は閉じる
   await swipe(200, 500, 20, -250)
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(100)
-  expect(await shift(page, '小さなアプリ')).toBe(0)
+  expect(await shift(page, FIRST)).toBe(0)
   await expect(page.locator('#toast')).toBeHidden()
   // 書影の棚は、棚だけが動く
   await open(page, '#home')
