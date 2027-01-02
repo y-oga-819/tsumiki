@@ -10,6 +10,9 @@ export const STYLE = `
   --link: light-dark(#0b5cad, #7db7ff);
   --table: light-dark(#f1f2f4, #0e0e10);
   --card: light-dark(#ffffff, #1d1d20);
+  /* 記事を見つけた人の色。図の帯と、一覧の印にだけ使う */
+  --self: light-dark(#1d7a4c, #2f9a66);
+  --claude: light-dark(#7a55c7, #8f6fe0);
 }
 /* キーボードで進んだ先が、下のメニューに隠れないようにする */
 html { scroll-padding-bottom: 6rem; }
@@ -60,6 +63,15 @@ div.cover { display: grid; place-content: center; font-size: .75rem; line-height
 .site { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 :is(.rating, .done) { margin-left: auto; font-weight: 600; color: var(--text); }
 .cards li:has(.done) h2 { font-weight: 400; color: var(--quiet); }
+[data-label='自分'] { --found-by: var(--self); }
+[data-label='Claude'] { --found-by: var(--claude); }
+.found-by::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: .25rem; border-radius: 50%; background: var(--found-by); }
+/* 記事の一覧の頭の、サンキー図。色は、見つけた人が分かるものにだけ付ける */
+.flow { display: block; box-sizing: border-box; width: 100%; margin-bottom: .5rem; padding: .5rem .75rem; background: var(--card); border-radius: 12px; font-size: 12px; fill: var(--quiet); }
+.flow :is(path, rect) { fill: var(--found-by, var(--quiet)); }
+.flow path { opacity: .3; }
+.flow path[data-to='読んだ'] { opacity: .6; }
+.flow tspan { font-weight: 700; fill: var(--text); }
 :is(.genre, .kind) { padding: 0 .375rem; border-radius: 5px; font-weight: 600; }
 .genre[data-label='仕事'] { color: light-dark(#1d4b8a, #a9cbf7); background: light-dark(#dbe8fb, #1f3a5c); }
 .genre[data-label='開発'] { color: light-dark(#17603c, #9adbb5); background: light-dark(#d5efdf, #1b4030); }

@@ -1,12 +1,13 @@
-import type { Article, Finished, ReadingState } from '../domain/article'
+import type { Article, ArticleCount, Finished, ReadingState } from '../domain/article'
 import { html, type Html } from '../html'
+import { articleFlow } from './article-flow'
 import { type Card, cards, label, links, listPage } from './cards'
 import { shortDate } from './date'
 
 // 一覧に出す分だけの記事
 export type ArticleItem = Pick<
   Article,
-  'id' | 'title' | 'url' | 'genre' | 'summary' | 'addedAt'
+  'id' | 'title' | 'url' | 'genre' | 'foundBy' | 'summary' | 'addedAt'
 > & {
   state: ReadingState['state']
   rating: Finished['rating']
@@ -33,7 +34,7 @@ const card =
     cover: null,
     title: item.title,
     summary: item.summary,
-    details: html`${label('genre', item.genre)}
+    details: html`${label('genre', item.genre)} ${label('found-by', item.foundBy)}
       <span class="site">${new URL(item.url).host}</span>
       <span>${shortDate(item.addedAt)}</span>
       ${progress(chosen, item)}`,
@@ -58,10 +59,13 @@ const rest = (shown: readonly ArticleItem[], hasMore: boolean): Html | string | 
 export const articleList = (
   chosen: Choice,
   found: { articles: readonly ArticleItem[]; hasMore: boolean },
+  // 図に使う。絞り込みを変えても、いつも全部の記事の本数
+  counts: readonly ArticleCount[],
 ): Html =>
   html`${listPage({
       heading: '記事',
-      choices: html`<nav class="choices">${links(chosen, CHOICES)}</nav>`,
+      choices: html`${articleFlow(counts)}
+        <nav class="choices">${links(chosen, CHOICES)}</nav>`,
       list: cards(found.articles.map(card(chosen))),
       empty: chosen === 'すべて' ? '記事は、まだありません。' : `「${chosen}」の記事はありません。`,
       rest: rest(found.articles, found.hasMore),

@@ -7,6 +7,7 @@ const item = {
   title: '作り物の記事',
   url: 'https://example.com/posts/1',
   genre: '開発',
+  foundBy: 'Claude',
   summary: '作り物の概要',
   // 日本では、もう1月2日
   addedAt: '2027-01-01T15:00:00.000Z',
@@ -16,7 +17,7 @@ const item = {
 
 test('記事の題名、概要、サイト、ジャンル、日本の日付を出す', () => {
   // Act
-  const list = articleList('あとで読む', { articles: [item], hasMore: false }).html
+  const list = articleList('あとで読む', { articles: [item], hasMore: false }, []).html
 
   // Assert
   expect(list).toContain(`<a href="/articles/${item.id}">作り物の記事</a>`)
@@ -31,7 +32,7 @@ test('ジャンルがなければ飛ばし、評価があれば出す', () => {
   const rated = { ...item, genre: null, state: '読んだ', rating: '人に勧めたい' } as const
 
   // Act
-  const list = articleList('読んだ', { articles: [rated], hasMore: false }).html
+  const list = articleList('読んだ', { articles: [rated], hasMore: false }, []).html
 
   // Assert
   expect(list).not.toContain('class="genre"')
@@ -40,7 +41,7 @@ test('ジャンルがなければ飛ばし、評価があれば出す', () => {
 
 test('選んでいる絞り込みにだけ、印を付ける', () => {
   // Act
-  const list = articleList('読んだ', { articles: [], hasMore: false }).html
+  const list = articleList('読んだ', { articles: [], hasMore: false }, []).html
 
   // Assert
   expect(list).toContain('<a href="/articles/finished" aria-current="page">読んだ</a>')
@@ -55,10 +56,14 @@ test.each([
   ['見送った記事には、状態を出す', '見送り', null, '見送り'],
 ] as const)('「すべて」で、終わった記事の印を、%s', (_, state, rating, expected) => {
   // Act
-  const list = articleList('すべて', {
-    articles: [{ ...item, state, rating }],
-    hasMore: false,
-  }).html
+  const list = articleList(
+    'すべて',
+    {
+      articles: [{ ...item, state, rating }],
+      hasMore: false,
+    },
+    [],
+  ).html
 
   // Assert
   expect(list.match(/<span class="done".*?>(.+?)<\/span>/)?.[1] ?? null).toBe(expected)
@@ -69,7 +74,7 @@ test.each([
   ['あとで読む', '「あとで読む」の記事はありません。'],
 ] as const)('「%s」に記事がなければ、「%s」と書く', (chosen, expected) => {
   // Act
-  const list = articleList(chosen, { articles: [], hasMore: false }).html
+  const list = articleList(chosen, { articles: [], hasMore: false }, []).html
 
   // Assert
   expect(list).toContain(expected)
@@ -83,7 +88,7 @@ test('続きがあれば、50本を足した一覧の、今の最後の記事の
   const shown = many(50)
 
   // Act
-  const list = articleList('あとで読む', { articles: shown, hasMore: true }).html
+  const list = articleList('あとで読む', { articles: shown, hasMore: true }, []).html
 
   // Assert
   const last = `/articles/${shown.at(-1)?.id}`
@@ -96,7 +101,7 @@ test.each([
   ['最初から全部出ていれば、何も書かない', 50, false],
 ])('続きがないとき、%s', (_, count, expected) => {
   // Act
-  const list = articleList('あとで読む', { articles: many(count), hasMore: false }).html
+  const list = articleList('あとで読む', { articles: many(count), hasMore: false }, []).html
 
   // Assert
   expect(list.includes(`ここまでで全部です(${count}本)。`)).toBe(expected)

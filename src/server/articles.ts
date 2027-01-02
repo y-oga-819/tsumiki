@@ -1,5 +1,13 @@
 import { AsyncOption, none, optionOf, some } from '../option'
-import type { Article, Day, Finished, ReadingState, ReadLater, Skipped } from '../domain/article'
+import type {
+  Article,
+  ArticleCount,
+  Day,
+  Finished,
+  ReadingState,
+  ReadLater,
+  Skipped,
+} from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
 import { normalizeUrl } from '../domain/normalize-url'
@@ -159,6 +167,17 @@ export const listArticles = (
       articles: found.results.slice(0, limit),
       hasMore: found.results.length > limit,
     }))
+
+// 記事の一覧の頭に出す図のための、組ごとの本数
+export const countArticles = (db: D1Database): Promise<ArticleCount[]> =>
+  db
+    .prepare(
+      `SELECT found_by AS foundBy, state, rating, count(*) AS count
+       FROM articles
+       GROUP BY found_by, state, rating`,
+    )
+    .all<ArticleCount>()
+    .then((found) => found.results)
 
 export const findArticle = (db: D1Database, id: ArticleId): AsyncOption<Article> =>
   AsyncOption.from(
