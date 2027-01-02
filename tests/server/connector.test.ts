@@ -33,6 +33,7 @@ test('Claudeに、MCPで使えるツールの一覧を返す', async () => {
     '"name":"check_connection"',
     '"name":"add_article"',
     '"name":"import_article"',
+    '"name":"import_x_post"',
     '"name":"list_articles"',
     '"name":"read_article"',
     '"name":"add_thoughts"',
