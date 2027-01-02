@@ -5,6 +5,7 @@ import { callback } from './login'
 import {
   article,
   articles,
+  articlesOnX,
   articlesToRead,
   book,
   books,
@@ -54,6 +55,8 @@ const open = {
         return articlesToRead(request, env)
       case '/articles':
         return articles(request, env)
+      case '/articles/x':
+        return articlesOnX(request, env)
       case '/articles/finished':
         return finishedArticles(request, env)
       case '/journal':

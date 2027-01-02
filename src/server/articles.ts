@@ -163,6 +163,8 @@ export type ArticleFilter = {
   state: OrAll<ReadingState['state']>
   genre: OrAll<NonNullable<Article['genre']>>
   foundBy: OrAll<Article['foundBy']>
+  // trueなら、Xで紹介した記事だけにする
+  onlyOnX: boolean
 }
 
 // 一覧で読む分だけを返す。全部は、1本ずつ findArticle で読む
@@ -179,13 +181,15 @@ export const listArticles = (
        WHERE (?1 = '${ALL}' OR state = ?1)
          AND (?2 = '${ALL}' OR genre = ?2)
          AND (?3 = '${ALL}' OR found_by = ?3)
+         AND (?4 = 0 OR x_posted_on IS NOT NULL)
        ORDER BY added_at DESC, id DESC
-       LIMIT ?4`,
+       LIMIT ?5`,
     )
     .bind(
       filter.state,
       filter.genre,
       filter.foundBy,
+      filter.onlyOnX ? 1 : 0,
       // 続きがあるかを知るために、1本多く読む
       limit + 1,
     )

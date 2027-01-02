@@ -167,7 +167,7 @@ const createConnector = (site: string): McpServer => {
     {
       title: '記事の一覧を読む',
       description:
-        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。hasMore が true なら、続きがある。page は、本人が画面で読むURL。url は、元の記事のURL。',
+        '条件に合う記事を、足したのが新しい順に読む。条件は全部に合うものだけを返し、書かなければ絞らない。感想とガイドは入らないので、read_article で読む。xPost は、本人がXで紹介したときの投稿した日とひとこと。紹介していなければ null。hasMore が true なら、続きがある。page は、本人が画面で読むURL。url は、元の記事のURL。',
       inputSchema: z.object({
         state: z.enum([...STATES, ALL]).default(ALL),
         genre: z
@@ -178,6 +178,7 @@ const createConnector = (site: string): McpServer => {
           .enum([...FINDERS, ALL])
           .default(ALL)
           .describe('見つけた人'),
+        onlyOnX: z.boolean().default(false).describe('true なら、本人がXで紹介した記事だけ'),
         limit: z.int().min(1).max(100).default(20),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
