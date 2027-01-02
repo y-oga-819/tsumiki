@@ -67,9 +67,9 @@ export const markOf = (
 ): (typeof MARKS)[number] =>
   article.xPost === null || article.state === '読んだ' ? article.foundBy : 'Xで紹介済み'
 
-// 見つけた人、状態、評価の組ごとの、記事の本数
+// 印、状態、評価の組ごとの、記事の本数。同じ組が2つに分かれていることもあるので、足して使う
 export type ArticleCount = {
-  foundBy: Article['foundBy']
+  mark: (typeof MARKS)[number]
   state: ReadingState['state']
   rating: Finished['rating']
   count: number

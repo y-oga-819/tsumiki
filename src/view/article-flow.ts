@@ -1,4 +1,4 @@
-import { type ArticleCount, FINDERS, RATINGS } from '../domain/article'
+import { type ArticleCount, MARKS, RATINGS } from '../domain/article'
 import { html, type Html } from '../html'
 
 // 図の中の長さ。幅390pxのiPhoneで、ちょうど1pxになる
@@ -8,13 +8,20 @@ const TALL = 64
 // いちばん上の柱の上に、名前を書く分を空ける
 const TOP = 17
 const THICK = 7
-// 左から、見つけた人、状態、評価の柱を立てる所
-const X = { finders: 72, states: 168, ratings: 262 }
+// 左から、記事の印、状態、評価の柱を立てる所
+const X = { marks: 72, states: 168, ratings: 262 }
 
 // 「読んだ」を上にして、その右に評価を続ける
 const STATES_FROM_TOP = ['読んだ', 'あとで読む', '見送り'] as const
 
-const SHORT = { 人に勧めたい: '勧めたい', 読んでよかった: 'よかった', 合わなかった: '合わず' }
+const SHORT = {
+  自分: '自分',
+  Claude: 'Claude',
+  Xで紹介済み: 'X',
+  人に勧めたい: '勧めたい',
+  読んでよかった: 'よかった',
+  合わなかった: '合わず',
+}
 
 const sum = (numbers: readonly number[]): number => numbers.reduce((total, each) => total + each, 0)
 
@@ -92,7 +99,7 @@ const write = (x: number, pillar: Pillar<string>, text = pillar.name): Html =>
     >${text} <tspan>${pillar.count}</tspan></text
   >`
 
-// 記事をだれが見つけて、どれだけ読んだかを、帯の太さで見せるサンキー図。記事が1本もなければ null
+// どこから来た記事を、どれだけ読んだかを、帯の太さで見せるサンキー図。記事が1本もなければ null
 export const articleFlow = (counts: readonly ArticleCount[]): Html | null => {
   // ここから下は、柱、帯、名前が同じ値を何度も使うので、つながずに名前を付けて持つ
   const count = (wanted: (each: ArticleCount) => boolean): number =>
@@ -101,34 +108,32 @@ export const articleFlow = (counts: readonly ArticleCount[]): Html | null => {
   if (total === 0) return null
 
   const scale = TALL / total
-  const finders = stack(FINDERS, (name) => count((each) => each.foundBy === name), scale)
+  const marks = stack(MARKS, (name) => count((each) => each.mark === name), scale)
   const states = stack(STATES_FROM_TOP, (name) => count((each) => each.state === name), scale)
   const ratings = stack(RATINGS, (name) => count((each) => each.rating === name), scale)
-  const height = Math.max(
-    ...[...finders, ...states, ...ratings].map((each) => each.y + each.height),
-  )
+  const height = Math.max(...[...marks, ...states, ...ratings].map((each) => each.y + each.height))
 
   return html`<svg
     class="flow"
     viewBox="0 0 ${WIDTH} ${Math.ceil(height) + 6}"
     role="img"
-    aria-label="全部で${total}本。${[...finders, ...states, ...ratings].map((each) => `${each.name}${each.count}本`).join('、')}"
+    aria-label="全部で${total}本。${[...marks, ...states, ...ratings].map((each) => `${each.name}${each.count}本`).join('、')}"
   >
     ${flow(
-      finders,
+      marks,
       states,
-      (finder, state) => count((each) => each.foundBy === finder && each.state === state),
+      (mark, state) => count((each) => each.mark === mark && each.state === state),
       scale,
-    ).map(drawBand(X.finders, X.states))}
+    ).map(drawBand(X.marks, X.states))}
     ${flow(
       states,
       ratings,
       (state, rating) => count((each) => each.state === state && each.rating === rating),
       scale,
     ).map(drawBand(X.states, X.ratings))}
-    ${finders.map(drawPillar(X.finders))} ${states.map(drawPillar(X.states))}
+    ${marks.map(drawPillar(X.marks))} ${states.map(drawPillar(X.states))}
     ${ratings.map(drawPillar(X.ratings))}
-    <g text-anchor="end">${finders.map((each) => write(X.finders - 5, each))}</g>
+    <g text-anchor="end">${marks.map((each) => write(X.marks - 5, each, SHORT[each.name]))}</g>
     ${states.map((each) =>
       // 「読んだ」の右には、評価へ行く帯が出るので、名前は柱の上に書く
       each.name === '読んだ'

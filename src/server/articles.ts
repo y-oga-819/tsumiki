@@ -1,15 +1,16 @@
 import { AsyncOption, none, optionOf, some } from '../option'
-import type {
-  Article,
-  ArticleCount,
-  Day,
-  Finished,
-  Introduced,
-  NotIntroduced,
-  ReadingState,
-  ReadLater,
-  Skipped,
-  XPost,
+import {
+  type Article,
+  type ArticleCount,
+  type Day,
+  type Finished,
+  type Introduced,
+  markOf,
+  type NotIntroduced,
+  type ReadingState,
+  type ReadLater,
+  type Skipped,
+  type XPost,
 } from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
@@ -226,12 +227,21 @@ export const listArticles = (
 export const countArticles = (db: D1Database): Promise<ArticleCount[]> =>
   db
     .prepare(
-      `SELECT found_by AS foundBy, state, rating, count(*) AS count
+      `SELECT found_by AS foundBy, state, rating, count(*) AS count,
+         -- 印を決めるために、投稿した日があるかだけを見る。どの日でもよいので、1つを返す
+         min(x_posted_on) AS xPostedOn, NULL AS xComment
        FROM articles
-       GROUP BY found_by, state, rating`,
+       GROUP BY found_by, state, rating, x_posted_on IS NULL`,
     )
-    .all<ArticleCount>()
-    .then((found) => found.results)
+    .all<Omit<ArticleCount, 'mark'> & Pick<Article, 'foundBy'> & XPostColumns>()
+    .then((found) =>
+      found.results.map((row) => ({
+        mark: markOf({ foundBy: row.foundBy, state: row.state, xPost: toXPost(row) }),
+        state: row.state,
+        rating: row.rating,
+        count: row.count,
+      })),
+    )
 
 export const findArticle = (db: D1Database, id: ArticleId): AsyncOption<Article> =>
   AsyncOption.from(
