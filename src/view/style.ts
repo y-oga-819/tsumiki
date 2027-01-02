@@ -56,7 +56,8 @@ body:has(.tabs) { background: var(--table); padding: .5rem .75rem 4rem; }
 body:has(.tabs) .tabs a[aria-current] { background: var(--card); }
 /* 画面には出さず、読み上げにだけ使う */
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-:is(.cards, .tasks) { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+/* minmax(0, 1fr) は、サイト名が長くても、カードを画面の幅より広げない指定 */
+:is(.cards, .tasks) { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
 :is(.cards, .tasks) > li { position: relative; padding: .625rem .875rem .75rem; background: var(--card); border-radius: 12px; }
 :is(.cards, .tasks) h2 { font-size: 1rem; line-height: 1.4; margin: .25rem 0 0; }
 .cards .summary { font-size: .875rem; line-height: 1.5; color: var(--quiet); margin: .125rem 0 0; }
