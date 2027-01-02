@@ -27,6 +27,9 @@ jobs:
   # 画面のスクリプトを、ブラウザで動かして確かめる。check とは別の機械で、同時に動く
   e2e:
     runs-on: ubuntu-latest
+    # WebKitと、WebKitに要るUbuntuの部品が入ったイメージ。部品をその場で受け取ると、遅い日に10分を超えて落ちた
+    # 版は package-lock.json のPlaywrightに合わせる。ずれると、合う版の名前を出してテストが止まる
+    container: mcr.microsoft.com/playwright:v1.66.1-resolute
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -35,5 +38,4 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps webkit
       - run: npm run e2e
