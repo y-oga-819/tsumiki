@@ -16,12 +16,20 @@ export type Article = {
   title: string
   genre: (typeof GENRES)[number] | null
   foundBy: (typeof FINDERS)[number]
-  // Claudeが書く。1、2行の概要
-  summary: string
-  // Claudeが書く。著者が伝えたいこと、論点、用語
-  guide: string
+  // Claudeが書く。1、2行の概要。Xから移した記事には、まだない
+  summary: string | null
+  // Claudeが書く。著者が伝えたいこと、論点、用語。Xから移した記事には、まだない
+  guide: string | null
   addedAt: string
+  // 本人がXで紹介したときの投稿。紹介していなければ null
+  xPost: XPost | null
   reading: ReadingState
+}
+
+export type XPost = {
+  postedOn: Day
+  // 投稿に添えた、本人の言葉。一字も変えない。リンクだけの投稿なら null
+  comment: string | null
 }
 
 export type ReadingState = ReadLater | Finished | Skipped
@@ -53,7 +61,7 @@ export type ArticleCount = {
 export const createArticle = (
   id: ArticleId,
   now: Date,
-  written: Omit<Article, 'id' | 'addedAt' | 'reading'>,
+  written: Omit<Article, 'id' | 'addedAt' | 'xPost' | 'reading'>,
 ): Article => ({
   id,
   url: written.url,
@@ -63,5 +71,6 @@ export const createArticle = (
   summary: written.summary,
   guide: written.guide,
   addedAt: now.toISOString(),
+  xPost: null,
   reading: { state: 'あとで読む' },
 })

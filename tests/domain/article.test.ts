@@ -22,6 +22,7 @@ test('新しい記事は、「あとで読む」から始まる', () => {
     ...written,
     id,
     addedAt: '2026-12-31T00:00:00.000Z',
+    xPost: null,
     reading: { state: 'あとで読む' },
   })
 })

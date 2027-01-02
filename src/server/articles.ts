@@ -7,6 +7,7 @@ import type {
   ReadingState,
   ReadLater,
   Skipped,
+  XPost,
 } from '../domain/article'
 import type { ArticleId } from '../domain/article-id'
 import { changeText, type TextChange, type TextChangeRefusal } from '../domain/change-text'
@@ -20,10 +21,16 @@ export type ArticleListItem = Omit<Article, 'guide' | 'reading'> & {
   rating: Finished['rating']
 }
 
-// 列の名前を、Articleの項目と同じにして読む
+// 一覧で読む列。名前を、Articleの項目と同じにする
+// まだない概要とガイドは、表には空の文字で入れ、読むときに null にする。null を知らない前の版に戻しても、画面が開く
+const LIST_COLUMNS = `
+  id, url, title, genre, found_by AS foundBy, NULLIF(summary, '') AS summary, added_at AS addedAt,
+  x_posted_on AS xPostedOn, x_comment AS xComment, state, rating`
+
 const COLUMNS = `
-  id, url, title, genre, found_by AS foundBy, summary, guide, added_at AS addedAt,
-  normalized_url AS normalizedUrl,
+  id, url, title, genre, found_by AS foundBy, NULLIF(summary, '') AS summary,
+  NULLIF(guide, '') AS guide, added_at AS addedAt,
+  x_posted_on AS xPostedOn, x_comment AS xComment, normalized_url AS normalizedUrl,
   state, thoughts, uses, rating, read_on AS readOn, wants_reread AS wantsReread`
 
 // articlesの表の1行。感想や評価の列に値があるのは、読んだ記事だけ
@@ -34,7 +41,13 @@ type UnfinishedRow = CommonColumns & (ReadLater | Skipped)
 // SQLiteには真偽の型がないので、読み返したいかは0か1で入っている
 type FinishedRow = CommonColumns & Omit<Finished, 'wantsReread'> & { wantsReread: 0 | 1 }
 
-type CommonColumns = Omit<Article, 'reading'> & { normalizedUrl: string }
+type CommonColumns = Omit<Article, 'reading' | 'xPost'> & XPostColumns & { normalizedUrl: string }
+
+// Xで紹介していない記事では、どちらも null
+type XPostColumns = { xPostedOn: XPost['postedOn'] | null; xComment: XPost['comment'] }
+
+const toXPost = (row: XPostColumns): XPost | null =>
+  row.xPostedOn === null ? null : { postedOn: row.xPostedOn, comment: row.xComment }
 
 const toReadingState = (row: ArticleRow): ReadingState =>
   row.state === '読んだ'
@@ -63,7 +76,24 @@ const toArticle = (row: ArticleRow): Article => ({
   summary: row.summary,
   guide: row.guide,
   addedAt: row.addedAt,
+  xPost: toXPost(row),
   reading: toReadingState(row),
+})
+
+// 一覧で読む1行
+type ArticleListRow = Omit<ArticleListItem, 'xPost'> & XPostColumns
+
+const toListItem = (row: ArticleListRow): ArticleListItem => ({
+  id: row.id,
+  url: row.url,
+  title: row.title,
+  genre: row.genre,
+  foundBy: row.foundBy,
+  summary: row.summary,
+  addedAt: row.addedAt,
+  xPost: toXPost(row),
+  state: row.state,
+  rating: row.rating,
 })
 
 export type AddResult =
@@ -98,8 +128,8 @@ const insertArticle = (db: D1Database, article: Article): AsyncOption<AddResult>
     db
       .prepare(
         `INSERT INTO articles (id, normalized_url, url, title, genre, found_by, summary, guide, added_at,
-         state, thoughts, uses, rating, read_on, wants_reread)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         x_posted_on, x_comment, state, thoughts, uses, rating, read_on, wants_reread)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (normalized_url) DO NOTHING`,
       )
       .bind(
@@ -109,9 +139,11 @@ const insertArticle = (db: D1Database, article: Article): AsyncOption<AddResult>
         article.title,
         article.genre,
         article.foundBy,
-        article.summary,
-        article.guide,
+        article.summary ?? '',
+        article.guide ?? '',
         article.addedAt,
+        article.xPost?.postedOn ?? null,
+        article.xPost?.comment ?? null,
         article.reading.state,
         ...finishedColumns(article.reading),
       )
@@ -147,7 +179,7 @@ export const listArticles = (
 ): Promise<{ articles: ArticleListItem[]; hasMore: boolean }> =>
   db
     .prepare(
-      `SELECT id, title, url, genre, found_by AS foundBy, summary, state, rating, added_at AS addedAt
+      `SELECT ${LIST_COLUMNS}
        FROM articles
        WHERE (?1 = '${ALL}' OR state = ?1)
          AND (?2 = '${ALL}' OR genre = ?2)
@@ -162,9 +194,9 @@ export const listArticles = (
       // 続きがあるかを知るために、1本多く読む
       limit + 1,
     )
-    .all<ArticleListItem>()
+    .all<ArticleListRow>()
     .then((found) => ({
-      articles: found.results.slice(0, limit),
+      articles: found.results.slice(0, limit).map(toListItem),
       hasMore: found.results.length > limit,
     }))
 
@@ -197,7 +229,7 @@ const saveGuide = (
   AsyncResult.from(
     db
       .prepare('UPDATE articles SET guide = ?3 WHERE id = ?1 AND guide = ?2')
-      .bind(before.id, before.guide, guide)
+      .bind(before.id, before.guide ?? '', guide)
       .run()
       .then((updated) =>
         updated.meta.changes === 0 ? fail('先に直されていた') : ok({ ...before, guide }),
@@ -210,7 +242,7 @@ type GuideRefusal = '記事がない' | TextChangeRefusal
 const changeGuide =
   (db: D1Database, change: TextChange) =>
   (found: Article): AsyncResult<Article, GuideRefusal> =>
-    changeText(found.guide, change)
+    changeText(found.guide ?? '', change)
       // 直した文章を書く
       .asyncAndThen((guide) =>
         saveGuide(db, found, guide)

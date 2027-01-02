@@ -37,11 +37,14 @@ export const articlePage = (article: Article): Html =>
     <article>
       <h1>${article.title}</h1>
       <p class="details">${facts(article)}</p>
-      <p>${article.summary}</p>
+      ${article.summary && html`<p>${article.summary}</p>`}
       <p><a href="${article.url}">元の記事を開く(${new URL(article.url).host})</a></p>
       ${article.reading.state === '読んだ' ? impressions(article.reading) : null}
-      <section class="guide">
-        <h2>読む前のガイド</h2>
-        ${fromMarkdown(article.guide)}
-      </section>
+      ${
+        article.guide &&
+        html`<section class="guide">
+          <h2>読む前のガイド</h2>
+          ${fromMarkdown(article.guide)}
+        </section>`
+      }
     </article>`

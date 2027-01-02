@@ -12,6 +12,7 @@ const article: Article = {
   summary: '作り物の概要',
   guide: '**論点**: 作り物のガイド',
   addedAt: '2027-01-01T00:00:00.000Z',
+  xPost: null,
   reading: { state: 'あとで読む' },
 }
 
@@ -33,6 +34,15 @@ test('ガイドを、Markdownとして読んで出す', () => {
 
   // Assert
   expect(page).toContain('<strong>論点</strong>: 作り物のガイド')
+})
+
+test('概要とガイドがまだない記事には、どちらの欄も出さない', () => {
+  // Act
+  const page = articlePage({ ...article, summary: null, guide: null }).html
+
+  // Assert
+  expect(page).not.toContain('読む前のガイド')
+  expect(page).not.toContain('<p></p>')
 })
 
 test('元の記事へ進むリンクを出す', () => {
