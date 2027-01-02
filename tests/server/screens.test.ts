@@ -97,16 +97,6 @@ test.each([
   expect((await response.text()).includes('画面に出す記事')).toBe(expected)
 })
 
-test('前の版の「読んだ」のURLを開くと、今のURLへ送る', async () => {
-  // Act
-  const response = await exports.default.fetch('https://tsumiki.example/finished', {
-    redirect: 'manual',
-  })
-
-  // Assert
-  expect(response.headers.get('location')).toBe('https://tsumiki.example/articles/finished')
-})
-
 test('一覧の記事を開くと、ガイドを読める', async () => {
   // Arrange
   const article = createArticle(newArticleId(), new Date(), {

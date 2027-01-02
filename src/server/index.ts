@@ -54,9 +54,6 @@ const open = {
         return articles(request, env)
       case '/articles/finished':
         return finishedArticles(request, env)
-      case '/finished':
-        // 前の版のURL。iPhoneで開いたままのページを読み直しても、行き止まりにならないようにする
-        return Response.redirect(new URL('/articles/finished', request.url).href, 301)
       case '/journal':
         return journal(request, env)
       case '/journal/daily':
