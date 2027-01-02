@@ -144,27 +144,44 @@ ol.asks{margin:.25rem 0 0;padding-left:1.5rem}ol.asks li{margin:.5rem 0;line-hei
 .up{color:var(--green);font-weight:600}
 .tiles a,.nowrow a{color:inherit;text-decoration:none;display:block}.tiles a b,.nowrow a b{text-decoration:underline;text-decoration-color:var(--link);text-underline-offset:3px;text-decoration-thickness:2px}
 .nowcard{background:var(--card);border-radius:12px;overflow:hidden}
-.nowrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 8.25rem;align-items:center;padding:.5rem .25rem;text-align:center;font-size:.75rem;line-height:1.4;color:var(--quiet)}
+.nowrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 9rem;align-items:center;padding:.5rem .25rem;text-align:center;font-size:.75rem;line-height:1.4;color:var(--quiet)}
 .nowrow b{display:block;font-size:1.375rem;line-height:1.3;color:var(--text)}
 .nowrow button{min-height:64px;font-size:.75rem;line-height:1.4;padding:0 .25rem;border-left:1px solid var(--line)}
-.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;align-items:end;height:36px;margin:0 .375rem 4px}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;align-items:end;height:46px;margin:0 .25rem 3px}
+.mini div{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
 .mini i{display:block;background:var(--line);border-radius:2px 2px 0 0;min-height:2px}.mini i:last-child{background:var(--done)}
 .duerow{display:flex;width:100%;min-height:44px;align-items:center;gap:.5rem;padding:0 .875rem;border-top:1px solid var(--line);font-size:.9375rem;text-align:left}
 .duerow .tag{color:var(--orange);background:var(--orangeb);font-size:.75rem;flex:none}
 .duerow .end{margin-left:auto;flex:none;color:var(--quiet);font-size:.8125rem}
 .spin{display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem!important;color:var(--quiet)!important}.spin svg{width:18px;height:18px;color:var(--link)}
 .turn svg{animation:turn .5s}@keyframes turn{from{transform:rotate(-360deg)}}
-/* 次に読むと、感想を書く。1枚のカードに2行 */
+/* 読む記事3本。上の段に、だれが足したかと印。下の段に題名を2行まで */
 .lines{background:var(--card);border-radius:12px;overflow:hidden}
-.line{display:flex;align-items:center;min-height:48px}
+.line{padding:0 .375rem .625rem .875rem}
 .line+.line{border-top:1px solid var(--line)}
-.line .lab{flex:none;width:6.25rem;min-height:48px;padding-left:.875rem;text-align:left;font-size:.8125rem;color:var(--link)}
-.line .ttl{flex:1;min-height:48px;text-align:left;font-size:.9375rem;line-height:1.4;font-weight:600;overflow:hidden}
-.line .ttl b,.line .ttl small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.line .ttl small{font-size:.75rem;line-height:1.4;font-weight:400;color:var(--quiet)}
-.line .ic{flex:none;width:44px;min-height:48px;display:grid;place-items:center;color:var(--link)}.line .ic svg{width:20px;height:20px}
+.line .top{display:flex;align-items:center;height:36px;font-size:.75rem;line-height:1.4;color:var(--quiet)}
+.line .ttl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:calc(100% - .5rem);text-align:left;font-size:.9375rem;line-height:1.4;font-weight:600}
+/* 題名が1行でも、行のどこを押しても開く */
+.line{position:relative}.line .ttl::after{content:'';position:absolute;inset:0}
+.line .ic{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--link);position:relative;z-index:1}.line .ic svg{width:20px;height:20px}
+.line .top span{margin-right:auto}
 .line .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.375rem;vertical-align:.0625rem}
-.b .line{min-height:54px}
+/* 昨日。数字と、日記と週報を1枚に */
+.day{background:var(--card);border-radius:12px;overflow:hidden}
+.day .tiles{border-radius:0}.day .slim{margin:0;border-radius:0;border-top:1px solid var(--line)}
+.tiles button,.nowrow .num{display:block;width:100%;min-height:60px;font-size:.75rem;line-height:1.4;color:var(--quiet);border:0;padding:0}
+.tiles button b,.nowrow .num b{text-decoration:underline;text-decoration-color:var(--link);text-underline-offset:3px;text-decoration-thickness:2px}
+.mini em{display:block;font-style:normal;font-size:.625rem;line-height:1.2;color:var(--quiet);text-align:center}
+.mini i{background:var(--quiet)!important;opacity:.45}.mini div:last-child i{background:var(--done)!important;opacity:1}
+/* PRの一覧 */
+.prs{background:var(--card);border-radius:12px;overflow:hidden;margin-bottom:.5rem}
+.prs button{display:block;width:100%;text-align:left;padding:.5rem .875rem;min-height:52px;font-size:.9375rem;line-height:1.4}
+.prs button+button{border-top:1px solid var(--line)}
+.prs small{display:flex;gap:.5rem;font-size:.75rem;color:var(--quiet)}.prs small :last-child{margin-left:auto}
+/* 題名の長さの図 */
+.fit{display:grid;grid-template-columns:3.5em minmax(0,1fr) 3em;gap:.375rem .5rem;align-items:center;font-size:.9375rem;line-height:1.4;margin:.75rem 0;position:relative}
+.fit i{display:block;height:20px;border-radius:0 4px 4px 0;background:var(--quiet);opacity:.5}.fit .on{background:var(--done);opacity:1}
+.fit div{background:linear-gradient(to right,transparent calc(80% - 1px),var(--text) calc(80% - 1px),var(--text) calc(80% + 1px),transparent calc(80% + 1px))}
 /* ホームだけ、丸で囲んで少し浮かせる */
 .tab.home{position:relative}
 .tab.home span{width:50px;height:50px;border-radius:50%;padding:0;display:grid;place-items:center;margin-top:-20px;background:var(--card);border:1.5px solid var(--line);color:var(--text)}
@@ -189,32 +206,32 @@ ul.dot{list-style:disc;padding-left:1.375rem;margin-top:.5rem}ul.dot li{margin:.
 </style></head><body>
 
 <main id="doc">
-  <header><h1>ホームを、決めた並びと細い行に</h1>
-  <p class="small">記事の件数だけが本物で、題名、日付、PRやタスクの数は作り物です。</p></header>
+  <header><h1>ホームと、PRの一覧</h1>
+  <p class="small">記事の件数と、題名の長さを測った結果だけが本物です。題名、日付、PRやタスクの数は作り物です。</p></header>
 
   <section aria-labelledby="a"><h2 id="a">1. 触ってみる</h2>
-    <p>上の「本」と「期限」で、読んでいる本がない日と、期限の近いタスクがない日も見られます。</p>
+    <p>下線の付いたPRの数字を押すと、PRの一覧が開きます。</p>
     <button class="go" data-go="home" style="margin:.75rem 0 0">ホームを触る</button>
   </section>
 
-  <section aria-labelledby="g"><h2 id="g">2. 「次に読む」と「感想を書く」の行</h2>
-    <p>1枚のカードに2行でまとめました。違うのは、一覧への行き方と、題名が見える長さです。</p>
-    <div class="two2"><h3>ア: 左の言葉を押すと一覧へ</h3><div id="l1"></div><p class="small">押せる所が言葉で分かる。題名は短く切れる。</p></div>
-    <div class="two2"><h3>イ: 左の印を押すと一覧へ(おすすめ)</h3><div id="l2"></div><p class="small" id="l2t"></p></div>
+  <section aria-labelledby="g"><h2 id="g">2. 題名は、2行で約9割が切れずに入る</h2>
+    <p>本物の題名383本の長さを、iPhone Airの幅で計算しました。縦の線が目標の8割です。</p>
+    <div class="fit" id="fit"></div>
+    <p>前の見本は、左右の印が題名の幅を狭めていました。2行にしても75%です。印を上の段に移すと89%になります。</p>
+    <div id="l1" style="margin-top:.75rem"></div>
+    <p class="small" style="margin-top:.5rem">今ある91本だけなら84%、Xの292本だけなら91%。文字の幅は、iPhoneに近い書体で計算した目安です。</p>
   </section>
 
-  <section aria-labelledby="p"><h2 id="p">3. PRの数の取り方</h2>
-    <ul class="flow" style="margin:.75rem 0"><li>ホームを開く、更新を押す</li><li>tsumikiがGitHubに1回聞く</li><li>今日の数を出す</li></ul>
-    <ul class="flow" style="margin:.75rem 0"><li>日が変わる</li><li>昨日の数をデータベースに残す</li><li>日記の画面とグラフに使う</li></ul>
-    <ul class="dot"><li><b>GitHubの鍵が要ります。</b>この7日のPR285本のうち88本が、非公開のリポジトリの分でした。鍵がないと、約3割が数えられません。</li>
-      <li><b>鍵があれば、日記の作業に手順を足さなくて済みます。</b>昨日までの数も、tsumikiが自分で聞いて残せるためです。前に出した形より、作る物が減ります。</li>
-      <li><b>画面は先に出ます。</b>前に取った数をすぐ出し、新しい数が届いたら入れ替えます。</li></ul>
+  <section aria-labelledby="p"><h2 id="p">3. PRの一覧と、GitHubの鍵</h2>
+    <ul class="dot"><li><b>鍵は1つで足ります。</b>レビュー待ちと、その日にマージした分を、検索2回で取ります。数と一覧の両方に使えます。</li>
+      <li><b>最初の版で出すもの:</b> 題名、リポジトリ、番号、時刻。</li>
+      <li><b>出さないもの:</b> 検査が通ったかどうか。別の権限と、PR1本ごとの問い合わせが要ります。1本を開けばGitHubで見られます。</li></ul>
   </section>
 
   <section aria-labelledby="c"><h2 id="c">4. 返事を、どう形にしたか</h2><div id="parts"></div></section>
 
   <section aria-labelledby="q"><h2 id="q">5. 決めてほしいこと</h2>
-    <ol class="asks"><li><b>2つの行:</b> アか、イか。</li><li><b>PRの数:</b> 鍵を作って、今日の分も出すか。</li></ol>
+    <p>この形で、本物の画面を作り始めていいか。直したい所があれば、先に見本を直します。</p>
   </section>
 </main>
 
@@ -244,13 +261,12 @@ I.home='<path d="M4 11.5 12 4.5l8 7M6 10v9.5h12V10M10 19.5v-5h4v5"/>'
 I.art='<path d="M5 4.5h14v15H5zM8.5 9h7M8.5 12.5h7M8.5 16h4"/>'
 
 const PARTS=[
- ['並び','昨日の実績、日記と週報、今日ここまで、次に読むと感想を書く、読んでいる本、まとめ。'],
- ['ホームのボタン','丸で囲み、少し浮かせた。ホームにいる間は塗りつぶす。'],
- ['日記と週報','印を左に移した。'],
- ['今日ここまで','数字3つと7日のグラフを1行に。グラフを押すと、読んだ記事とPRが入れ替わる。'],
- ['タスク','残りの数と、昨日からの増減だけ。3日以内に期限が来るものがある日だけ、今日の欄の下に1行出す。「今日すること」が数字のすぐ下に来るので、ここが自然だと考えた。'],
- ['PRの一覧','画面は作らない。下線の付いた数字を押すと、GitHubの一覧が開く。'],
- ['サンキー図','記事のページの頭だけに置く。ホームには出さない。']]
+ ['読む記事3本','自分が追加、Claudeが追加、Xで紹介済みから1本ずつ。読むと、同じ所に次の1本が出る。右上の印は、左が一覧、右が別の1本。'],
+ ['昨日','PR、登録した記事、読んだ記事、残りのタスクの順。日記と週報も同じカードに入れた。'],
+ ['今日、ここまで','PR、読んだ記事(下に登録した数)、タスクの順。グラフは最初にPRを出し、小さく数字を付けた。押すと、読んだ記事に替わる。'],
+ ['PRの一覧','ホームから開く。下のメニューは5つのまま。上にレビュー待ち、下にマージした分をリポジトリごとに出す。昨日の数字から開くと、昨日の分が出る。'],
+ ['今までに決まったこと','下のメニューは、記事、本、ホーム、日記、タスク。ホームのボタンは丸。サンキー図は記事のページだけ。消すフリックはボタンを押したときだけ。']]
+const FIT=[['1行',34],['2行',89,1],['3行',98]]
 
 // ---- 作り物の中身。記事の本数だけは、本物に合わせる
 const G={開発:'green',仕事:'blue',ゲーム:'violet',家族:'orange',学習:'gold',日記:'gray',週報:'pink',Macが要る:'gray'}
@@ -263,13 +279,10 @@ const SITE=['blog.example.com','games.example.net','note.example.org','pm.exampl
 const iso=d=>d.toISOString().slice(0,10), back=n=>iso(new Date(Date.UTC(2027,0,2)-n*864e5))
 const articles=()=>{let k=0
   const make=(n,by,state,date,more=()=>({}))=>[...Array(n).keys()].map(i=>{const j=k++, a=WHAT[(j*7)%20], b=HOW[(j*3+Math.floor(j/20))%8]
-    return{kind:'article',id:'a'+j,by,state,date:date(i),title:a+b[0],sum:b[1],genre:b[2],site:SITE[j%5],...more(i)}})
+    return{kind:'article',id:'a'+j,by,state,date:date(i),title:a+b[0]+(j%4?'。'+HOW[(j+3)%8][1].replace('。',''):''),sum:b[1],genre:b[2],site:SITE[j%5],...more(i)}})
   let n=0;const star=()=>{const i=n++,j=i*11%29;return{rating:j<13?'勧めたい':j<26?'よかった':'合わなかった',readOn:back(1+Math.floor(i/2.5))}}
-  // 長い題名が、どう切れるかを見られるようにする
-  const LONG=['小さなアプリを作り直さずに育てるために、最初の1か月で減らしたものと残したもの','3か月続けた家計簿をやめて、月に1度だけ数えることにした話']
-  const long=i=>i===0?{title:LONG[0]}:{}
-  return[...make(24,'self','later',i=>back(1+Math.floor(i/2)),long),...make(38,'claude','later',i=>back(Math.floor(i/3))),
-    ...make(292,'x','later',i=>back(14+Math.floor(i*3.6)),i=>i===140?{title:LONG[1]}:{}),...make(17,'self','done',i=>back(2+Math.floor(i/2)),star),...make(12,'claude','done',i=>back(3+Math.floor(i/2)),star)]
+  return[...make(24,'self','later',i=>back(1+Math.floor(i/2))),...make(38,'claude','later',i=>back(Math.floor(i/3))),
+    ...make(292,'x','later',i=>back(14+Math.floor(i*3.6))),...make(17,'self','done',i=>back(2+Math.floor(i/2)),star),...make(12,'claude','done',i=>back(3+Math.floor(i/2)),star)]
     .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0)}
 const bok=(id,title,c,state,genre,sum,at,of)=>({kind:'book',id,title,c,state,genre,sum,at,of})
 const fresh=()=>({A:articles(),
@@ -282,12 +295,10 @@ const fresh=()=>({A:articles(),
   task:[{kind:'task',id:'t0',title:'プリンターのインクを買う',sum:'黒だけ。型番は本体のふたの裏。',end:'今日登録'},{kind:'task',id:'t1',title:'写真を外付けのディスクに写す',sum:'12月の分だけでよい。',mac:1,end:'3日前に登録'},
     {kind:'task',id:'t2',title:'図書館の本を返す',sum:'駅前の返却ポストでもよい。',due:'期限 1月4日',near:2,end:'5日前に登録'},{kind:'task',id:'t3',title:'自転車の空気を入れる',sum:'',end:'8日前に登録'}],
   fin:[{kind:'task',id:'t9',fin:1,title:'年賀状の住所を直す',sum:'',due:'昨日終わった',end:'登録から4日'}]})
-let D=fresh(), skip=0
-
-// ---- 読む順番
+let D=fresh(), skip={self:0,claude:0,x:0}
+// それぞれの枠に出す1本。新しい順。Xだけは、古いものにも当たるように、途中から始める
 const ORDER=['self','claude','x']
-const queue=()=>ORDER.flatMap(b=>D.A.filter(a=>a.state==='later'&&a.by===b)), nextOne=()=>{const q=queue();return q[skip%q.length]}
-const xOne=()=>{const q=D.A.filter(a=>a.state==='later'&&a.by==='x');return q[(140+xskip*37)%q.length]}
+const pick=b=>{const q=D.A.filter(a=>a.state==='later'&&a.by===b);return q[(b==='x'?140+skip.x*37:skip[b])%q.length]}
 const TODAY=back(0), isToday=k=>D.A.filter(a=>a[k]===TODAY).length
 
 // ---- 件数の図
@@ -338,32 +349,35 @@ const list=k=>{const all=D.A.filter(LISTS[k][1]), part=all.slice(0,shown[k]), gr
     +(all.length>part.length?`<button class="reset" data-more style="width:100%">続きを読み込む(あと${all.length-part.length}本)</button>`:`<p class="empty">ここまでで全部です(${all.length}本)。</p>`)}
 const articlesPage=()=>`<div class="stat">${sankey(width())}</div>`+chips(Object.entries(LISTS).map(([k,[n]])=>[k,n]))+`<div id="list">${list(place)}</div>`
 
-const NAME={home:'ホーム',all:'記事',later:'記事',done:'記事',x:'記事',journal:'日記',tasks:'タスク',finished:'タスク',books:'本',digests:'まとめ'}
+const NAME={home:'ホーム',all:'記事',later:'記事',done:'記事',x:'記事',journal:'日記',tasks:'タスク',finished:'タスク',books:'本',digests:'まとめ',prs:'PR'}
 const TABS=[['later','art','記事'],['books','book','本'],['home','home','ホーム'],['journal','note','日記'],['tasks','task','タスク']]
 const reading=()=>D.books.filter(b=>b.state==='読んでいる'), unread=()=>D.books.filter(b=>b.state==='あとで読む')
-let place='doc', from='home', chart=0, xskip=0, style='b', near=true, asked='11:20', prs=7
-const YEST=[['読んだ記事',3,2],['PR(仮)',11,13,'pr'],['残りのタスク',4,5],['入った記事',5,4]]
-const CHART=[['読んだ記事',[1,3,2,4,2,3],()=>isToday('readOn')],['PR(仮)',[8,12,9,15,13,11],()=>prs]]
+let place='doc', from='home', chart=0, near=true, asked='11:20', day='today'
+const PRN=[46,31,52,38,27,41]
+const REPO=['tsumiki','tasuki','library-app'], PRT=['記事の一覧に、月の見出しを付ける','読み終えた本を、一覧の後ろへ送る','使っていない部品を消す','題名が長いときの折り返しを直し、2行を超えた分だけを切るようにする','テストの名前を日本語にそろえる','期限の近いタスクを、ホームに1行出す']
+const mk=(n,k)=>[...Array(n).keys()].map(i=>({repo:REPO[(i*i+k)%5%3],no:120-i,title:PRT[(i*5+k)%6],at:`${String(11-Math.floor(i/3)).padStart(2,'0')}:${String(59-(i*13)%60).padStart(2,'0')}`}))
+let PR={wait:[{repo:'tsumiki',no:131,title:'ホームの画面を足す',at:'40分前'},{repo:'tsumiki',no:132,title:'下のメニューを、丸いホームのボタンに替える',at:'35分前'},{repo:'library-app',no:148,title:'予約の期限が切れたときの知らせを、画面の上に出す',at:'昨日'}],today:mk(7,1),yesterday:mk(41,2)}
+const YEST=()=>[['PR(仮)',41,27,'yesterday'],['登録した記事',5,4],['読んだ記事',3,2],['残りのタスク',4,5]]
+const CHART=[['PR(仮)',PRN,()=>PR.today.length],['読んだ記事',[1,3,2,4,2,3],()=>isToday('readOn')]]
 const diff=(d,plain)=>d>0?`<span${plain?'':' class="up"'}>↗ ${d}</span>`:d<0?`<span>↘ ${-d}</span>`:'<span>→ 同じ</span>'
-// 数を押すと開く、GitHubの一覧。1日の区切りは、日記と同じ朝3時にする
-const PRS=(a,b)=>'https://github.com/pulls?q='+encodeURIComponent(`is:pr author:@me merged:${a}T03:00:00+09:00..${b}T02:59:59+09:00`)
-const pr=(a,b,html)=>`<a href="${PRS(a,b)}" target="_blank" rel="noopener">${html}</a>`
-const lines=st=>{const n=nextOne(), x=xOne()
-  const one=(a,t,list,what)=>!a?'':`<div class="line">${st==='a'?`<button class="lab" data-to="${list}">${t} ›</button>`:`<button class="ic" data-to="${list}" aria-label="${t}記事の一覧">${icon('rows')}</button>`}
-    <button class="ttl" data-to="${a.id}">${st==='b'?`<small>${t}・<i class="dot" style="background:var(--${BY[a.by][1]})"></i>${BY[a.by][0]}</small>`:''}<b>${a.title}</b></button>
-    <button class="ic" data-skip="${what}" aria-label="${t}記事を、別の1本にする">${icon('spin')}</button></div>`
-  return`<div class="lines ${st}">${one(n,'次に読む','later','n')}${one(x,'感想を書く','x','x')}</div>`}
+const lines=()=>`<div class="lines">${h(ORDER,b=>{const a=pick(b);return!a?'':`<div class="line"><div class="top"><span><i class="dot" style="background:var(--${BY[b][1]})"></i>${BY[b][0]}・${jp(a.date)}</span><button class="ic" data-to="${b==='x'?'x':'later'}" aria-label="${BY[b][0]}の一覧">${icon('rows')}</button><button class="ic" data-skip="${b}" aria-label="${BY[b][0]}を、別の1本にする">${icon('spin')}</button></div><button class="ttl" data-to="${a.id}">${a.title}</button></div>`})}</div>`
+const prRows=a=>`<div class="prs">${h(a,p=>`<button data-stub><small><span>${p.repo} #${p.no}</span><span>${p.at}</span></small>${p.title}</button>`)}</div>`
+const prPage=()=>{const a=PR[day], g=REPO.map(n=>[n,a.filter(p=>p.repo===n)]).filter(([,x])=>x.length)
+  return`<div class="cap plain"><h3 style="font:inherit">レビュー待ち ${PR.wait.length}本(仮)</h3><button class="spin" data-ask aria-label="PRを取り直す"><span>${asked}</span>${icon('spin')}</button></div>${prRows(PR.wait)}
+  <div class="cap plain"><h3 style="font:inherit">マージした ${a.length}本(仮)</h3></div><div class="choices" role="group" aria-label="日を選ぶ">${h([['today','今日'],['yesterday','昨日']],([k,n])=>`<button data-day="${k}" aria-pressed="${k===day}">${n}</button>`)}</div>
+  ${h(g,([n,x])=>`<div class="cap plain" style="min-height:36px"><h3 style="font:inherit">${n}</h3><span style="font-weight:400">${x.length}本</span></div>${prRows(x)}`)}`}
 I.rows='<path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/>'
 I.spin='<path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4"/>'
 const SCREEN={
+  prs:prPage,
   home(){const r=reading(), u=unread().slice(0,4), [name,days,today]=CHART[chart], week=[...days,today()], max=Math.max(...week,1), due=near&&D.task.find(t=>t.near), left=D.task.length
-    return`<div class="sec">${cap('昨日の実績')}<div class="tiles">${h(YEST,([l,v,b,k])=>{const t=`${l}<b>${v}</b>${diff(v-b,l==='残りのタスク')}`;return k?pr('2027-01-01','2027-01-02',t):`<div>${t}</div>`})}</div></div>
-    <div class="slim"><button data-to="n0">${tag('日記')}<span><b>${D.note[0].title}</b></span></button><button data-to="n2">${tag('週報')}<span><small>${D.note[2].day}</small><b>${D.note[2].title}</b></span></button></div>
-    <div class="sec"><div class="cap plain"><h3 style="font:inherit">今日、ここまで</h3><button class="spin" data-ask aria-label="PRの数を取り直す"><span id="asked">${asked}</span>${icon('spin')}</button></div>
-      <div class="nowcard"><div class="nowrow"><div>読んだ<b id="readToday">${isToday('readOn')}</b>${isToday('date')}本入った</div>${pr('2027-01-02','2027-01-03',`PR(仮)<b id="prs">${prs}</b>一覧へ`)}<div>タスク<b>${left}</b>${diff(left-4,1)}</div>
-        <button data-chart aria-label="7日の${name}。${week.join('、')}。押すと、ほかの数に変わる"><span class="mini">${h(week,v=>`<i style="height:${v/max*100}%"></i>`)}</span>${name} 7日 ⇄</button></div>
+    return`<div class="sec">${cap('昨日')}<div class="day"><div class="tiles">${h(YEST(),([l,v,b,k])=>{const t=`${l}<b>${v}</b>${diff(v-b,l==='残りのタスク')}`;return k?`<button data-pr="${k}">${t}</button>`:`<div>${t}</div>`})}</div>
+      <div class="slim"><button data-to="n0">${tag('日記')}<span><b>${D.note[0].title}</b></span></button><button data-to="n2">${tag('週報')}<span><small>${D.note[2].day}</small><b>${D.note[2].title}</b></span></button></div></div></div>
+    <div class="sec"><div class="cap plain"><h3 style="font:inherit">今日、ここまで</h3><button class="spin" data-ask aria-label="PRの数を取り直す"><span>${asked}</span>${icon('spin')}</button></div>
+      <div class="nowcard"><div class="nowrow"><button class="num" data-pr="today">PR(仮)<b id="prs">${PR.today.length}</b>待ち ${PR.wait.length}本</button><div>読んだ<b id="readToday">${isToday('readOn')}</b>登録 ${isToday('date')}本</div><div>タスク<b>${left}</b>${diff(left-4,1)}</div>
+        <button data-chart aria-label="7日の${name}。${week.join('、')}。押すと、ほかの数に変わる"><span class="mini">${h(week,v=>`<div><em>${v}</em><i style="height:${Math.round(v/max*30)}px"></i></div>`)}</span>${name} 7日 ⇄</button></div>
       ${due?`<button class="duerow" data-tab="tasks"><span class="tag">期限</span><span>${due.title}</span><span class="end">あと${due.near}日 ›</span></button>`:''}</div></div>
-    <div class="sec">${cap('記事')}${lines(style)}</div>
+    <div class="sec">${cap('読む記事')}${lines()}</div>
     <div class="sec">${cap(r.length?'読んでいる本':'次に読む本','books')}${r.length?'':'<p class="pickbook">いま読んでいる本はありません。1冊選んで「読み始める」を押すと、ここに残ります。</p>'}
       <div class="shelf">${h(r.length?r:u,b=>`<button data-to="${b.id}">${cover(b)}${r.length?`<span class="prog">${b.at} / ${b.of}章</span>`:`全${b.of}章`}</button>`)}</div></div>
     <div class="list"><button data-to="digests">${icon('note')}まとめ<span class="end">›</span></button></div>`},
@@ -380,20 +394,18 @@ const one=x=>x.kind==='book'
     <div class="page">${h([...Array(x.of).keys()],i=>`<div class="chap">第${i+1}章<span>${i<x.at?'読んだ':i===x.at&&x.state==='読んでいる'?'次はここ':''}</span></div>`)}</div>`
   :`<div class="page"><p class="details">${tag(x.k||x.genre)}${x.by?src(x):''}<span>${x.day||jp(x.date)}</span></p><h3>${x.title}</h3><p>${x.sum}</p>${x.kind==='article'
     ?`<h4>読む前のガイド</h4><p>著者が伝えたいこと、論点、用語が、ここに並びます。</p><button class="main" data-stub>元の記事を読む</button>${x.state==='later'?`<button class="main fake" data-read="${x.id}">(見本) Duetで感想を話したことにする</button>`:'<h4>感想</h4><p>Duetで話した感想が、そのまま入ります。</p>'}`
-    :x.k==='日記'?'<h4>この日の実績</h4><p>読んだ記事 3、マージしたPR 11(仮)、残りのタスク 4</p><h4>本文</h4><p>ここに日記が続きます。</p>':'<p>ここに本文が続きます。</p>'}</div>`
+    :x.k==='日記'?'<h4>この日の実績</h4><p>読んだ記事 3、マージしたPR 41(仮)、残りのタスク 4</p><h4>本文</h4><p>ここに日記が続きます。</p>':'<p>ここに本文が続きます。</p>'}</div>`
 
 // ---- 組み立て
 const doc=()=>{$('parts').innerHTML=h(PARTS,([n,a])=>`<div class="part"><b>${n}</b><p>${a}</p></div>`)}
-// 題名が、何文字まで見えるか(全角)
-const fits=el=>Math.floor(el.querySelector('.ttl b').clientWidth/parseFloat(getComputedStyle(el.querySelector('.ttl b')).fontSize))
 const draw=()=>{
   const isDoc=place==='doc';$('doc').hidden=!isDoc;$('mock').hidden=isDoc;$('over').innerHTML=''
-  if(isDoc){$('l1').innerHTML=lines('a');$('l2').innerHTML=lines('b');$('l2t').textContent=`この画面の幅だと、題名が見えるのは、アが${fits($('l1'))}文字、イが${fits($('l2'))}文字まで。どこから来た記事かも出る。`;return}
+  if(isDoc){$('l1').innerHTML=lines();$('fit').innerHTML=h(FIT,([n,v,on])=>`<span>${n}</span><div><i class="${on?'on':''}" style="width:${v}%"></i></div><b>${v}%</b>`);return}
   const x=SCREEN[place]?null:all().find(y=>y.id===place); if(!SCREEN[place]&&!x){location.hash='home';return}
-  const home=x?{article:last,book:'books',note:'journal',dig:'digests'}[x.kind]:place, up=x?(NAME[from]?from:home):place==='digests'?'home':null
-  const top=`<div class="demo"><button data-go="doc">‹ 説明</button><button class="f" data-style aria-label="2つの行の形を切り替える">行 ${style==='a'?'ア':'イ'}</button><button class="o" data-books aria-label="読んでいる本が0冊のときを見る">本 ${reading().length}冊</button><button class="o" data-near aria-label="期限の近いタスクがない日を見る">期限 ${near?'あり':'なし'}</button></div>`
+  const home=x?{article:last,book:'books',note:'journal',dig:'digests'}[x.kind]:place, up=x?(NAME[from]?from:home):['digests','prs'].includes(place)?'home':null
+  const top=`<div class="demo"><button data-go="doc">‹ 説明</button><button class="f" data-books aria-label="読んでいる本が0冊のときを見る">本 ${reading().length}冊</button><button class="o" data-near aria-label="期限の近いタスクがない日を見る">期限 ${near?'あり':'なし'}</button></div>`
   $('mock').innerHTML=top+(up?`<div class="cap"><button data-to="${up}">‹ ${NAME[up]}</button></div>`:'')+`<h2 style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden">${x?x.title:NAME[place]}</h2>`+(x?one(x):SCREEN[place]())
-  const on=LISTS[home]?'later':{finished:'tasks',digests:'home'}[home]||home
+  const on=LISTS[home]?'later':{finished:'tasks',digests:'home',prs:'home'}[home]||home
   $('over').innerHTML=`<nav class="bar"><div>${h(TABS,([k,i,n])=>`<button class="tab${k==='home'?' home':''}" data-tab="${k}"${k===on?' aria-current="page"':''}><span>${icon(i)}</span>${n}</button>`)}</div></nav>`
   watch()}
 const more=()=>{if(busy||!LISTS[place])return;busy=true;shown[place]+=STEP;$('list').innerHTML=list(place);busy=false;watch()}
@@ -465,16 +477,17 @@ addEventListener('click',e=>{
   if(d.tab){const k=d.tab==='later'?last:d.tab;if(k===place)scrollTo(0,0);else location.hash=k;return}
   if(d.to||d.go){const k=d.to||d.go;if(k!==place)location.hash=k;return}
   if('more'in d){more();return}
-  if('skip'in d){const i=b.closest('.lines').querySelectorAll('[data-skip]'), k=[...i].indexOf(b), box=b.closest('.lines').parentElement;d.skip==='n'?skip++:xskip++;draw();box.querySelectorAll('[data-skip]')[k]?.classList.add('turn');document.querySelectorAll('#mock [data-skip]')[k]?.classList.add('turn');return}
+  if('skip'in d){skip[d.skip]++;draw();document.querySelectorAll(`[data-skip=${d.skip}]`).forEach(x=>x.classList.add('turn'));return}
+  if(d.pr){day=d.pr;location.hash='prs';return}
+  if(d.day){day=d.day;draw();return}
   if('chart'in d){chart=1-chart;draw();return}
-  if('ask'in d){b.classList.add('turn');setTimeout(()=>{prs++;asked='11:24';if(place==='home')draw();say('見本なので、1つ増やしました')},600);return}
-  if('style'in d){style=style==='a'?'b':'a';if(place==='home')draw();else location.hash='home';return}
+  if('ask'in d){b.classList.add('turn');setTimeout(()=>{const p=PR.wait.shift();if(p)PR.today.unshift({...p,at:'11:24'});asked='11:24';draw();say('見本なので、1本マージしたことにしました')},600);return}
   if('near'in d){near=!near;if(place==='home')draw();else location.hash='home';return}
   if(d.read){const a=D.A.find(a=>a.id===d.read);Object.assign(a,{state:'done',rating:'よかった',readOn:TODAY});location.hash='home';setTimeout(()=>say('「読んだ」に入りました。次の1本です'),50);return}
   if('books'in d){const r=reading();if(r.length)r.forEach(b=>b.state='あとで読む');else D.books.slice(0,2).forEach(b=>b.state='読んでいる')
     if(place==='home')draw();else location.hash='home';requestAnimationFrame(()=>document.querySelector('.shelf')?.scrollIntoView({block:'center'}));return}
   if(d.start||d.stop){const k=D.books.find(x=>x.id===(d.start||d.stop));k.state=d.start?'読んでいる':'あとで読む';draw();say(d.start?'ホームの「読んでいる本」に出ます':'「あとで読む」に戻しました');return}
-  if('reset'in d){D=fresh();skip=0;draw();return}
+  if('reset'in d){D=fresh();skip={self:0,claude:0,x:0};draw();return}
   if('stub'in d)say('見本なので、ここで止まります')},true)
 
 // 戻ったときに、前に見ていた所から続けられるように、画面ごとに位置を覚える
