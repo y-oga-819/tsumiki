@@ -89,7 +89,7 @@ export const createArticle = (
 export const createArticleFromX = (
   id: ArticleId,
   post: Pick<Article, 'url' | 'title'> & XPost,
-): Article => ({
+): Common & NotIntroduced => ({
   id,
   url: post.url,
   title: post.title,

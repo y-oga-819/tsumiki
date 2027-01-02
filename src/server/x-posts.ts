@@ -1,5 +1,8 @@
-import type { Article, ReadingState } from '../domain/article'
+import type { Article, NotIntroduced, ReadingState } from '../domain/article'
 import { normalizeUrl } from '../domain/normalize-url'
+
+// Xから移す記事。概要とガイドは、まだない
+type FromX = Extract<Article, NotIntroduced>
 
 // もう入っていた記事。本人に見せて、どうするかを決めるために返す
 type KnownArticle = Pick<Article, 'id' | 'title'> & { state: ReadingState['state'] }
@@ -19,7 +22,7 @@ export type XPostImport = {
 }
 
 // まとめて1つの文字にして渡す。1本ずつ書くと、1回の呼び出しで使えるデータベースの回数を超える
-const inJson = (articles: readonly Article[]): string =>
+const inJson = (articles: readonly FromX[]): string =>
   JSON.stringify(
     articles.map((article) => ({
       id: article.id,
@@ -28,12 +31,12 @@ const inJson = (articles: readonly Article[]): string =>
       title: article.title,
       foundBy: article.foundBy,
       addedAt: article.addedAt,
-      postedOn: article.xPost?.postedOn,
-      comment: article.xPost?.comment,
+      postedOn: article.xPost.postedOn,
+      comment: article.xPost.comment,
     })),
   )
 
-const findSameTitles = (db: D1Database, articles: readonly Article[]): Promise<SameTitle[]> =>
+const findSameTitles = (db: D1Database, articles: readonly FromX[]): Promise<SameTitle[]> =>
   db
     .prepare(
       `SELECT asked.value ->> 'url' AS askedUrl, articles.id, title, url, state
@@ -52,7 +55,7 @@ const findSameTitles = (db: D1Database, articles: readonly Article[]): Promise<S
 
 // 新しく入れたか、Xの投稿を付けた記事を返す。もう投稿が付いていた記事は、変えないので返らない
 // 概要とガイドは、まだないので空にする
-const upsert = (db: D1Database, articles: readonly Article[]): Promise<KnownArticle[]> =>
+const upsert = (db: D1Database, articles: readonly FromX[]): Promise<KnownArticle[]> =>
   db
     .prepare(
       `INSERT INTO articles
@@ -71,7 +74,7 @@ const upsert = (db: D1Database, articles: readonly Article[]): Promise<KnownArti
 
 const importRest = (
   db: D1Database,
-  articles: readonly Article[],
+  articles: readonly FromX[],
   sameTitle: SameTitle[],
 ): Promise<XPostImport> =>
   upsert(db, articles).then((written) => {
@@ -89,7 +92,7 @@ const importRest = (
 // その記事の登録日、状態、感想は変えない
 export const importXPosts = (
   db: D1Database,
-  articles: readonly Article[],
+  articles: readonly FromX[],
   allowSameTitle: boolean,
 ): Promise<XPostImport> =>
   (allowSameTitle ? Promise.resolve([]) : findSameTitles(db, articles)).then((sameTitle) =>
