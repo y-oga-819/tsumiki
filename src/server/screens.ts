@@ -92,7 +92,7 @@ const pageForOwner = (open: (request: Request, env: Env) => Promise<Screen>): Op
 const LIMIT = 100
 
 // ホームに出す記事の数。iPhoneの1画面に、その下の「まとめ」まで入る数にする
-const ON_HOME = 5
+const ON_HOME = 4
 
 export const home = pageForOwner((_, env) =>
   listArticles(env.DB, { state: 'あとで読む', genre: ALL, foundBy: ALL }, ON_HOME).then(

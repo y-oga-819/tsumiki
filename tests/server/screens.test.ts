@@ -97,7 +97,7 @@ test.each([
   expect((await response.text()).includes('画面に出す記事')).toBe(expected)
 })
 
-test('ホームには、あとで読む記事の新しい5本だけを出す', async () => {
+test('ホームには、あとで読む記事の新しい4本だけを出す', async () => {
   // Arrange
   const titles = ['一', '二', '三', '四', '五', '六'].map((number) => `ホームの記事${number}`)
   await Promise.all(
@@ -123,7 +123,7 @@ test('ホームには、あとで読む記事の新しい5本だけを出す', a
   })
 
   // Assert
-  expect((await response.text()).match(/ホームの記事./g)).toEqual(titles.slice(1).toReversed())
+  expect((await response.text()).match(/ホームの記事./g)).toEqual(titles.slice(2).toReversed())
 })
 
 test.each(['/articles/no-such-id', '/digests', '/tasks'])(
