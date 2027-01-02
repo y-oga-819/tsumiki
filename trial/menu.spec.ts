@@ -42,7 +42,7 @@ for (const hash of ['', '#home', '#all', '#later', '#journal', '#tasks', '#books
             .filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5)
             .map((e) => e.textContent),
           cut: all
-            .filter((e) => e.matches('.tab,.demo,.tiles div,.now span,.slim,.details') && e.scrollWidth > e.clientWidth + 1)
+            .filter((e) => e.matches('.tab,.demo,.tiles div,.tiles a,.nowrow > *,.line .lab,.details') && e.scrollWidth > e.clientWidth + 1)
             .map((e) => e.textContent),
         }
       })
@@ -68,15 +68,41 @@ test('下のメニューと、ホームの入り口が全部開く', async ({ pa
 
 test('1本読むと、次の1本に変わり、今日の数も図も増える', async ({ page }) => {
   await open(page, '#home')
-  const title = () => page.locator('#next h3').nth(1).innerText()
+  const title = () => page.locator('#mock .ttl b').first().innerText()
   const first = await title()
-  await page.locator('#next .card').tap()
+  await page.locator('#mock .ttl').first().tap()
   await page.locator('[data-read]').tap()
   await expect(page.locator('#toast')).toContainText('次の1本')
   expect(await title()).not.toBe(first)
   await expect(page.locator('#readToday')).toHaveText('1')
   await page.locator('.tab', { hasText: '記事' }).tap()
   await expect(page.locator('.stat svg')).toHaveAttribute('aria-label', /読んだ30本、あとで読む353本/)
+})
+
+test('ホームは決まった並びで、2つの行はどちらも別の1本と一覧に行ける', async ({ page }) => {
+  await open(page, '#home')
+  const order = await page.evaluate(() =>
+    ['.tiles', '.slim', '.nowcard', '#mock .lines', '.shelf', '#mock .list'].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1),
+  )
+  expect(order).toEqual([...order].sort((a, b) => a - b))
+  for (const _ of [1, 2]) {
+    for (const i of [0, 1]) {
+      const title = page.locator('#mock .ttl b').nth(i)
+      const before = await title.innerText()
+      await page.locator('#mock [data-skip]').nth(i).tap()
+      expect(await title.innerText()).not.toBe(before)
+      await page.locator('#mock .line').nth(i).locator('[data-to]').first().tap()
+      await expect(page.locator('.choices [aria-pressed=true]')).toHaveText(['あとで読む', 'Xで紹介済み'][i] ?? '')
+      await page.goBack()
+    }
+    await page.locator('[data-style]').tap()
+  }
+  await expect(page.locator('.duerow')).toBeVisible()
+  await page.locator('[data-near]').tap()
+  await expect(page.locator('.duerow')).toHaveCount(0)
+  await page.locator('[data-ask]').tap()
+  await expect(page.locator('#prs')).toHaveText('8')
+  await expect(page.locator('.nowrow a')).toHaveAttribute('href', /merged%3A2027-01-02T03%3A00%3A00%2B09%3A00/)
 })
 
 test('383本の一覧: 50本ずつ足され、最後まで行け、戻ると同じ位置', async ({ page }) => {
@@ -155,6 +181,11 @@ test('写真', async ({ page }) => {
     await page.reload()
     await shot(page, name, full)
   }
+  await open(page, '#home')
+  await page.reload()
+  await page.locator('[data-style]').tap()
+  await page.locator('[data-near]').tap()
+  await shot(page, '6-home-a')
   await open(page, '#all')
   await page.reload()
   await page.evaluate(() => scrollTo(0, 2600))
@@ -162,7 +193,7 @@ test('写真', async ({ page }) => {
   await shot(page, '3-month')
   await page.setViewportSize({ width: 360, height: 760 })
   await page.emulateMedia({ colorScheme: 'dark' })
-  await open(page, '#later')
+  await open(page, '#home')
   await page.reload()
   await shot(page, '4-dark-360')
 })
