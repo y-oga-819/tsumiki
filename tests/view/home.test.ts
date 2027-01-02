@@ -6,7 +6,7 @@ import { home, type HomeItems } from '../../src/view/home'
 
 const nothing: HomeItems = {
   counts: [],
-  due: null,
+  due: [],
   journal: [],
   picked: [],
   turns: { 自分: 0, Claude: 0, Xで紹介済み: 0 },

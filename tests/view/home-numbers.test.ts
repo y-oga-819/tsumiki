@@ -46,7 +46,7 @@ test('今日の数字と、7日のグラフを出す', () => {
   ]
 
   // Act
-  const card = todayCard(counts, null, TODAY)
+  const card = todayCard(counts, [], TODAY)
 
   // Assert
   expect(textOf(card)).toBe(
@@ -64,7 +64,7 @@ test.each([
   ['2027-01-01', '1日過ぎ'],
 ] as const)('期限が %s のタスクには「%s」と出す', (dueOn, expected) => {
   // Act
-  const text = textOf(todayCard([], { title: '本を返す', dueOn }, TODAY))
+  const text = textOf(todayCard([], [{ title: '本を返す', dueOn }], TODAY))
 
   // Assert
   expect(text).toContain(`期限 本を返す ${expected}`)

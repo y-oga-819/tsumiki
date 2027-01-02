@@ -21,8 +21,8 @@ type Picked = { article: ArticleItem; others: number }
 export type HomeItems = {
   // 今日まで続く7日の実績
   counts: readonly DailyCount[]
-  // 期限がいちばん近いタスク。期限が近いものがなければ null
-  due: Pick<Task, 'title' | 'dueOn'> | null
+  // 期限が近いタスク。近い順に並べる
+  due: readonly Pick<Task, 'title' | 'dueOn'>[]
   // 日記と週報の、いちばん新しい1本ずつ
   journal: readonly JournalItem[]
   // 読む記事。印ごとに1本ずつ

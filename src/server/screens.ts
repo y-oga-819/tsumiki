@@ -117,10 +117,13 @@ const pickArticles = (env: Env, turns: Turns): Promise<PickedArticle[]> =>
     ),
   ).then((found) => found.flat())
 
-// 残っているタスクは期限が近い順に並ぶので、先頭だけを見る。期限が近くなければ null
-const findDueTask = (env: Env, today: Day): Promise<TaskListItem | null> =>
-  listTasks(env.DB, { state: '残っている', onlyNeedsMac: false }, 1).then(
-    (found) => found.tasks.find((task) => isDueSoon(task, today)) ?? null,
+// ホームに出す、期限が近いタスクの数
+const DUE_ON_HOME = 2
+
+// 残っているタスクは期限が近い順に並ぶので、先頭から決めた数だけを見る
+const listDueTasks = (env: Env, today: Day): Promise<TaskListItem[]> =>
+  listTasks(env.DB, { state: '残っている', onlyNeedsMac: false }, DUE_ON_HOME).then((found) =>
+    found.tasks.filter((task) => isDueSoon(task, today)),
   )
 
 export const home = pageForOwner((request, env) => {
@@ -129,7 +132,7 @@ export const home = pageForOwner((request, env) => {
   const today = dayInJapan(new Date())
   return Promise.all([
     countByDay(env.DB, today, 7),
-    findDueTask(env, today),
+    listDueTasks(env, today),
     listJournal(env.DB, '日記', 1),
     listJournal(env.DB, '週報', 1),
     pickArticles(env, turns),

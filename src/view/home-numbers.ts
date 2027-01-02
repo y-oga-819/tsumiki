@@ -81,17 +81,19 @@ const timeLeft = (days: number): string => {
   return days === 0 ? '今日まで' : `あと${days}日`
 }
 
-const dueLine = (task: Pick<Task, 'title' | 'dueOn'>, today: Day): Html =>
-  html`<a class="due" href="/tasks"
-    ><span class="kind" data-label="期限">期限</span
-    ><b>${task.title}</b
-    >${task.dueOn && html`<span>${timeLeft(daysBetween(today, task.dueOn))} ›</span>`}</a
-  >`
+const dueLine =
+  (today: Day) =>
+  (task: Pick<Task, 'title' | 'dueOn'>): Html =>
+    html`<a class="due" href="/tasks"
+      ><span class="kind" data-label="期限">期限</span
+      ><b>${task.title}</b
+      >${task.dueOn && html`<span>${timeLeft(daysBetween(today, task.dueOn))} ›</span>`}</a
+    >`
 
-// 今日の数字とグラフ。期限が近いタスクがある日だけ、その下に1行を足す
+// 今日の数字とグラフ。期限が近いタスクがある日だけ、その下に1行ずつ足す
 export const todayCard = (
   counts: readonly DailyCount[],
-  due: Pick<Task, 'title' | 'dueOn'> | null,
+  due: readonly Pick<Task, 'title' | 'dueOn'>[],
   today: Day,
 ): Html => {
   // 2つの数字で使うので、つながずに名前を付けて持つ
@@ -102,6 +104,6 @@ export const todayCard = (
       ${tile('タスク', now.openTasks, html`<span>終わった ${now.finishedTasks}件</span>`)}
       ${chart(counts, today)}
     </div>
-    ${due && dueLine(due, today)}
+    ${due.map(dueLine(today))}
   </div>`
 }
