@@ -9,22 +9,31 @@ export const FINDERS = ['自分', 'Claude'] as const
 export type Day = `${number}-${number}-${number}`
 
 // tsumikiに入っている記事
-export type Article = {
+export type Article = Common & (Introduced | NotIntroduced)
+
+type Common = {
   // 足すときにtsumikiが決める。URLや題名を直しても変わらない
   id: ArticleId
   url: string
   title: string
   genre: (typeof GENRES)[number] | null
   foundBy: (typeof FINDERS)[number]
-  // Claudeが書く。1、2行の概要。Xから移した記事には、まだない
-  summary: string | null
-  // Claudeが書く。著者が伝えたいこと、論点、用語。Xから移した記事には、まだない
-  guide: string | null
   addedAt: string
-  // 本人がXで紹介したときの投稿。紹介していなければ null
-  xPost: XPost | null
   reading: ReadingState
 }
+
+// 概要とガイドがそろっている記事
+export type Introduced = {
+  // Claudeが書く。1、2行の概要
+  summary: string
+  // Claudeが書く。著者が伝えたいこと、論点、用語
+  guide: string
+  // 本人がXで紹介したときの投稿。紹介していなければ null
+  xPost: XPost | null
+}
+
+// Xから移しただけで、まだ下調べをしていない記事。概要とガイドは、両方ともない
+export type NotIntroduced = { summary: null; guide: null; xPost: XPost }
 
 export type XPost = {
   postedOn: Day
@@ -61,7 +70,7 @@ export type ArticleCount = {
 export const createArticle = (
   id: ArticleId,
   now: Date,
-  written: Omit<Article, 'id' | 'addedAt' | 'xPost' | 'reading'>,
+  written: Omit<Common, 'id' | 'addedAt' | 'reading'> & Omit<Introduced, 'xPost'>,
 ): Article => ({
   id,
   url: written.url,

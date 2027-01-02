@@ -74,3 +74,25 @@ test('ない記事のガイドを直そうとすると、理由を返す', async
   // Assert
   expect(edited).toEqual({ ok: false, reason: '記事がない' })
 })
+
+test('ガイドがまだない記事のガイドを直そうとすると、理由を返す', async () => {
+  // Arrange
+  const added = await addArticle(env.DB, {
+    id: newArticleId(),
+    url: `https://example.com/${crypto.randomUUID()}`,
+    title: crypto.randomUUID(),
+    genre: null,
+    foundBy: '自分',
+    summary: null,
+    guide: null,
+    addedAt: '2026-03-04T15:00:00.000Z',
+    xPost: { postedOn: '2026-03-05', comment: null },
+    reading: { state: 'あとで読む' },
+  })
+
+  // Act
+  const edited = await editGuide(env.DB, added.article.id, { before: '前', after: '後' })
+
+  // Assert
+  expect(edited).toEqual({ ok: false, reason: 'ガイドがまだない' })
+})

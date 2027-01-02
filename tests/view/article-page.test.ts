@@ -38,7 +38,12 @@ test('ガイドを、Markdownとして読んで出す', () => {
 
 test('概要とガイドがまだない記事には、どちらの欄も出さない', () => {
   // Act
-  const page = articlePage({ ...article, summary: null, guide: null }).html
+  const page = articlePage({
+    ...article,
+    summary: null,
+    guide: null,
+    xPost: { postedOn: '2026-03-05', comment: null },
+  }).html
 
   // Assert
   expect(page).not.toContain('読む前のガイド')

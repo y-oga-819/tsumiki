@@ -35,6 +35,16 @@ test.each([
     'リンクだけをXに投稿した記事',
     { ...later, normalized_url: 'example.com/x', x_posted_on: '2026-03-05' },
   ],
+  [
+    '概要とガイドがまだない、Xに投稿した記事',
+    {
+      ...later,
+      normalized_url: 'example.com/x-only',
+      summary: '',
+      guide: '',
+      x_posted_on: '2026-03-05',
+    },
+  ],
 ])('%s を入れられる', async (_, row) => {
   // Act & Assert
   expect((await insert(row)).success).toBe(true)
@@ -57,6 +67,9 @@ test.each([
   ['感想のない、読んだ記事', { ...later, state: '読んだ' }],
   ['決めていない状態の記事', { ...later, state: '読みかけ' }],
   ['暦にない日に、Xに投稿した記事', { ...later, x_posted_on: '2026-02-30' }],
+  ['概要とガイドがないのに、Xに投稿していない記事', { ...later, summary: '', guide: '' }],
+  ['概要だけがある、Xに投稿した記事', { ...later, guide: '', x_posted_on: '2026-03-05' }],
+  ['ガイドだけがある、Xに投稿した記事', { ...later, summary: '', x_posted_on: '2026-03-05' }],
   ['投稿した日のない、Xのひとこと', { ...later, x_comment: '作り物のひとこと' }],
 ])('%s は、入らない', async (_, row) => {
   // Act & Assert

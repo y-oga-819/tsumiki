@@ -5,7 +5,7 @@ import { some } from '../../src/option'
 import type { Article } from '../../src/domain/article'
 import { addArticle, ALL, findArticle, listArticles } from '../../src/server/articles'
 
-const article = (changes: Partial<Article>): Article => ({
+const article = (changes: Partial<Omit<Article, 'summary' | 'guide' | 'xPost'>>): Article => ({
   id: newArticleId(),
   url: `https://example.com/${crypto.randomUUID()}`,
   title: crypto.randomUUID(),
@@ -97,7 +97,7 @@ test.each([
   ['リンクだけの投稿', { postedOn: '2026-03-06', comment: null }],
 ] as const)('概要とガイドがまだない、Xで紹介した記事を、%sのまま読める', async (_, xPost) => {
   // Arrange
-  const added = article({ summary: null, guide: null, xPost })
+  const added = { ...article({}), summary: null, guide: null, xPost }
 
   // Act
   await addArticle(env.DB, added)

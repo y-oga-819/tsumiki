@@ -4,6 +4,8 @@ import type {
   ArticleCount,
   Day,
   Finished,
+  Introduced,
+  NotIntroduced,
   ReadingState,
   ReadLater,
   Skipped,
@@ -41,13 +43,31 @@ type UnfinishedRow = CommonColumns & (ReadLater | Skipped)
 // SQLiteには真偽の型がないので、読み返したいかは0か1で入っている
 type FinishedRow = CommonColumns & Omit<Finished, 'wantsReread'> & { wantsReread: 0 | 1 }
 
-type CommonColumns = Omit<Article, 'reading' | 'xPost'> & XPostColumns & { normalizedUrl: string }
+type CommonColumns = Omit<Article, 'reading' | keyof Introduced> &
+  IntroductionColumns & { normalizedUrl: string }
+
+// 概要とガイドがないのは、Xで紹介した記事だけ。表の CHECK でも止めている
+type IntroductionColumns =
+  | (Omit<Introduced, 'xPost'> & XPostColumns)
+  | (Omit<NotIntroduced, 'xPost'> & {
+      xPostedOn: XPost['postedOn']
+      xComment: XPost['comment']
+    })
 
 // Xで紹介していない記事では、どちらも null
 type XPostColumns = { xPostedOn: XPost['postedOn'] | null; xComment: XPost['comment'] }
 
 const toXPost = (row: XPostColumns): XPost | null =>
   row.xPostedOn === null ? null : { postedOn: row.xPostedOn, comment: row.xComment }
+
+const toIntroduction = (row: ArticleRow): Introduced | NotIntroduced =>
+  row.guide === null
+    ? {
+        summary: null,
+        guide: null,
+        xPost: { postedOn: row.xPostedOn, comment: row.xComment },
+      }
+    : { summary: row.summary, guide: row.guide, xPost: toXPost(row) }
 
 const toReadingState = (row: ArticleRow): ReadingState =>
   row.state === '読んだ'
@@ -73,10 +93,8 @@ const toArticle = (row: ArticleRow): Article => ({
   title: row.title,
   genre: row.genre,
   foundBy: row.foundBy,
-  summary: row.summary,
-  guide: row.guide,
+  ...toIntroduction(row),
   addedAt: row.addedAt,
-  xPost: toXPost(row),
   reading: toReadingState(row),
 })
 
@@ -220,29 +238,31 @@ export const findArticle = (db: D1Database, id: ArticleId): AsyncOption<Article>
       .then(optionOf),
   ).map(toArticle)
 
+type ArticleWithGuide = Extract<Article, Introduced>
+
 // ガイドの列だけを書く。読んでから書くまでの間に、ほかの作業がガイドを直していたら、書かずに止まる
 const saveGuide = (
   db: D1Database,
-  before: Article,
+  before: ArticleWithGuide,
   guide: string,
 ): AsyncResult<Article, '先に直されていた'> =>
   AsyncResult.from(
     db
       .prepare('UPDATE articles SET guide = ?3 WHERE id = ?1 AND guide = ?2')
-      .bind(before.id, before.guide ?? '', guide)
+      .bind(before.id, before.guide, guide)
       .run()
       .then((updated) =>
         updated.meta.changes === 0 ? fail('先に直されていた') : ok({ ...before, guide }),
       ),
   )
 
-type GuideRefusal = '記事がない' | TextChangeRefusal
+type GuideRefusal = '記事がない' | 'ガイドがまだない' | TextChangeRefusal
 
 // 読んだ記事のガイドを直して書く
 const changeGuide =
   (db: D1Database, change: TextChange) =>
-  (found: Article): AsyncResult<Article, GuideRefusal> =>
-    changeText(found.guide ?? '', change)
+  (found: ArticleWithGuide): AsyncResult<Article, GuideRefusal> =>
+    changeText(found.guide, change)
       // 直した文章を書く
       .asyncAndThen((guide) =>
         saveGuide(db, found, guide)
@@ -257,7 +277,10 @@ export const editGuide = (
   id: ArticleId,
   change: TextChange,
 ): AsyncResult<Article, GuideRefusal> =>
-  findArticle(db, id).okOr('記事がない').asyncAndThen(changeGuide(db, change))
+  findArticle(db, id)
+    .okOr('記事がない')
+    .andThen((found) => (found.guide === null ? fail('ガイドがまだない') : ok(found)))
+    .asyncAndThen(changeGuide(db, change))
 
 export type NewThoughts = Pick<Finished, 'thoughts' | 'uses' | 'wantsReread'>
 

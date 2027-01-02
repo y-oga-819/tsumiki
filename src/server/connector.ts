@@ -241,6 +241,7 @@ const createConnector = (site: string): McpServer => {
           // ガイドと感想は長いので返さない
           ok: (edited) => answer(withPage(site)({ id: edited.id, title: edited.title })),
           記事がない: () => refuse('この id の記事はありません'),
+          ガイドがまだない: () => refuse('この記事のガイドは、まだありません'),
           直す所がない: () => refuse(noPlaceIn('ガイド', 'read_article')),
           直す所が2つ以上ある: () => refuse(manyPlacesIn('ガイド')),
         }),
